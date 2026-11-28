@@ -1,0 +1,60 @@
+import React from 'react'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
+import { Button } from '@/components/ui/button'
+import { CheckCircle, AlertCircle, Info } from 'lucide-react'
+
+type NoticeVariant = 'success' | 'error' | 'info'
+
+interface NoticeDialogProps {
+  open: boolean
+  onClose: () => void
+  title?: string
+  message: string
+  variant?: NoticeVariant
+  buttonLabel?: string
+}
+
+const CONFIG: Record<NoticeVariant, { icon: typeof CheckCircle; ring: string; iconColor: string; defaultTitle: string }> = {
+  success: { icon: CheckCircle, ring: 'border-success-border bg-success-bg', iconColor: 'text-success', defaultTitle: 'Success' },
+  error: { icon: AlertCircle, ring: 'border-error-border bg-error-bg', iconColor: 'text-error', defaultTitle: 'Something went wrong' },
+  info: { icon: Info, ring: 'border-info-border bg-info-bg', iconColor: 'text-info', defaultTitle: 'Notice' },
+}
+
+export function NoticeDialog({
+  open,
+  onClose,
+  title,
+  message,
+  variant = 'success',
+  buttonLabel = 'Got it',
+}: NoticeDialogProps) {
+  const cfg = CONFIG[variant]
+  const Icon = cfg.icon
+  return (
+    <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
+      <DialogContent className="sm:max-w-md">
+        <DialogHeader>
+          <div className={`flex items-center gap-3 p-3 rounded-lg border ${cfg.ring}`}>
+            <Icon className={`w-6 h-6 shrink-0 ${cfg.iconColor}`} />
+            <DialogTitle className="text-base">{title || cfg.defaultTitle}</DialogTitle>
+          </div>
+          <DialogDescription className="text-sm text-foreground leading-relaxed pt-1">
+            {message}
+          </DialogDescription>
+        </DialogHeader>
+        <DialogFooter>
+          <Button onClick={onClose} className="w-full sm:w-auto cursor-pointer">
+            {buttonLabel}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  )
+}

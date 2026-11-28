@@ -5,6 +5,7 @@ import { FilterChips } from '@/components/shared/FilterChips'
 import { OpportunityCard } from '@/components/shared/OpportunityCard'
 import { EmptyState } from '@/components/shared/EmptyState'
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog'
+import { NoticeDialog } from '@/components/shared/NoticeDialog'
 import { CardSkeleton } from '@/components/shared/LoadingSkeleton'
 import { useOpportunities } from '@/features/opportunities/useOpportunities'
 import { useLocations } from '@/features/locations/useLocations'
@@ -14,7 +15,7 @@ import { useMyShifts } from '@/features/volunteer/useMyShifts'
 import { CATEGORIES } from '@/lib/constants'
 import { selectSuggestions, activeDutyWindows } from '@/lib/business-rules'
 import type { Opportunity } from '@/types'
-import { Compass, Sparkles, CheckCircle, AlertCircle, RefreshCw } from 'lucide-react'
+import { Compass, Sparkles, AlertCircle, RefreshCw } from 'lucide-react'
 import { Link } from 'react-router'
 import { Button } from '@/components/ui/button'
 
@@ -27,8 +28,9 @@ export function ExplorePage() {
   const [dateFrom, setDateFrom] = useState<string>('')
   const [dateTo, setDateTo] = useState<string>('')
   const [confirmOpp, setConfirmOpp] = useState<Opportunity | null>(null)
-  const [toastMessage, setToastMessage] = useState<string | null>(null)
-  const [errorMessage, setErrorMessage] = useState<string | null>(null)
+  const [dialog, setDialog] = useState<{ variant: 'success' | 'error' | 'info'; message: string } | null>(null)
+  const setToastMessage = (msg: string | null) => { if (msg) setDialog({ variant: 'success', message: msg }) }
+  const setErrorMessage = (msg: string | null) => { if (msg) setDialog({ variant: 'error', message: msg }) }
 
   // Live Supabase hooks
   const { locations } = useLocations()
@@ -107,20 +109,6 @@ export function ExplorePage() {
           </Button>
         }
       />
-
-      {toastMessage && (
-        <div className="p-3 bg-success-bg border border-success-border rounded-lg text-success text-xs sm:text-sm font-medium flex items-center gap-2 shadow-xs animate-in fade-in">
-          <CheckCircle className="w-4 h-4 shrink-0" />
-          <span>{toastMessage}</span>
-        </div>
-      )}
-
-      {errorMessage && (
-        <div className="p-3 bg-error-bg border border-error-border rounded-lg text-error text-xs sm:text-sm font-medium flex items-center gap-2 shadow-xs animate-in fade-in">
-          <AlertCircle className="w-4 h-4 shrink-0" />
-          <span>{errorMessage}</span>
-        </div>
-      )}
 
       {error && (
         <div className="p-3 bg-error-bg border border-error-border rounded-lg text-error text-xs sm:text-sm font-medium flex items-center justify-between gap-2 shadow-xs">
@@ -297,6 +285,13 @@ export function ExplorePage() {
         description={`Are you sure you want to commit to "${confirmOpp?.title}"? The database will verify capacity and ensure no conflicting duties exist.`}
         confirmLabel={claimLoading ? 'Confirming...' : 'Confirm Commitment'}
         onConfirm={handleClaimConfirm}
+      />
+
+      <NoticeDialog
+        open={!!dialog}
+        onClose={() => setDialog(null)}
+        variant={dialog?.variant}
+        message={dialog?.message || ''}
       />
     </div>
   )

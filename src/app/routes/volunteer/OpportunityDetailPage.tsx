@@ -6,6 +6,7 @@ import { useAuth } from '@/features/auth/useAuth';
 import { StatusBadge } from '@/components/shared/StatusBadge';
 import { CapacityIndicator } from '@/components/shared/CapacityIndicator';
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
+import { NoticeDialog } from '@/components/shared/NoticeDialog';
 import { EmptyState } from '@/components/shared/EmptyState';
 import { CardSkeleton } from '@/components/shared/LoadingSkeleton';
 import { Button } from '@/components/ui/button';
@@ -44,8 +45,12 @@ export function OpportunityDetailPage() {
 
   const [showConfirm, setShowConfirm] = useState(false);
   const [showUnclaimConfirm, setShowUnclaimConfirm] = useState(false);
-  const [notice, setNotice] = useState<string | null>(null);
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [dialog, setDialog] = useState<{ variant: 'success' | 'error' | 'info'; message: string } | null>(null);
+
+  // Helpers keep existing handler calls working while showing a centered dialog.
+  // Auto-dismiss timeouts (setX(null)) are ignored so the user closes via the button.
+  const setNotice = (msg: string | null) => { if (msg) setDialog({ variant: 'success', message: msg }); };
+  const setErrorMessage = (msg: string | null) => { if (msg) setDialog({ variant: 'error', message: msg }); };
 
   if (loading) {
     return (
@@ -183,20 +188,6 @@ export function OpportunityDetailPage() {
           </Link>
         </Button>
       </div>
-
-      {notice && (
-        <div className="p-3 bg-success-bg border border-success-border rounded-lg text-success text-xs sm:text-sm font-medium flex items-center gap-2">
-          <Check className="w-4 h-4 shrink-0" />
-          <span>{notice}</span>
-        </div>
-      )}
-
-      {errorMessage && (
-        <div className="p-3 bg-error-bg border border-error-border rounded-lg text-error text-xs sm:text-sm font-medium flex items-center gap-2">
-          <AlertCircle className="w-4 h-4 shrink-0" />
-          <span>{errorMessage}</span>
-        </div>
-      )}
 
       <Card className="border-border shadow-xs bg-surface">
         <CardHeader className="p-6 pb-4 space-y-3">
@@ -394,6 +385,13 @@ export function OpportunityDetailPage() {
         confirmLabel="Confirm Withdrawal"
         variant="destructive"
         onConfirm={handleUnclaim}
+      />
+
+      <NoticeDialog
+        open={!!dialog}
+        onClose={() => setDialog(null)}
+        variant={dialog?.variant}
+        message={dialog?.message || ''}
       />
     </div>
   );
