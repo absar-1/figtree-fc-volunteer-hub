@@ -7,6 +7,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import type { Opportunity, Location } from '@/types'
 import type { OpportunityInput } from '@/features/coordinator/useCoordinatorOpportunities'
 import { AlertCircle } from 'lucide-react'
+import { clubWallClockToUtc, utcToClubInput } from '@/lib/utils'
 
 function Label({ children, className }: { children: React.ReactNode; className?: string }) {
   return <span className={`text-xs font-medium text-foreground-muted block ${className || ''}`}>{children}</span>
@@ -21,14 +22,6 @@ interface OpportunityFormProps {
   onCancel: () => void
 }
 
-function toLocalInput(iso?: string | null): string {
-  if (!iso) return ''
-  const d = new Date(iso)
-  if (isNaN(d.getTime())) return ''
-  const pad = (n: number) => String(n).padStart(2, '0')
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`
-}
-
 export function OpportunityForm({ initial, locations, categories, submitting, onSubmit, onCancel }: OpportunityFormProps) {
   const [type, setType] = useState<'job' | 'duty'>(initial?.type ?? 'duty')
   const [title, setTitle] = useState(initial?.title ?? '')
@@ -37,9 +30,9 @@ export function OpportunityForm({ initial, locations, categories, submitting, on
   const [locationId, setLocationId] = useState(initial?.location_id ?? locations[0]?.id ?? '')
   const [required, setRequired] = useState(String(initial?.required_volunteers ?? 1))
   const [maximum, setMaximum] = useState(String(initial?.maximum_volunteers ?? 1))
-  const [startDate, setStartDate] = useState(toLocalInput(initial?.start_time))
-  const [endDate, setEndDate] = useState(toLocalInput(initial?.end_time))
-  const [dueDate, setDueDate] = useState(toLocalInput(initial?.due_date))
+  const [startDate, setStartDate] = useState(utcToClubInput(initial?.start_time))
+  const [endDate, setEndDate] = useState(utcToClubInput(initial?.end_time))
+  const [dueDate, setDueDate] = useState(utcToClubInput(initial?.due_date))
   const [estimated, setEstimated] = useState(String(initial?.estimated_minutes ?? 60))
   const [enableWaitlist, setEnableWaitlist] = useState(initial?.enable_waitlist ?? false)
   const [error, setError] = useState<string | null>(null)
@@ -53,9 +46,9 @@ export function OpportunityForm({ initial, locations, categories, submitting, on
       setLocationId(initial.location_id ?? '')
       setRequired(String(initial.required_volunteers))
       setMaximum(String(initial.maximum_volunteers))
-      setStartDate(toLocalInput(initial.start_time))
-      setEndDate(toLocalInput(initial.end_time))
-      setDueDate(toLocalInput(initial.due_date))
+      setStartDate(utcToClubInput(initial.start_time))
+      setEndDate(utcToClubInput(initial.end_time))
+      setDueDate(utcToClubInput(initial.due_date))
       setEstimated(String(initial.estimated_minutes ?? 60))
       setEnableWaitlist(initial.enable_waitlist)
     }
@@ -74,6 +67,10 @@ export function OpportunityForm({ initial, locations, categories, submitting, on
     if (!Number.isFinite(req) || req < 1) return setError('Required volunteers must be at least 1.')
     if (!Number.isFinite(max) || max < req) return setError('Maximum volunteers must be greater than or equal to required.')
 
+    const startUtc = type === 'duty' && startDate ? clubWallClockToUtc(startDate) : null
+    const endUtc = type === 'duty' && endDate ? clubWallClockToUtc(endDate) : null
+    const dueUtc = type === 'job' && dueDate ? clubWallClockToUtc(dueDate) : null
+
     const input: OpportunityInput = {
       title: title.trim(),
       description: description.trim() || undefined,
@@ -83,15 +80,15 @@ export function OpportunityForm({ initial, locations, categories, submitting, on
       required_volunteers: req,
       maximum_volunteers: max,
       enable_waitlist: enableWaitlist,
-      due_date: type === 'job' ? (dueDate ? new Date(dueDate).toISOString() : null) : null,
-      start_time: type === 'duty' ? (startDate ? new Date(startDate).toISOString() : null) : null,
-      end_time: type === 'duty' ? (endDate ? new Date(endDate).toISOString() : null) : null,
+      due_date: dueUtc ? dueUtc.toISOString() : null,
+      start_time: startUtc ? startUtc.toISOString() : null,
+      end_time: endUtc ? endUtc.toISOString() : null,
       estimated_minutes: type === 'job' ? Number(estimated) || null : null,
     }
 
     if (type === 'duty') {
       if (!startDate || !endDate) return setError('Duties require a start and end time.')
-      if (new Date(endDate) <= new Date(startDate)) return setError('End time must be after start time.')
+      if (startUtc && endUtc && endUtc <= startUtc) return setError('End time must be after start time.')
     }
     if (type === 'job' && !dueDate) return setError('Jobs require a due date.')
 
