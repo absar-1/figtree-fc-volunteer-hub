@@ -1,0 +1,219 @@
+import React, { createContext, useContext, useEffect, useState, useMemo } from 'react'
+import type { Session, User } from '@supabase/supabase-js'
+import { supabase, isSupabaseConfigured } from '@/lib/supabase'
+import type { Profile, UserRole } from '@/types'
+import { currentVolunteer, sampleCoordinators } from '@/lib/sample-data'
+
+interface AuthContextType {
+  session: Session | null
+  user: User | null
+  profile: Profile | null
+  role: UserRole
+  isLoading: boolean
+  isConfigured: boolean
+  signInWithOtp: (email: string, fullName?: string) => Promise<{ error: Error | null }>
+  signOut: () => Promise<void>
+  updateProfile: (updates: Partial<Profile>) => Promise<{ error: Error | null }>
+  // Demo switch helper
+  switchDemoRole: (role: UserRole) => void
+}
+
+const AuthContext = createContext<AuthContextType | undefined>(undefined)
+
+const DEMO_STORAGE_KEY = 'figtree_fc_demo_role'
+
+export function AuthProvider({ children }: { children: React.ReactNode }) {
+  const [session, setSession] = useState<Session | null>(null)
+  const [user, setUser] = useState<User | null>(null)
+  const [profile, setProfile] = useState<Profile | null>(null)
+  const [isLoading, setIsLoading] = useState(true)
+
+  // Demo fallback state (used when Supabase credentials are not connected yet)
+  const [demoRole, setDemoRole] = useState<UserRole>(() => {
+    const saved = localStorage.getItem(DEMO_STORAGE_KEY)
+    return (saved as UserRole) || 'volunteer'
+  })
+
+  // Load session & live profile from Supabase if configured
+  useEffect(() => {
+    if (!isSupabaseConfigured) {
+      // Offline / Demo mode profile initialization
+      const mockProfile: Profile = demoRole === 'coordinator'
+        ? sampleCoordinators[0]!
+        : demoRole === 'admin'
+        ? {
+            id: 'admin-1',
+            full_name: 'Club Administrator',
+            email: 'admin@figtreefc.com.au',
+            role: 'admin',
+            show_on_leaderboard: false,
+            email_notifications_enabled: true,
+            created_at: new Date().toISOString(),
+            updated_at: new Date().toISOString(),
+          }
+        : currentVolunteer
+
+      setProfile(mockProfile)
+      setIsLoading(false)
+      return
+    }
+
+    // 1. Fetch initial session
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      setSession(session)
+      setUser(session?.user ?? null)
+      if (session?.user) {
+        fetchProfile(session.user.id)
+      } else {
+        setIsLoading(false)
+      }
+    })
+
+    // 2. Listen for auth changes (sign-in, token refresh, sign-out)
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      setSession(session)
+      setUser(session?.user ?? null)
+      if (session?.user) {
+        fetchProfile(session.user.id)
+      } else {
+        setProfile(null)
+        setIsLoading(false)
+      }
+    })
+
+    return () => {
+      subscription.unsubscribe()
+    }
+  }, [demoRole])
+
+  const fetchProfile = async (userId: string) => {
+    try {
+      const { data, error } = await supabase
+        .from('profiles')
+        .select('*')
+        .eq('id', userId)
+        .single()
+
+      if (error && error.code !== 'PGRST116') {
+        console.error('Error loading volunteer profile:', error)
+      }
+
+      if (data) {
+        setProfile(data as Profile)
+      }
+    } catch (err) {
+      console.error('Profile fetch exception:', err)
+    } finally {
+      setIsLoading(false)
+    }
+  }
+
+  // Magic link sign-in (requires only email & optional full_name)
+  const signInWithOtp = async (email: string, fullName?: string) => {
+    if (!isSupabaseConfigured) {
+      // In local demo mode, simulate sending magic link
+      return { error: null }
+    }
+
+    try {
+      const { error } = await supabase.auth.signInWithOtp({
+        email,
+        options: {
+          emailRedirectTo: `${window.location.origin}/auth/callback`,
+          data: {
+            full_name: fullName || email.split('@')[0],
+          },
+        },
+      })
+      return { error: error ? new Error(error.message) : null }
+    } catch (err: any) {
+      return { error: err }
+    }
+  }
+
+  const signOut = async () => {
+    if (isSupabaseConfigured) {
+      await supabase.auth.signOut()
+    }
+    setSession(null)
+    setUser(null)
+    setProfile(null)
+  }
+
+  const updateProfile = async (updates: Partial<Profile>) => {
+    if (!profile) return { error: new Error('No active profile') }
+
+    // Security check: NEVER allow users to update their own role directly
+    const safeUpdates = { ...updates }
+    delete safeUpdates.role
+    delete safeUpdates.id
+
+    if (isSupabaseConfigured) {
+      const { error } = await supabase
+        .from('profiles')
+        // @ts-expect-error Update payload typed from Database schema
+        .update(safeUpdates)
+        .eq('id', profile.id)
+
+      if (error) return { error: new Error(error.message) }
+    }
+
+    setProfile((prev) => (prev ? { ...prev, ...safeUpdates } : null))
+    return { error: null }
+  }
+
+  const switchDemoRole = (newRole: UserRole) => {
+    setDemoRole(newRole)
+    localStorage.setItem(DEMO_STORAGE_KEY, newRole)
+    if (!isSupabaseConfigured) {
+      const mockProfile: Profile = newRole === 'coordinator'
+        ? sampleCoordinators[0]!
+        : newRole === 'admin'
+        ? {
+            id: 'admin-1',
+            full_name: 'Club Administrator',
+            email: 'admin@figtreefc.com.au',
+            role: 'admin',
+            show_on_leaderboard: false,
+            email_notifications_enabled: true,
+            created_at: new Date().toISOString(),
+            updated_at: new Date().toISOString(),
+          }
+        : currentVolunteer
+
+      setProfile(mockProfile)
+    }
+  }
+
+  const role: UserRole = useMemo(() => {
+    if (profile?.role) return profile.role
+    return demoRole
+  }, [profile, demoRole])
+
+  return (
+    <AuthContext.Provider
+      value={{
+        session,
+        user,
+        profile,
+        role,
+        isLoading,
+        isConfigured: isSupabaseConfigured,
+        signInWithOtp,
+        signOut,
+        updateProfile,
+        switchDemoRole,
+      }}
+    >
+      {children}
+    </AuthContext.Provider>
+  )
+}
+
+export function useAuth() {
+  const context = useContext(AuthContext)
+  if (!context) {
+    throw new Error('useAuth must be used within an AuthProvider')
+  }
+  return context
+}

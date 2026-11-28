@@ -1,0 +1,129 @@
+import { useState, useEffect, useCallback } from 'react'
+import { supabase, isSupabaseConfigured } from '@/lib/supabase'
+import type { Opportunity, Claim, WaitlistEntry } from '@/types'
+import { sampleOpportunities } from '@/lib/sample-data'
+import { useAuth } from '@/features/auth/useAuth'
+
+export function useOpportunity(opportunityId?: string) {
+  const [opportunity, setOpportunity] = useState<Opportunity | null>(null)
+  const [userClaim, setUserClaim] = useState<Claim | null>(null)
+  const [userWaitlist, setUserWaitlist] = useState<WaitlistEntry | null>(null)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
+  const { user } = useAuth()
+
+  const fetchOpportunity = useCallback(async () => {
+    if (!opportunityId) {
+      setLoading(false)
+      return
+    }
+
+    setLoading(true)
+    setError(null)
+
+    if (!isSupabaseConfigured) {
+      const match = sampleOpportunities.find((o) => o.id === opportunityId) || sampleOpportunities[0]!
+      setOpportunity(match)
+      if (opportunityId === 'a1b10000-0000-0000-0000-000000000001' || opportunityId === 'opp-1') {
+        setUserClaim({
+          id: 'claim-1',
+          opportunity_id: match.id,
+          volunteer_id: user?.id || 'v-1',
+          status: 'active',
+          claimed_at: new Date().toISOString(),
+        })
+      }
+      setLoading(false)
+      return
+    }
+
+    try {
+      // 1. Fetch opportunity from view
+      const { data, error: err } = await supabase
+        .from('opportunity_with_counts')
+        .select('*')
+        .eq('id', opportunityId)
+        .single()
+
+      if (err) {
+        console.error('Error fetching opportunity detail:', err)
+        setError(err.message)
+        setOpportunity(null)
+      } else if (data) {
+        const d: any = data
+        setOpportunity({
+          id: d.id,
+          title: d.title,
+          description: d.description,
+          type: d.type,
+          category: d.category,
+          location_id: d.location_id,
+          location: d.location_id ? { id: d.location_id, name: d.location_name || 'Figtree Oval', is_active: true } : undefined,
+          season_id: d.season_id,
+          season: d.season_id ? { id: d.season_id, name: d.season_name || 'Winter 2026', start_date: '2026-04-01', end_date: '2026-09-30', status: 'active' } : undefined,
+          required_volunteers: d.required_volunteers,
+          maximum_volunteers: d.maximum_volunteers,
+          due_date: d.due_date,
+          start_time: d.start_time,
+          end_time: d.end_time,
+          estimated_minutes: d.estimated_minutes,
+          status: d.status,
+          cancellation_deadline: d.cancellation_deadline,
+          enable_waitlist: d.enable_waitlist,
+          template_id: d.template_id,
+          template_date: d.template_date,
+          created_by: d.created_by,
+          created_at: d.created_at,
+          updated_at: d.updated_at,
+          filled_count: Number(d.filled_count || 0),
+          remaining_places: Number(d.remaining_places || 0),
+          is_understaffed: Boolean(d.is_understaffed),
+          is_full: Boolean(d.is_full),
+        })
+      }
+
+      // 2. Fetch user's claim if signed in
+      if (user?.id) {
+        const { data: claimData } = await supabase
+          .from('claims')
+          .select('*')
+          .eq('opportunity_id', opportunityId)
+          .eq('volunteer_id', user.id)
+          .eq('status', 'active')
+          .maybeSingle()
+
+        setUserClaim(claimData as Claim | null)
+
+        // 3. Fetch user's waitlist entry if applicable
+        const { data: waitlistData } = await supabase
+          .from('waitlist_entries')
+          .select('*')
+          .eq('opportunity_id', opportunityId)
+          .eq('volunteer_id', user.id)
+          .maybeSingle()
+
+        setUserWaitlist(waitlistData as WaitlistEntry | null)
+      }
+    } catch (exc: any) {
+      console.error('Exception loading opportunity detail:', exc)
+      setError(exc.message)
+    } finally {
+      setLoading(false)
+    }
+  }, [opportunityId, user?.id])
+
+  useEffect(() => {
+    fetchOpportunity()
+  }, [fetchOpportunity])
+
+  return {
+    opportunity,
+    userClaim,
+    userWaitlist,
+    isClaimed: Boolean(userClaim && userClaim.status === 'active'),
+    isOnWaitlist: Boolean(userWaitlist && (userWaitlist.status === 'waiting' || userWaitlist.status === 'offered')),
+    loading,
+    error,
+    refresh: fetchOpportunity,
+  }
+}

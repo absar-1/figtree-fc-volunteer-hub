@@ -1,0 +1,69 @@
+import { useState, useEffect, useCallback } from 'react'
+import { supabase, isSupabaseConfigured } from '@/lib/supabase'
+import type { Claim } from '@/types'
+
+interface RosterClaim extends Claim {
+  volunteer_name: string
+  volunteer_email: string
+}
+
+export function useRoster(opportunityId?: string) {
+  const [claims, setClaims] = useState<RosterClaim[]>([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
+
+  const fetch = useCallback(async () => {
+    if (!opportunityId) {
+      setLoading(false)
+      return
+    }
+    setLoading(true)
+    setError(null)
+
+    if (!isSupabaseConfigured) {
+      setClaims([])
+      setLoading(false)
+      return
+    }
+
+    const { data, error: err } = await supabase
+      .from('claims')
+      .select('id, opportunity_id, volunteer_id, status, claimed_at, cancelled_at, volunteer:profiles(full_name, email)')
+      .eq('opportunity_id', opportunityId)
+      .order('claimed_at', { ascending: true })
+
+    if (err) {
+      setError(err.message)
+      setClaims([])
+    } else if (data) {
+      setClaims(
+        (data as any[]).map((c) => ({
+          id: c.id,
+          opportunity_id: c.opportunity_id,
+          volunteer_id: c.volunteer_id,
+          status: c.status,
+          claimed_at: c.claimed_at,
+          cancelled_at: c.cancelled_at,
+          volunteer_name: c.volunteer?.full_name || 'Unknown',
+          volunteer_email: c.volunteer?.email || '',
+        })),
+      )
+    }
+    setLoading(false)
+  }, [opportunityId])
+
+  useEffect(() => {
+    fetch()
+  }, [fetch])
+
+  const removeClaim = async (claimId: string): Promise<{ success: boolean; error?: string }> => {
+    if (!isSupabaseConfigured) return { success: false, error: 'Database not configured.' }
+    const { data, error: err } = await (supabase.rpc as any)('unclaim_opportunity', { p_claim_id: claimId })
+    if (err) return { success: false, error: err.message }
+    if (!data?.success) return { success: false, error: data?.error || 'Unable to remove claim.' }
+    await fetch()
+    return { success: true }
+  }
+
+  return { claims, loading, error, refresh: fetch, removeClaim }
+}

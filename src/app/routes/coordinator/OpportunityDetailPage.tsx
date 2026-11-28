@@ -1,0 +1,278 @@
+import React, { useState } from 'react';
+import { useParams, Link } from 'react-router';
+import { PageHeader } from '@/components/shared/PageHeader';
+import { StatusBadge } from '@/components/shared/StatusBadge';
+import { CapacityIndicator } from '@/components/shared/CapacityIndicator';
+import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { CardSkeleton } from '@/components/shared/LoadingSkeleton';
+import { EmptyState } from '@/components/shared/EmptyState';
+import { useCoordinatorOpportunities } from '@/features/coordinator/useCoordinatorOpportunities';
+import { useRoster } from '@/features/coordinator/useRoster';
+import { supabase, isSupabaseConfigured } from '@/lib/supabase';
+import { formatDate, formatTimeRange } from '@/lib/utils';
+import { ArrowLeft, UserX, CheckCircle, AlertCircle, Pencil, XCircle, CheckCheck } from 'lucide-react';
+import { useEffect } from 'react';
+
+export function CoordinatorOpportunityDetailPage() {
+  const { id } = useParams<{ id: string }>();
+  const { opportunities, loading, setStatus } = useCoordinatorOpportunities();
+  const { claims, loading: rosterLoading, error: rosterError, removeClaim } = useRoster(id);
+  const opportunity = opportunities.find((o) => o.id === id);
+
+  const [removeClaimId, setRemoveClaimId] = useState<string | null>(null);
+  const [confirmAction, setConfirmAction] = useState<'cancel' | 'complete' | null>(null);
+  const [toast, setToast] = useState<string | null>(null);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [waitlistCount, setWaitlistCount] = useState(0);
+  const [actionLoading, setActionLoading] = useState(false);
+
+  useEffect(() => {
+    if (!isSupabaseConfigured || !id) return;
+    supabase
+      .from('waitlist_entries')
+      .select('id', { count: 'exact', head: true })
+      .eq('opportunity_id', id)
+      .eq('status', 'waiting')
+      .then(({ count }) => setWaitlistCount(count || 0));
+  }, [id, loading]);
+
+  if (loading) {
+    return <div className="max-w-3xl mx-auto"><CardSkeleton /></div>;
+  }
+
+  if (!opportunity) {
+    return (
+      <div className="space-y-4">
+        <Button asChild variant="ghost" size="sm" className="text-xs -ml-2 text-foreground-muted">
+          <Link to="/coordinator/opportunities"><ArrowLeft className="w-4 h-4 mr-1" /> Back to opportunities</Link>
+        </Button>
+        <EmptyState icon={AlertCircle} title="Opportunity Not Found" description="This opportunity does not exist or may have been removed." />
+      </div>
+    );
+  }
+
+  const activeClaims = claims.filter((c) => c.status === 'active');
+  const isClosed = opportunity.status === 'cancelled' || opportunity.status === 'completed';
+
+  const handleRemoveConfirm = async () => {
+    if (!removeClaimId) return;
+    const res = await removeClaim(removeClaimId);
+    if (res.success) {
+      setToast('Volunteer removed from this roster. An email notification has been queued.');
+      setTimeout(() => setToast(null), 4000);
+    } else {
+      setErrorMessage(res.error || 'Failed to remove volunteer.');
+      setTimeout(() => setErrorMessage(null), 6000);
+    }
+    setRemoveClaimId(null);
+  };
+
+  const handleStatusConfirm = async () => {
+    if (!confirmAction) return;
+    setActionLoading(true);
+    const nextStatus = confirmAction === 'cancel' ? 'cancelled' : 'completed';
+    const res = await setStatus(opportunity.id, nextStatus);
+    setActionLoading(false);
+    if (res.success) {
+      setToast(confirmAction === 'cancel' ? 'Opportunity cancelled.' : 'Opportunity marked completed.');
+      setTimeout(() => setToast(null), 4000);
+    } else {
+      setErrorMessage(res.error || 'Failed to update status.');
+      setTimeout(() => setErrorMessage(null), 6000);
+    }
+    setConfirmAction(null);
+  };
+
+  return (
+    <div className="space-y-6">
+      <div className="flex items-center gap-2">
+        <Button asChild variant="ghost" size="sm" className="text-xs -ml-2 text-foreground-muted">
+          <Link to="/coordinator/opportunities">
+            <ArrowLeft className="w-4 h-4 mr-1" /> Back to opportunities
+          </Link>
+        </Button>
+      </div>
+
+      <PageHeader
+        title={opportunity.title}
+        subtitle={`${opportunity.type.toUpperCase()} · ${opportunity.category} · ${opportunity.location?.name}`}
+        action={
+          <div className="flex items-center gap-2">
+            <Button asChild variant="outline" size="sm" className="text-xs h-8">
+              <Link to={`/coordinator/opportunities/${opportunity.id}/edit`}>
+                <Pencil className="w-3.5 h-3.5 mr-1.5" /> Edit
+              </Link>
+            </Button>
+            {!isClosed && (
+              <>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="text-xs h-8"
+                  disabled={actionLoading}
+                  onClick={() => setConfirmAction('complete')}
+                >
+                  <CheckCheck className="w-3.5 h-3.5 mr-1.5" /> Complete
+                </Button>
+                <Button
+                  variant="destructive"
+                  size="sm"
+                  className="text-xs h-8"
+                  disabled={actionLoading}
+                  onClick={() => setConfirmAction('cancel')}
+                >
+                  <XCircle className="w-3.5 h-3.5 mr-1.5" /> Cancel
+                </Button>
+              </>
+            )}
+          </div>
+        }
+      />
+
+      {toast && (
+        <div className="p-3 bg-success-bg border border-success-border rounded-lg text-success text-xs sm:text-sm font-medium flex items-center gap-2">
+          <CheckCircle className="w-4 h-4 shrink-0" />
+          <span>{toast}</span>
+        </div>
+      )}
+      {errorMessage && (
+        <div className="p-3 bg-error-bg border border-error-border rounded-lg text-error text-xs sm:text-sm font-medium flex items-center gap-2">
+          <AlertCircle className="w-4 h-4 shrink-0" />
+          <span>{errorMessage}</span>
+        </div>
+      )}
+
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <Card className="bg-surface border-border shadow-xs md:col-span-2">
+          <CardHeader className="p-5 pb-3">
+            <div className="flex items-center justify-between">
+              <CardTitle className="text-sm font-semibold">Duty Specifications</CardTitle>
+              <StatusBadge status={opportunity.status === 'open' && opportunity.is_understaffed ? 'understaffed' : opportunity.status} />
+            </div>
+          </CardHeader>
+          <CardContent className="p-5 pt-0 space-y-4 text-xs">
+            <p className="text-foreground leading-relaxed whitespace-pre-line">{opportunity.description || 'No description provided.'}</p>
+            <div className="grid grid-cols-2 gap-3 p-3 bg-surface-hover rounded border border-border-muted">
+              <div>
+                <span className="text-foreground-muted block">Date</span>
+                <span className="font-semibold text-foreground">
+                  {opportunity.start_time ? formatDate(opportunity.start_time) : opportunity.due_date ? formatDate(opportunity.due_date) : 'TBD'}
+                </span>
+              </div>
+              <div>
+                <span className="text-foreground-muted block">Time</span>
+                <span className="font-semibold text-foreground">
+                  {opportunity.start_time && opportunity.end_time ? formatTimeRange(opportunity.start_time, opportunity.end_time) : `${opportunity.estimated_minutes || 0}m est.`}
+                </span>
+              </div>
+              <div>
+                <span className="text-foreground-muted block">Category</span>
+                <span className="font-semibold text-foreground">{opportunity.category}</span>
+              </div>
+              <div>
+                <span className="text-foreground-muted block">Venue</span>
+                <span className="font-semibold text-foreground truncate">{opportunity.location?.name}</span>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card className="bg-surface border-border shadow-xs">
+          <CardHeader className="p-5 pb-3">
+            <CardTitle className="text-sm font-semibold">Staffing Health</CardTitle>
+          </CardHeader>
+          <CardContent className="p-5 pt-0 space-y-3">
+            <CapacityIndicator filled={opportunity.filled_count} required={opportunity.required_volunteers} maximum={opportunity.maximum_volunteers} />
+            <p className="text-[11px] text-foreground-muted">
+              Target minimum: <strong>{opportunity.required_volunteers}</strong> volunteers. Maximum cap: <strong>{opportunity.maximum_volunteers}</strong>.
+            </p>
+            {opportunity.enable_waitlist && (
+              <p className="text-[11px] text-info font-medium">{waitlistCount} on waitlist</p>
+            )}
+          </CardContent>
+        </Card>
+      </div>
+
+      <Card className="bg-surface border-border shadow-xs">
+        <CardHeader className="p-5 pb-3 flex flex-row items-center justify-between">
+          <div>
+            <CardTitle className="text-sm font-semibold">Assigned Volunteers ({activeClaims.length})</CardTitle>
+            <CardDescription className="text-xs">Volunteers who have claimed this duty.</CardDescription>
+          </div>
+        </CardHeader>
+        <CardContent className="p-0">
+          {rosterLoading ? (
+            <div className="p-4"><CardSkeleton /></div>
+          ) : rosterError ? (
+            <div className="p-6 text-center text-xs text-error">Could not load roster: {rosterError}</div>
+          ) : activeClaims.length === 0 ? (
+            <div className="p-8 text-center text-xs text-foreground-muted">No volunteers have claimed this position yet.</div>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs">
+                <thead className="bg-surface-muted text-foreground-muted border-b border-border font-semibold uppercase tracking-wider text-[10px]">
+                  <tr>
+                    <th className="p-3">Volunteer</th>
+                    <th className="p-3">Email</th>
+                    <th className="p-3">Claimed Date</th>
+                    <th className="p-3">Status</th>
+                    <th className="p-3 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-border">
+                  {activeClaims.map((claim) => (
+                    <tr key={claim.id} className="hover:bg-surface-hover">
+                      <td className="p-3 font-semibold text-foreground">{claim.volunteer_name}</td>
+                      <td className="p-3 text-foreground-muted">{claim.volunteer_email || '—'}</td>
+                      <td className="p-3 text-foreground-muted">{formatDate(claim.claimed_at)}</td>
+                      <td className="p-3">
+                        <Badge variant="success" className="text-[10px]">Active</Badge>
+                      </td>
+                      <td className="p-3 text-right">
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className="text-xs text-error hover:bg-error-bg hover:text-error h-7"
+                          onClick={() => setRemoveClaimId(claim.id)}
+                        >
+                          <UserX className="w-3.5 h-3.5 mr-1" /> Remove
+                        </Button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
+      <ConfirmDialog
+        open={!!removeClaimId}
+        onOpenChange={(open) => !open && setRemoveClaimId(null)}
+        title="Remove Volunteer"
+        description="Are you sure you want to remove this volunteer from the roster? They will receive an email notification."
+        confirmLabel="Remove"
+        variant="destructive"
+        onConfirm={handleRemoveConfirm}
+      />
+
+      <ConfirmDialog
+        open={!!confirmAction}
+        onOpenChange={(open) => !open && setConfirmAction(null)}
+        title={confirmAction === 'cancel' ? 'Cancel Opportunity' : 'Mark Completed'}
+        description={
+          confirmAction === 'cancel'
+            ? 'This will cancel the opportunity and prevent new claims. Existing volunteers will be notified.'
+            : 'This will mark the opportunity completed and update all active claims to completed.'
+        }
+        confirmLabel={confirmAction === 'cancel' ? 'Cancel Opportunity' : 'Mark Completed'}
+        variant={confirmAction === 'cancel' ? 'destructive' : 'default'}
+        onConfirm={handleStatusConfirm}
+      />
+    </div>
+  );
+}

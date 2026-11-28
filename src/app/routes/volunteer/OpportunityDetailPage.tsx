@@ -1,0 +1,400 @@
+import React, { useState } from 'react';
+import { useParams, Link, useNavigate } from 'react-router';
+import { useOpportunity } from '@/features/opportunities/useOpportunity';
+import { useClaims } from '@/features/claims/useClaims';
+import { useAuth } from '@/features/auth/useAuth';
+import { StatusBadge } from '@/components/shared/StatusBadge';
+import { CapacityIndicator } from '@/components/shared/CapacityIndicator';
+import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
+import { EmptyState } from '@/components/shared/EmptyState';
+import { CardSkeleton } from '@/components/shared/LoadingSkeleton';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { Card, CardContent, CardHeader } from '@/components/ui/card';
+import { formatDate, formatTimeRange } from '@/lib/utils';
+import {
+  Calendar,
+  Clock,
+  MapPin,
+  ArrowLeft,
+  Check,
+  Info,
+  AlertCircle,
+  Users,
+  Clock3,
+} from 'lucide-react';
+
+export function OpportunityDetailPage() {
+  const { id } = useParams<{ id: string }>();
+  const navigate = useNavigate();
+  const { user } = useAuth();
+
+  const {
+    opportunity,
+    userClaim,
+    userWaitlist,
+    isClaimed,
+    isOnWaitlist,
+    loading,
+    error,
+    refresh,
+  } = useOpportunity(id);
+
+  const { claim, unclaim, joinWaitlist, acceptOffer, declineOffer, leaveWaitlist, loading: claimLoading } = useClaims();
+
+  const [showConfirm, setShowConfirm] = useState(false);
+  const [showUnclaimConfirm, setShowUnclaimConfirm] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
+  if (loading) {
+    return (
+      <div className="max-w-3xl mx-auto space-y-6">
+        <div className="h-8 w-36 bg-surface-muted rounded animate-pulse" />
+        <CardSkeleton />
+      </div>
+    );
+  }
+
+  if (error || !opportunity) {
+    return (
+      <div className="max-w-3xl mx-auto space-y-6">
+        <Button asChild variant="ghost" size="sm" className="text-xs -ml-2 text-foreground-muted">
+          <Link to="/volunteer">
+            <ArrowLeft className="w-4 h-4 mr-1" /> Back to opportunities
+          </Link>
+        </Button>
+        <EmptyState
+          icon={AlertCircle}
+          title="Opportunity Not Found"
+          description={error || "The shift or task you are looking for does not exist or may have been removed."}
+          action={
+            <Button asChild variant="default" className="bg-brand-primary text-white text-xs">
+              <Link to="/volunteer">Explore Available Shifts</Link>
+            </Button>
+          }
+        />
+      </div>
+    );
+  }
+
+  const isJob = opportunity.type === 'job';
+  const isFull = opportunity.remaining_places <= 0;
+
+  const handleClaim = async () => {
+    if (!user) {
+      navigate('/auth/sign-in');
+      return;
+    }
+
+    setErrorMessage(null);
+    const res = await claim(opportunity.id);
+    if (res.success) {
+      setNotice('Commitment confirmed! An email confirmation has been queued in your club outbox.');
+      refresh();
+      setTimeout(() => setNotice(null), 5000);
+    } else {
+      setErrorMessage(res.error || 'Failed to claim shift.');
+      setTimeout(() => setErrorMessage(null), 7000);
+    }
+  };
+
+  const handleUnclaim = async () => {
+    if (!userClaim) return;
+
+    setErrorMessage(null);
+    const res = await unclaim(userClaim.id);
+    if (res.success) {
+      setNotice('Your commitment has been cancelled. Thank you for promptly notifying the club.');
+      refresh();
+      setTimeout(() => setNotice(null), 5000);
+    } else {
+      setErrorMessage(res.error || 'Failed to withdraw from commitment.');
+      setTimeout(() => setErrorMessage(null), 7000);
+    }
+  };
+
+  const handleWaitlist = async () => {
+    if (!user) {
+      navigate('/auth/sign-in');
+      return;
+    }
+
+    setErrorMessage(null);
+    const res = await joinWaitlist(opportunity.id);
+    if (res.success) {
+      setNotice(`You have joined the waitlist at position #${res.position || 1}. You will receive an email offer if a place opens up.`);
+      refresh();
+      setTimeout(() => setNotice(null), 6000);
+    } else {
+      setErrorMessage(res.error || 'Failed to join waitlist.');
+      setTimeout(() => setErrorMessage(null), 7000);
+    }
+  };
+
+  const handleAcceptOffer = async () => {
+    if (!userWaitlist) return;
+    setErrorMessage(null);
+    const res = await acceptOffer(userWaitlist.id);
+    if (res.success) {
+      setNotice('Offer accepted — your place is confirmed! A confirmation email has been queued.');
+      refresh();
+      setTimeout(() => setNotice(null), 6000);
+    } else {
+      setErrorMessage(res.error || 'Failed to accept the offer.');
+      setTimeout(() => setErrorMessage(null), 7000);
+    }
+  };
+
+  const handleDeclineOffer = async () => {
+    if (!userWaitlist) return;
+    setErrorMessage(null);
+    const res = await declineOffer(userWaitlist.id);
+    if (res.success) {
+      setNotice('Offer declined. The place will be offered to the next eligible volunteer.');
+      refresh();
+      setTimeout(() => setNotice(null), 6000);
+    } else {
+      setErrorMessage(res.error || 'Failed to decline the offer.');
+      setTimeout(() => setErrorMessage(null), 7000);
+    }
+  };
+
+  const handleLeaveWaitlist = async () => {
+    if (!userWaitlist) return;
+    setErrorMessage(null);
+    const res = await leaveWaitlist(userWaitlist.id);
+    if (res.success) {
+      setNotice('You have left the waitlist for this duty.');
+      refresh();
+      setTimeout(() => setNotice(null), 5000);
+    } else {
+      setErrorMessage(res.error || 'Failed to leave the waitlist.');
+      setTimeout(() => setErrorMessage(null), 7000);
+    }
+  };
+
+  return (
+    <div className="max-w-3xl mx-auto space-y-6">
+      <div className="flex items-center gap-2">
+        <Button asChild variant="ghost" size="sm" className="text-xs -ml-2 text-foreground-muted">
+          <Link to="/volunteer">
+            <ArrowLeft className="w-4 h-4 mr-1" /> Back to opportunities
+          </Link>
+        </Button>
+      </div>
+
+      {notice && (
+        <div className="p-3 bg-success-bg border border-success-border rounded-lg text-success text-xs sm:text-sm font-medium flex items-center gap-2">
+          <Check className="w-4 h-4 shrink-0" />
+          <span>{notice}</span>
+        </div>
+      )}
+
+      {errorMessage && (
+        <div className="p-3 bg-error-bg border border-error-border rounded-lg text-error text-xs sm:text-sm font-medium flex items-center gap-2">
+          <AlertCircle className="w-4 h-4 shrink-0" />
+          <span>{errorMessage}</span>
+        </div>
+      )}
+
+      <Card className="border-border shadow-xs bg-surface">
+        <CardHeader className="p-6 pb-4 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <Badge variant="secondary" className="uppercase tracking-wider text-xs font-bold">
+                {opportunity.type}
+              </Badge>
+              <Badge variant="outline" className="text-xs font-medium">
+                {opportunity.category}
+              </Badge>
+            </div>
+            <StatusBadge
+              status={
+                opportunity.status === 'open' && opportunity.is_understaffed
+                  ? 'understaffed'
+                  : opportunity.status
+              }
+            />
+          </div>
+
+          <h1 className="text-2xl sm:text-3xl font-display font-bold text-brand-deep uppercase tracking-wide">
+            {opportunity.title}
+          </h1>
+        </CardHeader>
+
+        <CardContent className="p-6 pt-0 space-y-6">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 p-4 bg-surface-hover rounded-lg border border-border-muted text-xs">
+            <div className="space-y-1">
+              <span className="text-foreground-muted flex items-center gap-1.5 font-medium">
+                <Calendar className="w-3.5 h-3.5 text-brand-primary" /> Date / Due Date
+              </span>
+              <p className="font-semibold text-foreground text-sm">
+                {isJob
+                  ? opportunity.due_date ? formatDate(opportunity.due_date) : 'Flexible'
+                  : opportunity.start_time ? formatDate(opportunity.start_time) : 'TBD'}
+              </p>
+            </div>
+
+            <div className="space-y-1">
+              <span className="text-foreground-muted flex items-center gap-1.5 font-medium">
+                <Clock className="w-3.5 h-3.5 text-brand-primary" /> Time Window
+              </span>
+              <p className="font-semibold text-foreground text-sm">
+                {isJob
+                  ? `Approx. ${opportunity.estimated_minutes || 60} mins`
+                  : opportunity.start_time && opportunity.end_time
+                  ? formatTimeRange(opportunity.start_time, opportunity.end_time)
+                  : 'Flexible'}
+              </p>
+            </div>
+
+            <div className="space-y-1">
+              <span className="text-foreground-muted flex items-center gap-1.5 font-medium">
+                <MapPin className="w-3.5 h-3.5 text-brand-primary" /> Venue / Ground
+              </span>
+              <p className="font-semibold text-foreground text-sm truncate">
+                {opportunity.location?.name || 'Figtree Oval'}
+              </p>
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            <h3 className="text-xs font-bold uppercase tracking-wider text-foreground-muted">
+              Role Overview & Duties
+            </h3>
+            <p className="text-sm text-foreground leading-relaxed whitespace-pre-line">
+              {opportunity.description || 'No detailed instructions provided.'}
+            </p>
+          </div>
+
+          <div className="space-y-2 p-4 bg-surface-muted/50 rounded-lg border border-border">
+            <div className="flex items-center justify-between">
+              <h3 className="text-xs font-bold uppercase tracking-wider text-foreground-muted flex items-center gap-1.5">
+                <Users className="w-3.5 h-3.5" /> Staffing Status & Capacity
+              </h3>
+              <span className="text-xs font-medium text-foreground-muted">
+                {opportunity.remaining_places > 0
+                  ? `${opportunity.remaining_places} place${opportunity.remaining_places === 1 ? '' : 's'} available`
+                  : 'At full capacity'}
+              </span>
+            </div>
+            <CapacityIndicator
+              filled={opportunity.filled_count}
+              required={opportunity.required_volunteers}
+              maximum={opportunity.maximum_volunteers}
+            />
+          </div>
+
+          <div className="pt-2 border-t border-border flex flex-col sm:flex-row gap-3">
+            {isClaimed ? (
+              <div className="w-full space-y-3">
+                <div className="p-3 bg-success-bg border border-success-border rounded-lg text-success text-xs font-medium flex items-center gap-2">
+                  <Check className="w-4 h-4" />
+                  <span>You are signed up for this commitment.</span>
+                </div>
+                <Button
+                  variant="destructive"
+                  className="w-full sm:w-auto text-xs font-medium"
+                  disabled={claimLoading}
+                  onClick={() => setShowUnclaimConfirm(true)}
+                >
+                  {claimLoading ? 'Processing...' : 'Cancel My Commitment'}
+                </Button>
+              </div>
+            ) : isFull ? (
+              opportunity.enable_waitlist ? (
+                userWaitlist?.status === 'offered' ? (
+                  <div className="w-full space-y-3">
+                    <div className="p-3 bg-info-bg border border-info-border rounded-lg text-info text-xs font-medium flex items-center gap-2">
+                      <Clock3 className="w-4 h-4 shrink-0" />
+                      <span>
+                        A place has been offered to you! Accept before{' '}
+                        {userWaitlist.offer_expires_at ? formatDate(userWaitlist.offer_expires_at) : 'the offer expires'} to claim it.
+                      </span>
+                    </div>
+                    <div className="flex flex-col sm:flex-row gap-2">
+                      <Button
+                        variant="default"
+                        className="flex-1 bg-brand-primary hover:bg-brand-light text-white font-semibold"
+                        disabled={claimLoading}
+                        onClick={handleAcceptOffer}
+                      >
+                        {claimLoading ? 'Processing...' : 'Accept Offer'}
+                      </Button>
+                      <Button
+                        variant="outline"
+                        className="flex-1"
+                        disabled={claimLoading}
+                        onClick={handleDeclineOffer}
+                      >
+                        Decline
+                      </Button>
+                    </div>
+                  </div>
+                ) : isOnWaitlist ? (
+                  <div className="w-full space-y-3">
+                    <div className="p-3 bg-info-bg border border-info-border rounded-lg text-info text-xs font-medium flex items-center gap-2">
+                      <Clock3 className="w-4 h-4 shrink-0" />
+                      <span>You are on the waitlist {userWaitlist?.position ? `(#${userWaitlist.position})` : ''}. We will email you if a place opens up.</span>
+                    </div>
+                    <Button
+                      variant="outline"
+                      className="w-full"
+                      disabled={claimLoading}
+                      onClick={handleLeaveWaitlist}
+                    >
+                      Leave Waitlist
+                    </Button>
+                  </div>
+                ) : (
+                  <Button
+                    variant="default"
+                    className="w-full bg-brand-primary hover:bg-brand-light text-white font-semibold"
+                    disabled={claimLoading}
+                    onClick={handleWaitlist}
+                  >
+                    {claimLoading ? 'Joining...' : 'Shift Full — Join Waitlist'}
+                  </Button>
+                )
+              ) : (
+                <Button variant="secondary" className="w-full cursor-not-allowed" disabled>
+                  This opportunity is currently full
+                </Button>
+              )
+            ) : (
+              <Button
+                variant="default"
+                size="lg"
+                className="w-full bg-brand-primary hover:bg-brand-light text-white font-semibold"
+                disabled={claimLoading || opportunity.status !== 'open'}
+                onClick={() => setShowConfirm(true)}
+              >
+                {claimLoading ? 'Processing...' : 'Claim This Shift'}
+              </Button>
+            )}
+          </div>
+        </CardContent>
+      </Card>
+
+      <ConfirmDialog
+        open={showConfirm}
+        onOpenChange={setShowConfirm}
+        title="Confirm Shift Commitment"
+        description={`Are you sure you want to sign up for "${opportunity.title}"? Your shift confirmation will be processed and queued in the email outbox.`}
+        confirmLabel="Claim Shift"
+        onConfirm={handleClaim}
+      />
+
+      <ConfirmDialog
+        open={showUnclaimConfirm}
+        onOpenChange={setShowUnclaimConfirm}
+        title="Cancel Commitment"
+        description="Are you sure you need to withdraw from this duty? If a waitlist is configured, the next available volunteer will be offered this place automatically."
+        confirmLabel="Confirm Withdrawal"
+        variant="destructive"
+        onConfirm={handleUnclaim}
+      />
+    </div>
+  );
+}

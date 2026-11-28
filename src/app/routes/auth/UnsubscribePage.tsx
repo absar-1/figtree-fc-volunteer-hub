@@ -1,0 +1,51 @@
+import React, { useEffect, useState } from 'react'
+import { Link, useSearchParams } from 'react-router'
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
+import { Button } from '@/components/ui/button'
+import { supabase, isSupabaseConfigured } from '@/lib/supabase'
+import { CheckCircle, AlertCircle, Mail } from 'lucide-react'
+
+export function UnsubscribePage() {
+  const [params] = useSearchParams()
+  const token = params.get('token')
+  const [state, setState] = useState<'idle' | 'loading' | 'done' | 'error'>('loading')
+  const [message, setMessage] = useState('')
+
+  useEffect(() => {
+    if (!token || !isSupabaseConfigured) {
+      setState('error')
+      setMessage('This unsubscribe link is invalid or incomplete.')
+      return
+    }
+    ;(supabase.rpc as any)('unsubscribe_by_token', { p_token: token }).then(({ data, error }: any) => {
+      if (error || !data?.success) {
+        setState('error')
+        setMessage(data?.error || error?.message || 'Unable to process unsubscribe.')
+      } else {
+        setState('done')
+        setMessage(data.message)
+      }
+    })
+  }, [token])
+
+  return (
+    <div className="min-h-screen bg-background flex flex-col items-center justify-center p-4">
+      <Card className="max-w-md w-full bg-surface border-border shadow-sm text-center">
+        <CardHeader className="p-6 pb-2 space-y-2">
+          <div className="w-12 h-12 rounded-full bg-surface-muted text-brand-primary flex items-center justify-center mx-auto">
+            {state === 'done' ? <CheckCircle className="w-6 h-6 text-success" /> : state === 'error' ? <AlertCircle className="w-6 h-6 text-error" /> : <Mail className="w-6 h-6" />}
+          </div>
+          <CardTitle className="text-lg font-semibold">
+            {state === 'done' ? 'Unsubscribed' : state === 'error' ? 'Link Error' : 'Processing...'}
+          </CardTitle>
+          <CardDescription className="text-xs leading-relaxed">{message}</CardDescription>
+        </CardHeader>
+        <CardContent className="p-6 pt-4">
+          <Button asChild className="bg-brand-primary text-white text-xs h-9 w-full">
+            <Link to="/volunteer">Return to Volunteer Hub</Link>
+          </Button>
+        </CardContent>
+      </Card>
+    </div>
+  )
+}
