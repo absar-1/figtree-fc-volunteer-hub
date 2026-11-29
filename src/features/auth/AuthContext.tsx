@@ -11,7 +11,7 @@ interface AuthContextType {
   role: UserRole
   isLoading: boolean
   isConfigured: boolean
-  signInWithOtp: (email: string, fullName?: string) => Promise<{ error: Error | null }>
+  signInWithOtp: (email: string, fullName?: string, shouldCreateUser?: boolean) => Promise<{ error: Error | null }>
   signInWithPassword: (email: string, password: string) => Promise<{ error: Error | null }>
   signUp: (email: string, password: string, fullName: string) => Promise<{ error: Error | null; status: 'confirmation' | 'signed-in' | 'existing' }>
   signOut: () => Promise<void>
@@ -111,7 +111,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }
 
   // Magic link sign-in (requires only email & optional full_name)
-  const signInWithOtp = async (email: string, fullName?: string) => {
+  const signInWithOtp = async (email: string, fullName?: string, shouldCreateUser = true) => {
     if (!isSupabaseConfigured) {
       // In local demo mode, simulate sending magic link
       return { error: null }
@@ -121,6 +121,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const { error } = await supabase.auth.signInWithOtp({
         email,
         options: {
+          shouldCreateUser,
           emailRedirectTo: `${window.location.origin}/auth/callback`,
           data: {
             full_name: fullName || email.split('@')[0],

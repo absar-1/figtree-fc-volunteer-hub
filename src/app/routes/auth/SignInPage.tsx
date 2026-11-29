@@ -2,50 +2,70 @@ import React, { useState } from 'react'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { Mail, CheckCircle2, Lock, User, UserCheck } from 'lucide-react'
+import { Mail, CheckCircle2, Lock } from 'lucide-react'
 import { Link, useNavigate, useLocation } from 'react-router'
 import { useAuth } from '@/features/auth/useAuth'
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog'
 
-type Mode = 'magic' | 'password'
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 export function SignInPage() {
-  const [mode, setMode] = useState<Mode>('magic')
   const [email, setEmail] = useState('')
-  const [fullName, setFullName] = useState('')
   const [password, setPassword] = useState('')
   const [sent, setSent] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
-  const { signInWithOtp, signInWithPassword, switchDemoRole, isConfigured } = useAuth()
+  const [showSignUp, setShowSignUp] = useState(false)
+  const { signInWithOtp, signInWithPassword } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
 
   const from = (location.state as any)?.from?.pathname || '/volunteer'
 
-  const handleSendLink = async (e: React.FormEvent) => {
-    e.preventDefault()
-    if (!email) return
-    setError(null)
-    setLoading(true)
-    const res = await signInWithOtp(email, fullName)
-    setLoading(false)
-    if (res.error) setError(res.error.message)
-    else setSent(true)
+  const validEmail = () => {
+    if (!EMAIL_RE.test(email.trim())) {
+      setError('Please enter a valid email address.')
+      return false
+    }
+    return true
   }
 
   const handlePasswordLogin = async (e: React.FormEvent) => {
     e.preventDefault()
     setError(null)
+    if (!validEmail()) return
+    if (!password) return setError('Please enter your password.')
+
     setLoading(true)
-    const res = await signInWithPassword(email, password)
+    const res = await signInWithPassword(email.trim(), password)
     setLoading(false)
-    if (res.error) setError(res.error.message)
-    else navigate(from, { replace: true })
+
+    if (res.error) {
+      // Supabase returns the same error for unknown email and wrong password.
+      setShowSignUp(true)
+    } else {
+      navigate(from, { replace: true })
+    }
   }
 
-  const handleQuickRole = (role: 'volunteer' | 'coordinator' | 'admin', dest: string) => {
-    switchDemoRole(role)
-    navigate(dest)
+  const handleMagicLink = async () => {
+    setError(null)
+    if (!validEmail()) return
+
+    setLoading(true)
+    const res = await signInWithOtp(email.trim(), undefined, false)
+    setLoading(false)
+
+    if (res.error) {
+      const msg = res.error.message.toLowerCase()
+      if (msg.includes('not found') || msg.includes('not allowed') || msg.includes('signup')) {
+        setShowSignUp(true)
+      } else {
+        setError(res.error.message)
+      }
+    } else {
+      setSent(true)
+    }
   }
 
   return (
@@ -65,7 +85,7 @@ export function SignInPage() {
           <CardHeader className="p-6 pb-3 text-center">
             <CardTitle className="text-lg font-semibold">Sign In</CardTitle>
             <CardDescription className="text-xs">
-              Access your volunteer account with a password or a secure email link.
+              Enter your email and password, or request a secure email link.
             </CardDescription>
           </CardHeader>
 
@@ -82,131 +102,83 @@ export function SignInPage() {
                   <CheckCircle2 className="w-6 h-6 mx-auto mb-1 text-success" />
                   <p className="font-semibold">Magic Link Dispatched!</p>
                   <p className="text-foreground-muted leading-relaxed">
-                    We sent an authenticated magic link to <strong>{email}</strong>. Check your inbox and click the link to continue.
+                    We sent a secure sign-in link to <strong>{email}</strong>. Check your inbox and click it to continue.
                   </p>
                 </div>
-                <div className="pt-2">
+                <div className="pt-2 grid grid-cols-1 gap-2">
                   <Button onClick={() => navigate(from)} className="w-full bg-brand-primary text-white text-xs h-9">
                     Enter Portal
+                  </Button>
+                  <Button variant="outline" onClick={() => setSent(false)} className="w-full text-xs h-9">
+                    Use a different method
                   </Button>
                 </div>
               </div>
             ) : (
-              <>
-                {/* Mode tabs */}
-                <div className="grid grid-cols-2 gap-1 p-1 bg-surface-muted rounded-lg">
-                  <button
-                    type="button"
-                    onClick={() => { setMode('magic'); setError(null) }}
-                    className={`text-xs h-8 rounded-md font-medium transition-colors cursor-pointer ${
-                      mode === 'magic' ? 'bg-surface text-foreground shadow-xs' : 'text-foreground-muted hover:text-foreground'
-                    }`}
-                  >
-                    Email Link
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => { setMode('password'); setError(null) }}
-                    className={`text-xs h-8 rounded-md font-medium transition-colors cursor-pointer ${
-                      mode === 'password' ? 'bg-surface text-foreground shadow-xs' : 'text-foreground-muted hover:text-foreground'
-                    }`}
-                  >
-                    Password
-                  </button>
+              <form onSubmit={handlePasswordLogin} className="space-y-3">
+                <div className="space-y-1">
+                  <label className="text-xs font-medium text-foreground-muted">Email address</label>
+                  <Input
+                    type="email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder="name@example.com"
+                    autoComplete="email"
+                    required
+                    className="text-xs h-10"
+                  />
                 </div>
-
-                {mode === 'magic' ? (
-                  <form onSubmit={handleSendLink} className="space-y-3">
-                    <div className="space-y-1">
-                      <label className="text-xs font-medium text-foreground-muted">Full Name (New Volunteers)</label>
-                      <Input
-                        type="text"
-                        value={fullName}
-                        onChange={(e) => setFullName(e.target.value)}
-                        placeholder="e.g. Alex Morgan"
-                        className="text-xs h-10"
-                      />
-                    </div>
-                    <div className="space-y-1">
-                      <label className="text-xs font-medium text-foreground-muted">Email address</label>
-                      <Input
-                        type="email"
-                        value={email}
-                        onChange={(e) => setEmail(e.target.value)}
-                        placeholder="name@example.com"
-                        required
-                        className="text-xs h-10"
-                      />
-                    </div>
-                    <Button type="submit" disabled={loading} className="w-full bg-brand-primary hover:bg-brand-light text-white text-xs h-10 font-semibold cursor-pointer">
-                      <Mail className="w-4 h-4 mr-1.5" />
-                      {loading ? 'Sending Magic Link...' : 'Send Magic Link'}
-                    </Button>
-                  </form>
-                ) : (
-                  <form onSubmit={handlePasswordLogin} className="space-y-3">
-                    <div className="space-y-1">
-                      <label className="text-xs font-medium text-foreground-muted">Email address</label>
-                      <Input
-                        type="email"
-                        value={email}
-                        onChange={(e) => setEmail(e.target.value)}
-                        placeholder="name@example.com"
-                        required
-                        className="text-xs h-10"
-                      />
-                    </div>
-                    <div className="space-y-1">
-                      <label className="text-xs font-medium text-foreground-muted">Password</label>
-                      <Input
-                        type="password"
-                        value={password}
-                        onChange={(e) => setPassword(e.target.value)}
-                        placeholder="Enter your password"
-                        required
-                        className="text-xs h-10"
-                      />
-                    </div>
-                    <Button type="submit" disabled={loading} className="w-full bg-brand-primary hover:bg-brand-light text-white text-xs h-10 font-semibold cursor-pointer">
-                      <Lock className="w-4 h-4 mr-1.5" />
-                      {loading ? 'Signing In...' : 'Sign In'}
-                    </Button>
-                  </form>
-                )}
-
+                <div className="space-y-1">
+                  <label className="text-xs font-medium text-foreground-muted">Password</label>
+                  <Input
+                    type="password"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    placeholder="Enter your password"
+                    autoComplete="current-password"
+                    required
+                    className="text-xs h-10"
+                  />
+                </div>
+                <Button type="submit" disabled={loading} className="w-full bg-brand-primary hover:bg-brand-light text-white text-xs h-10 font-semibold cursor-pointer">
+                  <Lock className="w-4 h-4 mr-1.5" />
+                  {loading ? 'Signing In...' : 'Sign In'}
+                </Button>
+                <Button type="button" variant="outline" disabled={loading} onClick={handleMagicLink} className="w-full text-xs h-10 font-semibold cursor-pointer">
+                  <Mail className="w-4 h-4 mr-1.5" />
+                  Email me a magic link
+                </Button>
                 <p className="text-center text-xs text-foreground-muted pt-1">
                   New to the hub?{' '}
                   <Link to="/auth/sign-up" className="text-brand-primary font-semibold hover:underline">
                     Create an account
                   </Link>
                 </p>
-              </>
+              </form>
             )}
-
-            {/* Quick Demo Switcher (Helps evaluator test all three roles without external email setup) */}
-            <div className="pt-4 border-t border-border space-y-2">
-              <div className="flex items-center justify-between text-[11px] text-foreground-muted">
-                <span>Role Switcher (Evaluation & Testing):</span>
-                {!isConfigured && (
-                  <span className="px-1.5 py-0.5 rounded bg-brand-primary/10 text-brand-primary font-semibold text-[10px]">
-                    Local Test Mode
-                  </span>
-                )}
-              </div>
-              <div className="grid grid-cols-2 gap-2">
-                <Button type="button" variant="outline" size="sm" className="text-xs h-8 justify-start" onClick={() => handleQuickRole('volunteer', '/volunteer')}>
-                  <User className="w-3.5 h-3.5 mr-1.5 text-brand-primary" />
-                  Volunteer
-                </Button>
-                <Button type="button" variant="outline" size="sm" className="text-xs h-8 justify-start" onClick={() => handleQuickRole('coordinator', '/coordinator')}>
-                  <UserCheck className="w-3.5 h-3.5 mr-1.5 text-brand-primary" />
-                  Coordinator
-                </Button>
-              </div>
-            </div>
           </CardContent>
         </Card>
       </div>
+
+      <Dialog open={showSignUp} onOpenChange={setShowSignUp}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Account Not Found</DialogTitle>
+            <DialogDescription className="text-sm text-foreground leading-relaxed">
+              We couldn't sign you in with <strong>{email}</strong>. This email may not be registered yet, or the
+              password may be incorrect. If you're new, create an account to get started.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter className="gap-2 sm:gap-0">
+            <Button variant="outline" onClick={() => setShowSignUp(false)} className="cursor-pointer">
+              Try Again
+            </Button>
+            <Button onClick={() => navigate('/auth/sign-up')} className="cursor-pointer">
+              Create Account
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   )
 }
