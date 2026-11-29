@@ -101,14 +101,14 @@ export function MyShiftsPage() {
         </div>
       ) : (
         <Tabs defaultValue="upcoming" className="space-y-4">
-          <TabsList className="bg-surface border border-border p-1 w-full sm:w-auto grid grid-cols-3 sm:inline-flex">
-            <TabsTrigger value="upcoming" className="text-xs font-semibold px-4 data-[state=active]:bg-brand-primary data-[state=active]:text-white data-[state=active]:shadow-none">
+          <TabsList className="bg-surface border border-border p-1 w-full sm:w-auto grid grid-cols-3 items-stretch sm:inline-flex">
+            <TabsTrigger value="upcoming" className="h-full flex items-center justify-center text-xs font-semibold px-4 leading-none data-[state=active]:bg-brand-primary data-[state=active]:text-white data-[state=active]:shadow-none">
               Upcoming ({activeClaims.length})
             </TabsTrigger>
-            <TabsTrigger value="completed" className="text-xs font-semibold px-4 data-[state=active]:bg-brand-primary data-[state=active]:text-white data-[state=active]:shadow-none">
+            <TabsTrigger value="completed" className="h-full flex items-center justify-center text-xs font-semibold px-4 leading-none data-[state=active]:bg-brand-primary data-[state=active]:text-white data-[state=active]:shadow-none">
               Completed ({completedClaims.length})
             </TabsTrigger>
-            <TabsTrigger value="cancelled" className="text-xs font-semibold px-4 data-[state=active]:bg-brand-primary data-[state=active]:text-white data-[state=active]:shadow-none">
+            <TabsTrigger value="cancelled" className="h-full flex items-center justify-center text-xs font-semibold px-4 leading-none data-[state=active]:bg-brand-primary data-[state=active]:text-white data-[state=active]:shadow-none">
               Withdrawn ({cancelledClaims.length})
             </TabsTrigger>
           </TabsList>

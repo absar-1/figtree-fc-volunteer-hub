@@ -89,8 +89,9 @@ textarea,
     font-size: 16px !important;
   }
 
-  /* Comfortable minimum tap target for interactive controls */
-  button,
+  /* Comfortable minimum tap target for interactive controls.
+     Exclude tab triggers (role="tab") so they stay centered in their list. */
+  button:not([role="tab"]),
   [role="button"],
   a.btn,
   input[type="button"],
