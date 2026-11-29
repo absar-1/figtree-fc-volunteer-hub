@@ -43,7 +43,7 @@ export function VolunteerShell() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between">
           <div className="flex items-center gap-6">
             <Link to="/volunteer" className="flex items-center gap-2">
-              <Logo className="w-8 h-8" />
+              <Logo className="w-11 h-11" />
               <div>
                 <span className="font-display font-bold text-xl text-brand-deep tracking-wider uppercase block leading-none">
                   FIGTREE FC

@@ -50,7 +50,7 @@ export function SignUpPage() {
     <div className="min-h-screen bg-background flex flex-col justify-center items-center p-4">
       <div className="w-full max-w-md space-y-6">
         <div className="text-center space-y-2">
-          <Logo className="w-16 h-16 mx-auto" />
+          <Logo className="w-20 h-20 mx-auto" />
           <h1 className="text-3xl font-display font-bold text-brand-deep tracking-wider uppercase">
             FIGTREE FOOTBALL CLUB
           </h1>
