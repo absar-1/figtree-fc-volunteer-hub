@@ -62,6 +62,54 @@ body {
   background-color: var(--color-background);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  /* Prevent horizontal scroll / overflow on small screens */
+  overflow-x: hidden;
+  /* Respect device safe areas (notch / home indicator) */
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
+}
+
+/* Remove blue tap highlight flash on mobile taps */
+a,
+button,
+input,
+select,
+textarea,
+[role="button"] {
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* ── Mobile (phones) UX fixes ── */
+@media (max-width: 640px) {
+  /* iOS Safari zooms in when a form control's font-size is < 16px.
+     Force 16px on all inputs/selects/textareas to prevent the zoom. */
+  input,
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+
+  /* Comfortable minimum tap target for interactive controls */
+  button,
+  [role="button"],
+  a.btn,
+  input[type="button"],
+  input[type="submit"] {
+    min-height: 40px;
+  }
+
+  /* Prevent long unbroken strings (emails, URLs) from breaking layout */
+  body {
+    word-wrap: break-word;
+    overflow-wrap: break-word;
+  }
+
+  /* Modal/dialog content should scroll comfortably within the viewport */
+  [role="dialog"] {
+    max-height: 90vh;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
 }
 
 /* ── Focus ring utility ── */
