@@ -124,7 +124,7 @@ async function deliver(_id: string, to: string, subject: string, html: string): 
       from: EMAIL_FROM,
       to,
       subject,
-      content: renderEmail(html),
+      html: renderEmail(html),
       headers: { 'X-Entity-Ref-ID': _id },
     });
   } finally {
