@@ -85,6 +85,8 @@ export function OpportunityDetailPage() {
 
   const isJob = opportunity.type === 'job';
   const isFull = opportunity.remaining_places <= 0;
+  const effectiveDate = opportunity.start_time || opportunity.due_date;
+  const isPast = effectiveDate ? new Date(effectiveDate).getTime() < Date.now() : false;
 
   const handleClaim = async () => {
     if (!user) {
@@ -293,6 +295,10 @@ export function OpportunityDetailPage() {
                   {claimLoading ? 'Processing...' : 'Cancel My Commitment'}
                 </Button>
               </div>
+            ) : isPast ? (
+              <Button variant="secondary" className="w-full cursor-not-allowed" disabled>
+                This shift has already ended
+              </Button>
             ) : isFull ? (
               opportunity.enable_waitlist ? (
                 userWaitlist?.status === 'offered' ? (

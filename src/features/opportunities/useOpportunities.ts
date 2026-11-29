@@ -91,6 +91,11 @@ export function useOpportunities(filters?: OpportunityFilters) {
 
   // Filter logic applied to loaded data
   const filteredOpportunities = opportunities.filter((opp) => {
+    // Only show claimable, upcoming opportunities (hide cancelled/completed/past).
+    if (opp.status === 'cancelled' || opp.status === 'completed') return false
+    const effective = opp.start_time || opp.due_date
+    if (effective && new Date(effective).getTime() < Date.now()) return false
+
     if (!filters) return true
 
     // Text search
