@@ -75,12 +75,16 @@ export function SignUpPage() {
                   <CheckCircle2 className="w-6 h-6 mx-auto mb-1 text-success" />
                   <p className="font-semibold">Check Your Inbox!</p>
                   <p className="text-foreground-muted leading-relaxed">
-                    We sent a confirmation link to <strong>{email}</strong>. Click it to activate your account, then you can sign in.
+                    If <strong>{email}</strong> is new, we've sent a confirmation link — click it to activate your account.
+                    If you already have an account, no email is sent; please sign in instead.
                   </p>
                 </div>
-                <div className="pt-2">
+                <div className="pt-2 grid grid-cols-1 gap-2">
                   <Button onClick={() => navigate('/auth/sign-in')} className="w-full bg-brand-primary text-white text-xs h-9">
                     Go to Sign In
+                  </Button>
+                  <Button variant="outline" onClick={() => setDone(false)} className="w-full text-xs h-9">
+                    Use a different email
                   </Button>
                 </div>
               </div>
