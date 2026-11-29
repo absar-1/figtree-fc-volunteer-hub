@@ -1,4 +1,5 @@
 import React from 'react'
+import { Logo } from '@/components/shared/Logo'
 import { NavLink, Outlet, Link, useNavigate } from 'react-router'
 import { Compass, Calendar, Heart, User, LogOut, ArrowLeftRight, Shield } from 'lucide-react'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
@@ -42,9 +43,7 @@ export function VolunteerShell() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between">
           <div className="flex items-center gap-6">
             <Link to="/volunteer" className="flex items-center gap-2">
-              <div className="w-8 h-8 rounded-md bg-brand-primary flex items-center justify-center text-white font-display font-bold text-xl tracking-tight">
-                FC
-              </div>
+              <Logo className="w-8 h-8" />
               <div>
                 <span className="font-display font-bold text-xl text-brand-deep tracking-wider uppercase block leading-none">
                   FIGTREE FC

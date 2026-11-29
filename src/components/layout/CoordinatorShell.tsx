@@ -1,4 +1,5 @@
 import React, { useState } from 'react'
+import { Logo } from '@/components/shared/Logo'
 import { NavLink, Outlet, Link, useNavigate } from 'react-router'
 import {
   LayoutDashboard,
@@ -113,9 +114,7 @@ export function CoordinatorShell() {
       <aside className="hidden lg:flex w-64 bg-brand-deep text-white flex-col shrink-0 border-r border-brand-primary/30 h-screen sticky top-0">
         <div className="p-5 border-b border-white/10 flex items-center justify-between shrink-0">
           <Link to="/coordinator" className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded bg-brand-light flex items-center justify-center text-white font-display font-bold text-xl">
-              FC
-            </div>
+            <Logo className="w-8 h-8" />
             <div>
               <span className="font-display font-bold text-xl text-white tracking-wider uppercase block leading-none">
                 FIGTREE FC
@@ -163,9 +162,7 @@ export function CoordinatorShell() {
               <Menu className="w-5 h-5" />
             </button>
             <div className="lg:hidden flex items-center gap-2">
-              <div className="w-7 h-7 rounded bg-brand-primary flex items-center justify-center text-white font-display font-bold text-lg">
-                FC
-              </div>
+              <Logo className="w-7 h-7" />
               <span className="font-display font-bold text-lg text-brand-deep tracking-wider uppercase">
                 FIGTREE FC
               </span>
@@ -223,9 +220,7 @@ export function CoordinatorShell() {
             <div className="relative w-64 max-w-[80vw] bg-brand-deep text-white p-4 flex flex-col z-10 shadow-xl">
               <div className="flex items-center justify-between pb-4 border-b border-white/10 mb-4">
                 <div className="flex items-center gap-2">
-                  <div className="w-7 h-7 rounded bg-brand-light flex items-center justify-center text-white font-display font-bold text-lg">
-                    FC
-                  </div>
+                  <Logo className="w-7 h-7" />
                   <span className="font-display font-bold text-lg text-white uppercase tracking-wider">
                     Figtree FC
                   </span>

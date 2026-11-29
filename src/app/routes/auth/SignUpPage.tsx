@@ -6,6 +6,7 @@ import { CheckCircle2, UserPlus } from 'lucide-react'
 import { Link, useNavigate } from 'react-router'
 import { useAuth } from '@/features/auth/useAuth'
 import { NoticeDialog } from '@/components/shared/NoticeDialog'
+import { Logo } from '@/components/shared/Logo'
 
 export function SignUpPage() {
   const [fullName, setFullName] = useState('')
@@ -49,9 +50,7 @@ export function SignUpPage() {
     <div className="min-h-screen bg-background flex flex-col justify-center items-center p-4">
       <div className="w-full max-w-md space-y-6">
         <div className="text-center space-y-2">
-          <div className="inline-flex w-12 h-12 rounded-xl bg-brand-primary items-center justify-center text-white font-display font-bold text-2xl shadow-md">
-            FC
-          </div>
+          <Logo className="w-16 h-16 mx-auto" />
           <h1 className="text-3xl font-display font-bold text-brand-deep tracking-wider uppercase">
             FIGTREE FOOTBALL CLUB
           </h1>
