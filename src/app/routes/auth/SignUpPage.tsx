@@ -5,6 +5,7 @@ import { Input } from '@/components/ui/input'
 import { CheckCircle2, UserPlus } from 'lucide-react'
 import { Link, useNavigate } from 'react-router'
 import { useAuth } from '@/features/auth/useAuth'
+import { NoticeDialog } from '@/components/shared/NoticeDialog'
 
 export function SignUpPage() {
   const [fullName, setFullName] = useState('')
@@ -12,6 +13,7 @@ export function SignUpPage() {
   const [password, setPassword] = useState('')
   const [confirm, setConfirm] = useState('')
   const [done, setDone] = useState(false)
+  const [showExists, setShowExists] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
   const { signUp } = useAuth()
@@ -33,7 +35,9 @@ export function SignUpPage() {
       setError(res.error.message)
       return
     }
-    if (res.needsConfirmation) {
+    if (res.status === 'existing') {
+      setShowExists(true)
+    } else if (res.status === 'confirmation') {
       setDone(true)
     } else {
       // Auto-confirmed (confirmation disabled) — go straight in.
@@ -75,8 +79,7 @@ export function SignUpPage() {
                   <CheckCircle2 className="w-6 h-6 mx-auto mb-1 text-success" />
                   <p className="font-semibold">Check Your Inbox!</p>
                   <p className="text-foreground-muted leading-relaxed">
-                    If <strong>{email}</strong> is new, we've sent a confirmation link — click it to activate your account.
-                    If you already have an account, no email is sent; please sign in instead.
+                    We've sent a confirmation link to <strong>{email}</strong>. Click it to activate your account, then sign in.
                   </p>
                 </div>
                 <div className="pt-2 grid grid-cols-1 gap-2">
@@ -149,6 +152,15 @@ export function SignUpPage() {
           </CardContent>
         </Card>
       </div>
+
+      <NoticeDialog
+        open={showExists}
+        onClose={() => { setShowExists(false); navigate('/auth/sign-in') }}
+        variant="info"
+        title="Account Already Exists"
+        message={`An account with ${email} is already registered. Please sign in instead using your password or an email link.`}
+        buttonLabel="Go to Sign In"
+      />
     </div>
   )
 }

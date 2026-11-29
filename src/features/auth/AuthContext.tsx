@@ -13,7 +13,7 @@ interface AuthContextType {
   isConfigured: boolean
   signInWithOtp: (email: string, fullName?: string) => Promise<{ error: Error | null }>
   signInWithPassword: (email: string, password: string) => Promise<{ error: Error | null }>
-  signUp: (email: string, password: string, fullName: string) => Promise<{ error: Error | null; needsConfirmation: boolean }>
+  signUp: (email: string, password: string, fullName: string) => Promise<{ error: Error | null; status: 'confirmation' | 'signed-in' | 'existing' }>
   signOut: () => Promise<void>
   updateProfile: (updates: Partial<Profile>) => Promise<{ error: Error | null }>
   // Demo switch helper
@@ -151,7 +151,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   // clicked. When email confirmation is disabled, a session is returned.
   const signUp = async (email: string, password: string, fullName: string) => {
     if (!isSupabaseConfigured) {
-      return { error: null, needsConfirmation: false }
+      return { error: null, status: 'signed-in' as const }
     }
     try {
       const { data, error } = await supabase.auth.signUp({
@@ -162,10 +162,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           data: { full_name: fullName || email.split('@')[0] },
         },
       })
-      if (error) return { error: new Error(error.message), needsConfirmation: false }
-      return { error: null, needsConfirmation: !data.session }
+      if (error) return { error: new Error(error.message), status: 'confirmation' as const }
+      // Supabase obfuscates existing accounts, but an already-registered
+      // (confirmed) email yields a user with an empty identities array.
+      if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
+        return { error: null, status: 'existing' as const }
+      }
+      return { error: null, status: data.session ? 'signed-in' as const : 'confirmation' as const }
     } catch (err: any) {
-      return { error: err, needsConfirmation: false }
+      return { error: err, status: 'confirmation' as const }
     }
   }
 
