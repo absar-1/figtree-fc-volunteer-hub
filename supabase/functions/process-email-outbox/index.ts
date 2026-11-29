@@ -13,13 +13,17 @@
 // Schedule: run every 2 minutes via Supabase Cron (see docs/EMAIL_SETUP.md).
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+import { SMTPClient } from 'https://deno.land/x/denomailer@1.6.0/mod.ts';
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!;
 const SERVICE_ROLE = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
-const RESEND_API_KEY = Deno.env.get('RESEND_API_KEY') ?? '';
-const EMAIL_FROM = Deno.env.get('EMAIL_FROM') ?? 'Figtree FC <noreply@figtreefc.com.au>';
+// Gmail SMTP (app password) — all email now routes through Gmail.
+const SMTP_HOST = Deno.env.get('SMTP_HOST') ?? 'smtp.gmail.com';
+const SMTP_PORT = Number(Deno.env.get('SMTP_PORT') ?? '465');
+const SMTP_USER = Deno.env.get('SMTP_USER') ?? '';
+const SMTP_PASS = Deno.env.get('SMTP_PASS') ?? '';
+const EMAIL_FROM = Deno.env.get('EMAIL_FROM') ?? 'Figtree FC <vantapoint1@gmail.com>';
 const DEV_MODE = (Deno.env.get('EMAIL_DEV_MODE') ?? 'false').toLowerCase() === 'true';
-const PROVIDER_URL = Deno.env.get('EMAIL_PROVIDER_URL') ?? 'https://api.resend.com/emails';
 const CRON_SECRET = Deno.env.get('CRON_SECRET') ?? '';
 
 // Shared-secret gate: cron/scheduler invocations must present the secret.
@@ -101,25 +105,30 @@ function sanitise(msg: string): string {
   return msg.replace(/[\w.+-]+@[\w.-]+/g, '[email]').slice(0, 300);
 }
 
-async function deliver(id: string, to: string, subject: string, html: string): Promise<void> {
-  if (DEV_MODE || !RESEND_API_KEY) {
+async function deliver(_id: string, to: string, subject: string, html: string): Promise<void> {
+  if (DEV_MODE || !SMTP_USER || !SMTP_PASS) {
     // Safe development/test mode: do not perform network I/O.
     console.log(`[email-dev] to=[email] subject="${sanitise(subject)}" (not sent)`);
     return;
   }
-  const resp = await fetch(PROVIDER_URL, {
-    method: 'POST',
-    headers: {
-      Authorization: `Bearer ${RESEND_API_KEY}`,
-      'Content-Type': 'application/json',
-      // ASCII-safe idempotency key (row UUID) — header values must be ByteStrings.
-      'Idempotency-Key': id,
+  const client = new SMTPClient({
+    connection: {
+      hostname: SMTP_HOST,
+      port: SMTP_PORT,
+      tls: true,
+      auth: { username: SMTP_USER, password: SMTP_PASS },
     },
-    body: JSON.stringify({ from: EMAIL_FROM, to: [to], subject, html: renderEmail(html) }),
   });
-  if (!resp.ok) {
-    const body = await resp.text();
-    throw new Error(`provider ${resp.status}: ${sanitise(body)}`);
+  try {
+    await client.send({
+      from: EMAIL_FROM,
+      to,
+      subject,
+      content: renderEmail(html),
+      headers: { 'X-Entity-Ref-ID': _id },
+    });
+  } finally {
+    await client.close();
   }
 }
 
