@@ -30,6 +30,7 @@ import { CategoriesPage } from '@/app/routes/coordinator/CategoriesPage'
 
 // Auth Pages
 import { SignInPage } from '@/app/routes/auth/SignInPage'
+import { SignUpPage } from '@/app/routes/auth/SignUpPage'
 import { AuthCallback } from '@/app/routes/auth/AuthCallback'
 import { UnauthorizedPage } from '@/app/routes/auth/UnauthorizedPage'
 import { UnsubscribePage } from '@/app/routes/auth/UnsubscribePage'
@@ -41,6 +42,7 @@ export function App() {
         <Routes>
           {/* Public Authentication routes */}
           <Route path="/auth/sign-in" element={<SignInPage />} />
+          <Route path="/auth/sign-up" element={<SignUpPage />} />
           <Route path="/auth/callback" element={<AuthCallback />} />
           <Route path="/auth/unauthorized" element={<UnauthorizedPage />} />
           <Route path="/auth/unsubscribe" element={<UnsubscribePage />} />

@@ -12,6 +12,8 @@ interface AuthContextType {
   isLoading: boolean
   isConfigured: boolean
   signInWithOtp: (email: string, fullName?: string) => Promise<{ error: Error | null }>
+  signInWithPassword: (email: string, password: string) => Promise<{ error: Error | null }>
+  signUp: (email: string, password: string, fullName: string) => Promise<{ error: Error | null; needsConfirmation: boolean }>
   signOut: () => Promise<void>
   updateProfile: (updates: Partial<Profile>) => Promise<{ error: Error | null }>
   // Demo switch helper
@@ -131,6 +133,42 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   }
 
+  // Email + password sign-in for existing users
+  const signInWithPassword = async (email: string, password: string) => {
+    if (!isSupabaseConfigured) {
+      return { error: null }
+    }
+    try {
+      const { error } = await supabase.auth.signInWithPassword({ email, password })
+      return { error: error ? new Error(error.message) : null }
+    } catch (err: any) {
+      return { error: err }
+    }
+  }
+
+  // New-user registration with credentials. Supabase sends a confirmation
+  // email; the account (and profile via trigger) is created once the link is
+  // clicked. When email confirmation is disabled, a session is returned.
+  const signUp = async (email: string, password: string, fullName: string) => {
+    if (!isSupabaseConfigured) {
+      return { error: null, needsConfirmation: false }
+    }
+    try {
+      const { data, error } = await supabase.auth.signUp({
+        email,
+        password,
+        options: {
+          emailRedirectTo: `${window.location.origin}/auth/callback`,
+          data: { full_name: fullName || email.split('@')[0] },
+        },
+      })
+      if (error) return { error: new Error(error.message), needsConfirmation: false }
+      return { error: null, needsConfirmation: !data.session }
+    } catch (err: any) {
+      return { error: err, needsConfirmation: false }
+    }
+  }
+
   const signOut = async () => {
     if (isSupabaseConfigured) {
       await supabase.auth.signOut()
@@ -200,6 +238,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         isLoading,
         isConfigured: isSupabaseConfigured,
         signInWithOtp,
+        signInWithPassword,
+        signUp,
         signOut,
         updateProfile,
         switchDemoRole,
