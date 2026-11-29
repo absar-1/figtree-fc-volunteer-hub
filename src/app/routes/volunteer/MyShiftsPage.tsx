@@ -214,18 +214,61 @@ export function MyShiftsPage() {
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 {completedClaims.map((claim) => {
                   const opp = claim.opportunity!;
+                  const isJob = opp.type === 'job';
                   return (
-                    <Card key={claim.id} className="bg-surface border-border opacity-95">
-                      <CardHeader className="p-4 pb-2">
+                    <Card key={claim.id} className="bg-surface border-border shadow-xs">
+                      <CardHeader className="p-4 pb-2 space-y-1.5">
                         <div className="flex items-center justify-between">
-                          <span className="text-xs text-foreground-muted font-medium">{opp.category}</span>
-                          <StatusBadge status="completed" />
+                          <div className="flex items-center gap-2">
+                            <Badge variant="secondary" className="uppercase text-[10px] font-bold">
+                              {opp.type}
+                            </Badge>
+                            <Badge variant="outline" className="text-[10px]">
+                              {opp.category}
+                            </Badge>
+                          </div>
+                          <Badge variant="outline" className="bg-success-bg text-success border-success-border text-xs font-medium">
+                            Completed
+                          </Badge>
                         </div>
-                        <h3 className="font-semibold text-sm text-foreground">{opp.title}</h3>
+                        <h3 className="font-semibold text-base text-foreground line-clamp-1">{opp.title}</h3>
                       </CardHeader>
-                      <CardContent className="p-4 pt-0 text-xs text-foreground-muted space-y-1">
-                        <p>Date: {formatDate(opp.start_time || opp.due_date || claim.claimed_at)}</p>
-                        <p className="text-[11px] text-success font-medium">Completed & logged toward club recognition</p>
+                      <CardContent className="p-4 pt-1 space-y-4">
+                        <div className="space-y-1.5 text-xs text-foreground-muted bg-surface-hover p-2.5 rounded-md border border-border-muted">
+                          <div className="flex items-center gap-2">
+                            <Calendar className="w-3.5 h-3.5 text-brand-primary shrink-0" />
+                            <span className="font-medium text-foreground">
+                              {isJob
+                                ? opp.due_date ? formatDate(opp.due_date) : 'Flexible completion'
+                                : opp.start_time ? formatDate(opp.start_time) : 'TBD'}
+                            </span>
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <Clock className="w-3.5 h-3.5 text-brand-primary shrink-0" />
+                            <span>
+                              {isJob
+                                ? `Est. ${opp.estimated_minutes || 60} mins`
+                                : opp.start_time && opp.end_time
+                                ? formatTimeRange(opp.start_time, opp.end_time)
+                                : 'Flexible'}
+                            </span>
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <MapPin className="w-3.5 h-3.5 text-brand-primary shrink-0" />
+                            <span>{opp.location?.name || 'Figtree Oval'}</span>
+                          </div>
+                        </div>
+
+                        <p className="flex items-center gap-1.5 text-[11px] text-success font-medium">
+                          <CheckCircle className="w-3.5 h-3.5 shrink-0" />
+                          Completed &amp; logged toward club recognition
+                        </p>
+
+                        <div className="flex items-center justify-end pt-1 border-t border-border">
+                          <Button asChild variant="outline" size="sm" className="text-xs">
+                            <Link to={`/volunteer/opportunity/${opp.id}`}>View Details</Link>
+                          </Button>
+                        </div>
                       </CardContent>
                     </Card>
                   );
@@ -246,19 +289,54 @@ export function MyShiftsPage() {
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 {cancelledClaims.map((claim) => {
                   const opp = claim.opportunity!;
+                  const isJob = opp.type === 'job';
                   return (
-                    <Card key={claim.id} className="bg-surface border-border opacity-70">
-                      <CardHeader className="p-4 pb-2">
+                    <Card key={claim.id} className="bg-surface border-border shadow-xs opacity-80">
+                      <CardHeader className="p-4 pb-2 space-y-1.5">
                         <div className="flex items-center justify-between">
-                          <span className="text-xs text-foreground-muted font-medium">{opp.category}</span>
-                          <Badge variant="outline" className="bg-surface-muted text-foreground-muted border-border text-xs">
+                          <div className="flex items-center gap-2">
+                            <Badge variant="secondary" className="uppercase text-[10px] font-bold">
+                              {opp.type}
+                            </Badge>
+                            <Badge variant="outline" className="text-[10px]">
+                              {opp.category}
+                            </Badge>
+                          </div>
+                          <Badge variant="outline" className="bg-surface-muted text-foreground-muted border-border text-xs font-medium">
                             Withdrawn
                           </Badge>
                         </div>
-                        <h3 className="font-semibold text-sm text-foreground">{opp.title}</h3>
+                        <h3 className="font-semibold text-base text-foreground line-clamp-1">{opp.title}</h3>
                       </CardHeader>
-                      <CardContent className="p-4 pt-0 text-xs text-foreground-muted space-y-1">
-                        <p>Withdrawn on {claim.cancelled_at ? formatDate(claim.cancelled_at) : 'Historical'}</p>
+                      <CardContent className="p-4 pt-1 space-y-4">
+                        <div className="space-y-1.5 text-xs text-foreground-muted bg-surface-hover p-2.5 rounded-md border border-border-muted">
+                          <div className="flex items-center gap-2">
+                            <Calendar className="w-3.5 h-3.5 text-brand-primary shrink-0" />
+                            <span className="font-medium text-foreground">
+                              Withdrawn on {claim.cancelled_at ? formatDate(claim.cancelled_at) : 'a past date'}
+                            </span>
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <Clock className="w-3.5 h-3.5 text-brand-primary shrink-0" />
+                            <span>
+                              {isJob
+                                ? `Est. ${opp.estimated_minutes || 60} mins`
+                                : opp.start_time && opp.end_time
+                                ? formatTimeRange(opp.start_time, opp.end_time)
+                                : 'Flexible'}
+                            </span>
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <MapPin className="w-3.5 h-3.5 text-brand-primary shrink-0" />
+                            <span>{opp.location?.name || 'Figtree Oval'}</span>
+                          </div>
+                        </div>
+
+                        <div className="flex items-center justify-end pt-1 border-t border-border">
+                          <Button asChild variant="outline" size="sm" className="text-xs">
+                            <Link to={`/volunteer/opportunity/${opp.id}`}>View Details</Link>
+                          </Button>
+                        </div>
                       </CardContent>
                     </Card>
                   );
