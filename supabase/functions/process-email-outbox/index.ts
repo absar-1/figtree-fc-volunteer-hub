@@ -41,12 +41,13 @@ const supabase = createClient(SUPABASE_URL, SERVICE_ROLE, {
 // Public, hosted logo (served from the app's public/ directory).
 const LOGO_URL = 'https://figtree-fc-volunteerhub.vercel.app/figtree_fc_logo.png';
 const CLUB_SITE = 'https://figtree-fc-volunteerhub.vercel.app';
+const UNSUB_URL = `${CLUB_SITE}/unsubscribe`; // create this route later
 
 // Wrap body content in a professional, responsive branded template with a
 // consistent header (logo) and signature footer. Styles are inline for email
 // client compatibility.
-function renderEmail(bodyHtml: string, preheader = ''): string {
-  return `<!DOCTYPE html>
+function renderEmail(bodyHtml: string, preheader = ''): { html: string; text: string } {
+  const html = `<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8" />
@@ -90,6 +91,9 @@ function renderEmail(bodyHtml: string, preheader = ''): string {
                 <a href="${CLUB_SITE}" style="color:#263169;text-decoration:none;font-weight:600;">Visit the Volunteer Hub</a>
               </p>
               <p style="margin:10px 0 0;font-size:11px;color:#9CA3AF;">You are receiving this email because you are part of the Figtree FC volunteer community.</p>
+              <p style="margin:10px 0 0;font-size:11px;color:#9CA3AF;">
+                <a href="${UNSUB_URL}" style="color:#9CA3AF;text-decoration:underline;">Unsubscribe</a>
+              </p>
             </td>
           </tr>
         </table>
@@ -98,6 +102,11 @@ function renderEmail(bodyHtml: string, preheader = ''): string {
   </table>
 </body>
 </html>`;
+
+  // Plain-text fallback (required for good deliverability)
+  const text = `${preheader}\n\n${bodyHtml.replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim()}\n\n---\nFigtree Football Club\nVolunteer Coordination Hub\n${CLUB_SITE}\n\nUnsubscribe: ${UNSUB_URL}\nYou are receiving this email because you are part of the Figtree FC volunteer community.`;
+
+  return { html, text };
 }
 
 // Sanitise error messages: never log recipient content or raw provider bodies.
@@ -120,12 +129,18 @@ async function deliver(_id: string, to: string, subject: string, html: string): 
     },
   });
   try {
+    const { html, text } = renderEmail(html);
     await client.send({
       from: EMAIL_FROM,
       to,
       subject,
-      html: renderEmail(html),
-      headers: { 'X-Entity-Ref-ID': _id },
+      html,
+      text,
+      headers: {
+        'X-Entity-Ref-ID': _id,
+        'List-Unsubscribe': `<${UNSUB_URL}>`,
+        'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click',
+      },
     });
   } finally {
     await client.close();
