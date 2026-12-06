@@ -129,40 +129,6 @@ export function ExplorePage() {
         </div>
       )}
 
-      {/* Suggested for You Section based on self-declared volunteer preferences */}
-      {suggestedOpportunities.length > 0 && (
-        <section className="bg-surface p-4 rounded-xl border border-border shadow-xs space-y-3">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <Sparkles className="w-4 h-4 text-warning" />
-              <h2 className="text-sm font-bold text-brand-deep uppercase tracking-wider">
-                Suggested For You
-              </h2>
-            </div>
-            <Link
-              to="/volunteer/interests"
-              className="text-xs text-brand-primary hover:underline font-medium"
-            >
-              Update preferences
-            </Link>
-          </div>
-          <p className="text-xs text-foreground-muted">
-            Preference-based recommendations from your self-declared interests in <strong>{userInterests.join(', ')}</strong>. These are suggestions only, not verified qualifications. See all opportunities below.
-          </p>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-3 pt-1">
-            {suggestedOpportunities.map((opp) => (
-              <OpportunityCard
-                key={opp.id}
-                opportunity={opp}
-                onClaim={handleClaimInitiate}
-                isClaimed={claimedOpportunityIds.includes(opp.id)}
-              />
-            ))}
-          </div>
-        </section>
-      )}
-
       {/* Search and Filters */}
       <div className="bg-surface border border-border rounded-xl shadow-xs overflow-hidden">
         <button
@@ -264,6 +230,40 @@ export function ExplorePage() {
           </div>
         </div>
       </div>
+
+      {/* Suggested for You Section based on self-declared volunteer preferences */}
+      {suggestedOpportunities.length > 0 && (
+        <section className="bg-surface p-4 rounded-xl border border-border shadow-xs space-y-3">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <Sparkles className="w-4 h-4 text-warning" />
+              <h2 className="text-sm font-bold text-brand-deep uppercase tracking-wider">
+                Suggested For You
+              </h2>
+            </div>
+            <Link
+              to="/volunteer/interests"
+              className="text-xs text-brand-primary hover:underline font-medium"
+            >
+              Update preferences
+            </Link>
+          </div>
+          <p className="text-xs text-foreground-muted">
+            Preference-based recommendations from your self-declared interests in <strong>{userInterests.join(', ')}</strong>. These are suggestions only, not verified qualifications. See all opportunities below.
+          </p>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-3 pt-1">
+            {suggestedOpportunities.map((opp) => (
+              <OpportunityCard
+                key={opp.id}
+                opportunity={opp}
+                onClaim={handleClaimInitiate}
+                isClaimed={claimedOpportunityIds.includes(opp.id)}
+              />
+            ))}
+          </div>
+        </section>
+      )}
 
       {/* Opportunity Grid */}
       <section className="space-y-3">
