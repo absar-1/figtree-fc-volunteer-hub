@@ -157,7 +157,7 @@ export function SignUpPage() {
         onClose={() => { setShowExists(false); navigate('/auth/sign-in') }}
         variant="info"
         title="Account Already Exists"
-        message={`An account with ${email} is already registered. Please sign in instead using your password or an email link.`}
+        message={`An account for <strong>${email}</strong> is already registered. Please sign in with your password or use a magic link instead.`}
         buttonLabel="Go to Sign In"
       />
     </div>

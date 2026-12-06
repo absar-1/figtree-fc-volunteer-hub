@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import React, { useState, useEffect } from 'react'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -17,6 +17,12 @@ export function SignInPage() {
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
   const [showSignUp, setShowSignUp] = useState(false)
+  const [passwordAttempt, setPasswordAttempt] = useState(false)
+
+  // Reset password attempt flag when user changes input
+  useEffect(() => { setPasswordAttempt(false) }, [email])
+  useEffect(() => { setPasswordAttempt(false) }, [password])
+
   const { signInWithOtp, signInWithPassword } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
@@ -38,6 +44,7 @@ export function SignInPage() {
     if (!password) return setError('Please enter your password.')
 
     setLoading(true)
+    setPasswordAttempt(true)
     const res = await signInWithPassword(email.trim(), password)
     setLoading(false)
 
@@ -164,8 +171,12 @@ export function SignInPage() {
           <DialogHeader>
             <DialogTitle>Account Not Found</DialogTitle>
             <DialogDescription className="text-sm text-foreground leading-relaxed">
-              We couldn't sign you in with <strong>{email}</strong>. This email may not be registered yet, or the
-              password may be incorrect. If you're new, create an account to get started.
+              No account exists for <strong>{email}</strong>, or the password is incorrect.
+              {passwordAttempt ? (
+                <> If you've forgotten your password, use the <strong>Email me a magic link</strong> option instead, or create a new account.</>
+              ) : (
+                <> Try signing in with a magic link, or create an account if you're new.</>
+              )}
             </DialogDescription>
           </DialogHeader>
           <DialogFooter className="gap-2 sm:gap-0">

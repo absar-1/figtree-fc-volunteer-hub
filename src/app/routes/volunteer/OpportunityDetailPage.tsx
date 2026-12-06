@@ -377,17 +377,17 @@ export function OpportunityDetailPage() {
       <ConfirmDialog
         open={showConfirm}
         onOpenChange={setShowConfirm}
-        title="Confirm Shift Commitment"
-        description={`Are you sure you want to sign up for "${opportunity.title}"? Your shift confirmation will be processed and queued in the email outbox.`}
-        confirmLabel="Claim Shift"
+        title="Confirm Shift Sign-Up"
+        description={`You are about to claim <strong>${opportunity.title}</strong> on ${formatDate(opportunity.start_time || opportunity.due_date || '')}. This will reserve your spot and queue a confirmation email.`}
+        confirmLabel="Confirm Sign-Up"
         onConfirm={handleClaim}
       />
 
       <ConfirmDialog
         open={showUnclaimConfirm}
         onOpenChange={setShowUnclaimConfirm}
-        title="Cancel Commitment"
-        description="Are you sure you need to withdraw from this duty? If a waitlist is configured, the next available volunteer will be offered this place automatically."
+        title="Withdraw from Shift"
+        description={`Are you sure you want to withdraw from <strong>${opportunity.title}</strong>? The coordinator will be notified and the spot will be offered to the next person on the waitlist (if enabled).`}
         confirmLabel="Confirm Withdrawal"
         variant="destructive"
         onConfirm={handleUnclaim}

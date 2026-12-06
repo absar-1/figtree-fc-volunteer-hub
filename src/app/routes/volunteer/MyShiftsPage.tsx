@@ -350,8 +350,8 @@ export function MyShiftsPage() {
       <ConfirmDialog
         open={!!cancellingClaim}
         onOpenChange={(open) => !open && setCancellingClaim(null)}
-        title="Cancel Volunteer Commitment"
-        description="Are you sure you need to withdraw from this shift? The coordinator will be notified via email so they can backfill the position or offer it to the waitlist."
+        title="Withdraw from Shift"
+        description={`Are you sure you want to withdraw from <strong>${cancellingClaim?.opportunity?.title}</strong>? The coordinator will be notified and the spot will be offered to the next volunteer on the waitlist (if enabled).`}
         confirmLabel="Confirm Withdrawal"
         variant="destructive"
         onConfirm={handleCancelConfirm}

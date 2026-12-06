@@ -14,6 +14,7 @@ import { useClaims } from '@/features/claims/useClaims'
 import { useMyShifts } from '@/features/volunteer/useMyShifts'
 import { CATEGORIES } from '@/lib/constants'
 import { selectSuggestions, activeDutyWindows } from '@/lib/business-rules'
+import { formatDate } from '@/lib/utils'
 import type { Opportunity } from '@/types'
 import { Compass, Sparkles, AlertCircle, RefreshCw } from 'lucide-react'
 import { Link } from 'react-router'
@@ -281,9 +282,9 @@ export function ExplorePage() {
       <ConfirmDialog
         open={!!confirmOpp}
         onOpenChange={(open) => !open && setConfirmOpp(null)}
-        title="Confirm Shift Claim"
-        description={`Are you sure you want to commit to "${confirmOpp?.title}"? The database will verify capacity and ensure no conflicting duties exist.`}
-        confirmLabel={claimLoading ? 'Confirming...' : 'Confirm Commitment'}
+        title="Confirm Shift Sign-Up"
+        description={`You are about to claim <strong>${confirmOpp?.title}</strong> on ${formatDate(confirmOpp?.start_time || confirmOpp?.due_date || '')}. The system will verify capacity and check for any conflicting duties.`}
+        confirmLabel={claimLoading ? 'Confirming...' : 'Confirm Sign-Up'}
         onConfirm={handleClaimConfirm}
       />
 
