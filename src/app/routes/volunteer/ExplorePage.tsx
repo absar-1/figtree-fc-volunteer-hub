@@ -17,7 +17,7 @@ import { CATEGORIES } from '@/lib/constants'
 import { selectSuggestions, activeDutyWindows } from '@/lib/business-rules'
 import { formatDate } from '@/lib/utils'
 import type { Opportunity } from '@/types'
-import { Compass, Sparkles, AlertCircle, RefreshCw } from 'lucide-react'
+import { Compass, Sparkles, AlertCircle, RefreshCw, Search, ChevronDown } from 'lucide-react'
 import { Link } from 'react-router'
 import { Button } from '@/components/ui/button'
 
@@ -29,6 +29,7 @@ export function ExplorePage() {
   const [availabilityFilter, setAvailabilityFilter] = useState<string[]>([])
   const [dateFrom, setDateFrom] = useState<string>('')
   const [dateTo, setDateTo] = useState<string>('')
+  const [filtersOpen, setFiltersOpen] = useState(false)
   const [confirmOpp, setConfirmOpp] = useState<Opportunity | null>(null)
   const [dialog, setDialog] = useState<{ variant: 'success' | 'error' | 'info'; message: string } | null>(null)
   const setToastMessage = (msg: string | null) => { if (msg) setDialog({ variant: 'success', message: msg }) }
@@ -163,86 +164,103 @@ export function ExplorePage() {
       )}
 
       {/* Search and Filters */}
-      <div className="space-y-3 bg-surface p-4 rounded-xl border border-border shadow-xs">
-        <SearchBar
-          value={search}
-          onChange={setSearch}
-          placeholder="Search by role title, keyword or category..."
-        />
+      <div className="bg-surface border border-border rounded-xl shadow-xs overflow-hidden">
+        <button
+          type="button"
+          onClick={() => setFiltersOpen(!filtersOpen)}
+          className="w-full px-4 py-3 flex items-center justify-between text-left bg-surface hover:bg-surface-hover transition-colors cursor-pointer"
+          aria-expanded={filtersOpen}
+        >
+          <span className="flex items-center gap-2 font-semibold text-sm text-foreground">
+            <Search className="w-5 h-5 text-foreground-muted" />
+            Filters
+          </span>
+          <ChevronDown className={`w-5 h-5 text-foreground-muted transition-transform duration-200 ${filtersOpen ? 'rotate-180' : ''}`} />
+        </button>
 
-        <div className="flex flex-col sm:flex-row gap-3 pt-1">
-          <FilterChips
-            label="Type"
-            options={[
-              { value: 'duty', label: 'Match-Day Duties' },
-              { value: 'job', label: 'Fixed Jobs' },
-            ]}
-            selected={selectedTypes}
-            onChange={setSelectedTypes}
-          />
-
-          <FilterChips
-            label="Availability"
-            options={[
-              { value: 'has_places', label: 'Available Places' },
-              { value: 'understaffed', label: 'Urgent Help Needed' },
-            ]}
-            selected={availabilityFilter}
-            onChange={setAvailabilityFilter}
-          />
-        </div>
-
-        {/* Location Filter */}
-        <FilterChips
-          label="Ground / Venue"
-          options={[
-            { value: 'all', label: 'All Grounds' },
-            ...locations.map((l) => ({ value: l.id, label: l.name })),
-          ]}
-          selected={[selectedLocation]}
-          singleSelect
-          onChange={(sel) => setSelectedLocation(sel[0] || 'all')}
-        />
-
-        {/* Category Filter */}
-        <FilterChips
-          label="Categories"
-          options={CATEGORIES.map((cat) => ({ value: cat, label: cat }))}
-          selected={selectedCategories}
-          onChange={setSelectedCategories}
-        />
-
-        {/* Date Range Filter */}
-        <div className="flex flex-col gap-1.5">
-          <span className="text-xs font-semibold text-foreground-muted uppercase tracking-wider">Date Range</span>
-          <div className="flex flex-col sm:flex-row items-start sm:items-center gap-2">
-            <input
-              type="date"
-              value={dateFrom}
-              onChange={(e) => setDateFrom(e.target.value)}
-              aria-label="From date"
-              className="h-9 px-3 text-xs rounded-md border border-border bg-surface text-foreground focus:outline-none focus:ring-1 focus:ring-brand-primary"
+        <div className={`overflow-hidden transition-all duration-300 ease-in-out ${filtersOpen ? 'max-h-[600px] opacity-100' : 'max-h-0 opacity-0'}`}>
+          <div className="p-4 space-y-3 border-t border-border">
+            <SearchBar
+              value={search}
+              onChange={setSearch}
+              placeholder="Search by role title, keyword or category..."
             />
-            <span className="text-xs text-foreground-muted hidden sm:inline">to</span>
-            <input
-              type="date"
-              value={dateTo}
-              onChange={(e) => setDateTo(e.target.value)}
-              aria-label="To date"
-              className="h-9 px-3 text-xs rounded-md border border-border bg-surface text-foreground focus:outline-none focus:ring-1 focus:ring-brand-primary"
+
+            <div className="flex flex-col sm:flex-row gap-3 pt-1">
+              <FilterChips
+                label="Type"
+                options={[
+                  { value: 'duty', label: 'Match-Day Duties' },
+                  { value: 'job', label: 'Fixed Jobs' },
+                ]}
+                selected={selectedTypes}
+                onChange={setSelectedTypes}
+              />
+
+              <FilterChips
+                label="Availability"
+                options={[
+                  { value: 'has_places', label: 'Available Places' },
+                  { value: 'understaffed', label: 'Urgent Help Needed' },
+                ]}
+                selected={availabilityFilter}
+                onChange={setAvailabilityFilter}
+              />
+            </div>
+
+            {/* Location Filter */}
+            <FilterChips
+              label="Ground / Venue"
+              options={[
+                { value: 'all', label: 'All Grounds' },
+                ...locations.map((l) => ({ value: l.id, label: l.name })),
+              ]}
+              selected={[selectedLocation]}
+              singleSelect
+              onChange={(sel) => setSelectedLocation(sel[0] || 'all')}
             />
-            {(dateFrom || dateTo) && (
-              <button
-                type="button"
-                onClick={() => {
-                  setDateFrom('')
-                  setDateTo('')
-                }}
-                className="text-xs text-brand-primary hover:underline font-medium cursor-pointer h-9 flex items-center"
-              >
-                Clear dates
-              </button>
-            )}
+
+            {/* Category Filter */}
+            <FilterChips
+              label="Categories"
+              options={CATEGORIES.map((cat) => ({ value: cat, label: cat }))}
+              selected={selectedCategories}
+              onChange={setSelectedCategories}
+            />
+
+            {/* Date Range Filter */}
+            <div className="flex flex-col gap-1.5">
+              <span className="text-xs font-semibold text-foreground-muted uppercase tracking-wider">Date Range</span>
+              <div className="flex flex-col sm:flex-row items-start sm:items-center gap-2">
+                <input
+                  type="date"
+                  value={dateFrom}
+                  onChange={(e) => setDateFrom(e.target.value)}
+                  aria-label="From date"
+                  className="h-9 px-3 text-xs rounded-md border border-border bg-surface text-foreground focus:outline-none focus:ring-1 focus:ring-brand-primary"
+                />
+                <span className="text-xs text-foreground-muted hidden sm:inline">to</span>
+                <input
+                  type="date"
+                  value={dateTo}
+                  onChange={(e) => setDateTo(e.target.value)}
+                  aria-label="To date"
+                  className="h-9 px-3 text-xs rounded-md border border-border bg-surface text-foreground focus:outline-none focus:ring-1 focus:ring-brand-primary"
+                />
+                {(dateFrom || dateTo) && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setDateFrom('')
+                      setDateTo('')
+                    }}
+                    className="text-xs text-brand-primary hover:underline font-medium cursor-pointer h-9 flex items-center"
+                  >
+                    Clear dates
+                  </button>
+                )}
+              </div>
+            </div>
           </div>
         </div>
       </div>
