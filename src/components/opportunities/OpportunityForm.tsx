@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect, useMemo } from 'react'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -8,6 +8,7 @@ import type { Opportunity, Location } from '@/types'
 import type { OpportunityInput } from '@/features/coordinator/useCoordinatorOpportunities'
 import { AlertCircle } from 'lucide-react'
 import { clubWallClockToUtc, utcToClubInput } from '@/lib/utils'
+import { DateTimeField } from '@/components/shared/DateTimeField'
 
 function Label({ children, className }: { children: React.ReactNode; className?: string }) {
   return <span className={`text-xs font-medium text-foreground-muted block ${className || ''}`}>{children}</span>
@@ -22,6 +23,20 @@ interface OpportunityFormProps {
   onCancel: () => void
 }
 
+function splitDateTime(iso?: string | null): { date: string; time: string } {
+  if (!iso) return { date: '', time: '' }
+  const d = new Date(iso)
+  if (isNaN(d.getTime())) return { date: '', time: '' }
+  const date = d.toISOString().slice(0, 10)
+  const time = d.toTimeString().slice(0, 5)
+  return { date, time }
+}
+
+function combineDateTime(date: string, time: string): string {
+  if (!date || !time) return ''
+  return `${date}T${time}`
+}
+
 export function OpportunityForm({ initial, locations, categories, submitting, onSubmit, onCancel }: OpportunityFormProps) {
   const [type, setType] = useState<'job' | 'duty'>(initial?.type ?? 'duty')
   const [title, setTitle] = useState(initial?.title ?? '')
@@ -30,12 +45,23 @@ export function OpportunityForm({ initial, locations, categories, submitting, on
   const [locationId, setLocationId] = useState(initial?.location_id ?? locations[0]?.id ?? '')
   const [required, setRequired] = useState(String(initial?.required_volunteers ?? 1))
   const [maximum, setMaximum] = useState(String(initial?.maximum_volunteers ?? 1))
-  const [startDate, setStartDate] = useState(utcToClubInput(initial?.start_time))
-  const [endDate, setEndDate] = useState(utcToClubInput(initial?.end_time))
-  const [dueDate, setDueDate] = useState(utcToClubInput(initial?.due_date))
+  
+  // Separate date/time states for better UX
+  const [startDate, setStartDate] = useState(() => splitDateTime(initial?.start_time).date)
+  const [startTime, setStartTime] = useState(() => splitDateTime(initial?.start_time).time)
+  const [endDate, setEndDate] = useState(() => splitDateTime(initial?.end_time).date)
+  const [endTime, setEndTime] = useState(() => splitDateTime(initial?.end_time).time)
+  const [dueDate, setDueDate] = useState(() => splitDateTime(initial?.due_date).date)
+  const [dueTime, setDueTime] = useState(() => splitDateTime(initial?.due_date).time)
+  
   const [estimated, setEstimated] = useState(String(initial?.estimated_minutes ?? 60))
   const [enableWaitlist, setEnableWaitlist] = useState(initial?.enable_waitlist ?? false)
   const [error, setError] = useState<string | null>(null)
+
+  // Re-derive combined ISO strings for submission
+  const startDateTime = useMemo(() => combineDateTime(startDate, startTime), [startDate, startTime])
+  const endDateTime = useMemo(() => combineDateTime(endDate, endTime), [endDate, endTime])
+  const dueDateTime = useMemo(() => combineDateTime(dueDate, dueTime), [dueDate, dueTime])
 
   useEffect(() => {
     if (initial) {
@@ -46,9 +72,15 @@ export function OpportunityForm({ initial, locations, categories, submitting, on
       setLocationId(initial.location_id ?? '')
       setRequired(String(initial.required_volunteers))
       setMaximum(String(initial.maximum_volunteers))
-      setStartDate(utcToClubInput(initial.start_time))
-      setEndDate(utcToClubInput(initial.end_time))
-      setDueDate(utcToClubInput(initial.due_date))
+      const s = splitDateTime(initial.start_time)
+      const e = splitDateTime(initial.end_time)
+      const d = splitDateTime(initial.due_date)
+      setStartDate(s.date)
+      setStartTime(s.time)
+      setEndDate(e.date)
+      setEndTime(e.time)
+      setDueDate(d.date)
+      setDueTime(d.time)
       setEstimated(String(initial.estimated_minutes ?? 60))
       setEnableWaitlist(initial.enable_waitlist)
     }
@@ -67,9 +99,9 @@ export function OpportunityForm({ initial, locations, categories, submitting, on
     if (!Number.isFinite(req) || req < 1) return setError('Required volunteers must be at least 1.')
     if (!Number.isFinite(max) || max < req) return setError('Maximum volunteers must be greater than or equal to required.')
 
-    const startUtc = type === 'duty' && startDate ? clubWallClockToUtc(startDate) : null
-    const endUtc = type === 'duty' && endDate ? clubWallClockToUtc(endDate) : null
-    const dueUtc = type === 'job' && dueDate ? clubWallClockToUtc(dueDate) : null
+    const startUtc = type === 'duty' && startDateTime ? clubWallClockToUtc(startDateTime) : null
+    const endUtc = type === 'duty' && endDateTime ? clubWallClockToUtc(endDateTime) : null
+    const dueUtc = type === 'job' && dueDateTime ? clubWallClockToUtc(dueDateTime) : null
 
     const input: OpportunityInput = {
       title: title.trim(),
@@ -87,10 +119,10 @@ export function OpportunityForm({ initial, locations, categories, submitting, on
     }
 
     if (type === 'duty') {
-      if (!startDate || !endDate) return setError('Duties require a start and end time.')
+      if (!startDateTime || !endDateTime) return setError('Duties require a start and end date/time.')
       if (startUtc && endUtc && endUtc <= startUtc) return setError('End time must be after start time.')
     }
-    if (type === 'job' && !dueDate) return setError('Jobs require a due date.')
+    if (type === 'job' && !dueDateTime) return setError('Jobs require a due date/time.')
 
     onSubmit(input)
   }
@@ -177,25 +209,37 @@ export function OpportunityForm({ initial, locations, categories, submitting, on
         </CardHeader>
         <CardContent className="p-5 pt-0 space-y-3">
           {type === 'duty' ? (
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div className="space-y-1">
-                <Label className="text-xs font-medium text-foreground-muted">Start</Label>
-                <Input type="datetime-local" value={startDate} onChange={(e) => setStartDate(e.target.value)} className="text-xs" />
-              </div>
-              <div className="space-y-1">
-                <Label className="text-xs font-medium text-foreground-muted">End</Label>
-                <Input type="datetime-local" value={endDate} onChange={(e) => setEndDate(e.target.value)} className="text-xs" />
-              </div>
+            <div className="space-y-3">
+              <DateTimeField
+                label="Start"
+                dateValue={startDate}
+                timeValue={startTime}
+                onDateChange={setStartDate}
+                onTimeChange={setStartTime}
+                required
+              />
+              <DateTimeField
+                label="End"
+                dateValue={endDate}
+                timeValue={endTime}
+                onDateChange={setEndDate}
+                onTimeChange={setEndTime}
+                required
+              />
             </div>
           ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div className="space-y-1">
-                <Label className="text-xs font-medium text-foreground-muted">Due Date</Label>
-                <Input type="datetime-local" value={dueDate} onChange={(e) => setDueDate(e.target.value)} className="text-xs" />
-              </div>
+            <div className="space-y-3">
+              <DateTimeField
+                label="Due Date"
+                dateValue={dueDate}
+                timeValue={dueTime}
+                onDateChange={setDueDate}
+                onTimeChange={setDueTime}
+                required
+              />
               <div className="space-y-1">
                 <Label className="text-xs font-medium text-foreground-muted">Estimated Minutes</Label>
-                <Input type="number" min={1} value={estimated} onChange={(e) => setEstimated(e.target.value)} className="text-xs" />
+                <Input type="number" min={1} value={estimated} onChange={(e) => setEstimated(e.target.value)} className="text-xs h-9" />
               </div>
             </div>
           )}
