@@ -3,6 +3,7 @@ import { PageHeader } from '@/components/shared/PageHeader';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
+import { RefreshButton } from '@/components/shared/RefreshButton'
 import { Badge } from '@/components/ui/badge';
 import { StatusBadge } from '@/components/shared/StatusBadge';
 import { EmptyState } from '@/components/shared/EmptyState';
@@ -13,7 +14,7 @@ import { useMyShifts } from '@/features/volunteer/useMyShifts';
 import { useClaims } from '@/features/claims/useClaims';
 import { formatDate, formatTimeRange } from '@/lib/utils';
 import type { Claim } from '@/types';
-import { Calendar, Clock, MapPin, CheckCircle, AlertCircle, RefreshCw } from 'lucide-react';
+import { Calendar, Clock, MapPin, CheckCircle, AlertCircle } from 'lucide-react';
 import { Link } from 'react-router';
 
 export function MyShiftsPage() {
@@ -54,14 +55,7 @@ export function MyShiftsPage() {
         title="My Shifts & Commitments"
         subtitle="Review your upcoming rostered duties and historical volunteer activity"
         action={
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => refresh()}
-            className="text-xs h-8 cursor-pointer"
-          >
-            <RefreshCw className="w-3.5 h-3.5 mr-1.5" /> Refresh
-          </Button>
+          <RefreshButton onClick={refresh} />
         }
       />
 
@@ -85,13 +79,7 @@ export function MyShiftsPage() {
             <AlertCircle className="w-4 h-4 shrink-0" />
             <span>Could not load your shifts: {error}</span>
           </span>
-          <button
-            type="button"
-            onClick={() => refresh()}
-            className="text-xs font-semibold underline cursor-pointer shrink-0"
-          >
-            Retry
-          </button>
+          <RefreshButton onClick={refresh} variant="ghost" size="sm" className="shrink-0" aria-label="Retry loading shifts" />
         </div>
       )}
 

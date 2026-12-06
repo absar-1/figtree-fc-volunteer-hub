@@ -2,6 +2,7 @@ import React, { useState } from 'react'
 import { PageHeader } from '@/components/shared/PageHeader'
 import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
+import { RefreshButton } from '@/components/shared/RefreshButton'
 import { Badge } from '@/components/ui/badge'
 import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
@@ -11,7 +12,7 @@ import { useTemplates, type TemplateInput, type PreviewInstance } from '@/featur
 import { useLocations } from '@/features/locations/useLocations'
 import { useCategoryNames } from '@/features/coordinator/useAdminConfig'
 import { formatDate } from '@/lib/utils'
-import { Plus, Repeat, Calendar, CheckCircle, AlertCircle, RefreshCw, X, Eye } from 'lucide-react'
+import { Plus, Repeat, Calendar, CheckCircle, AlertCircle, X, Eye } from 'lucide-react'
 
 const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
 
@@ -135,9 +136,7 @@ export function TemplatesPage() {
         subtitle="Define weekly recurring schedules, preview dated instances, then batch-generate idempotently"
         action={
           <div className="flex gap-2">
-            <Button variant="outline" size="sm" onClick={() => refresh()} className="text-xs h-9 cursor-pointer">
-              <RefreshCw className="w-3.5 h-3.5 mr-1.5" /> Refresh
-            </Button>
+            <RefreshButton onClick={refresh} />
             <Button size="sm" onClick={openCreate} className="bg-brand-primary hover:bg-brand-light text-white text-xs h-9 cursor-pointer">
               <Plus className="w-3.5 h-3.5 mr-1" /> Create Template
             </Button>
@@ -158,7 +157,7 @@ export function TemplatesPage() {
       {error && (
         <div className="p-3 bg-error-bg border border-error-border rounded-lg text-error text-xs sm:text-sm font-medium flex items-center justify-between gap-2">
           <span className="flex items-center gap-2"><AlertCircle className="w-4 h-4 shrink-0" /><span>Could not load templates: {error}</span></span>
-          <button type="button" onClick={() => refresh()} className="text-xs font-semibold underline cursor-pointer shrink-0">Retry</button>
+          <RefreshButton onClick={refresh} variant="ghost" size="sm" className="shrink-0" aria-label="Retry loading templates" />
         </div>
       )}
 

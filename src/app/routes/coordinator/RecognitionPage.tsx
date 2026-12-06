@@ -5,8 +5,8 @@ import { EmptyState } from '@/components/shared/EmptyState'
 import { CardSkeleton } from '@/components/shared/LoadingSkeleton'
 import { useLeaderboard } from '@/features/recognition/useLeaderboard'
 import { buildRecognitionTiers } from '@/lib/business-rules'
-import { HeartHandshake, AlertCircle, RefreshCw } from 'lucide-react'
-import { Button } from '@/components/ui/button'
+import { HeartHandshake, AlertCircle } from 'lucide-react'
+import { RefreshButton } from '@/components/shared/RefreshButton'
 
 export function RecognitionPage() {
   const { entries, loading, error, refresh } = useLeaderboard()
@@ -19,9 +19,7 @@ export function RecognitionPage() {
         title="Volunteer Recognition"
         subtitle="A non-competitive celebration of community volunteers who have opted in to share their contribution"
         action={
-          <Button variant="outline" size="sm" onClick={() => refresh()} className="text-xs h-8 cursor-pointer">
-            <RefreshCw className="w-3.5 h-3.5 mr-1.5" /> Refresh
-          </Button>
+          <RefreshButton onClick={refresh} />
         }
       />
 
@@ -40,9 +38,7 @@ export function RecognitionPage() {
             <AlertCircle className="w-4 h-4 shrink-0" />
             <span>Could not load recognition board: {error}</span>
           </span>
-          <button type="button" onClick={() => refresh()} className="text-xs font-semibold underline cursor-pointer shrink-0">
-            Retry
-          </button>
+          <RefreshButton onClick={refresh} variant="ghost" size="sm" className="shrink-0" aria-label="Retry loading recognition board" />
         </div>
       )}
 

@@ -19,7 +19,7 @@ import { formatDate } from '@/lib/utils'
 import type { Opportunity } from '@/types'
 import { Compass, Sparkles, AlertCircle, RefreshCw, Search, ChevronDown } from 'lucide-react'
 import { Link } from 'react-router'
-import { Button } from '@/components/ui/button'
+import { RefreshButton } from '@/components/shared/RefreshButton'
 
 export function ExplorePage() {
   const [search, setSearch] = useState('')
@@ -102,14 +102,7 @@ export function ExplorePage() {
         title="Explore Opportunities"
         subtitle="Browse and sign up for match-day duties and club tasks"
         action={
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => refreshOpps()}
-            className="text-xs h-8 cursor-pointer"
-          >
-            <RefreshCw className="w-3.5 h-3.5 mr-1.5" /> Refresh
-          </Button>
+          <RefreshButton onClick={refreshOpps} />
         }
       />
 
@@ -119,13 +112,7 @@ export function ExplorePage() {
             <AlertCircle className="w-4 h-4 shrink-0" />
             <span>Could not load opportunities: {error}</span>
           </span>
-          <button
-            type="button"
-            onClick={() => refreshOpps()}
-            className="text-xs font-semibold underline cursor-pointer shrink-0"
-          >
-            Retry
-          </button>
+          <RefreshButton onClick={refreshOpps} variant="ghost" size="sm" className="shrink-0" aria-label="Retry loading opportunities" />
         </div>
       )}
 

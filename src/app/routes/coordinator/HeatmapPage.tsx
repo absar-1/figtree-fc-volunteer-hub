@@ -1,7 +1,7 @@
 import React, { useMemo, useState, useCallback } from 'react'
 import { PageHeader } from '@/components/shared/PageHeader'
 import { Card } from '@/components/ui/card'
-import { Button } from '@/components/ui/button'
+import { RefreshButton } from '@/components/shared/RefreshButton'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { EmptyState } from '@/components/shared/EmptyState'
 import { CardSkeleton } from '@/components/shared/LoadingSkeleton'
@@ -11,7 +11,7 @@ import { useAdminSeasons, useCategoryNames } from '@/features/coordinator/useAdm
 import { supabase, isSupabaseConfigured } from '@/lib/supabase'
 import { formatDate } from '@/lib/utils'
 import type { Opportunity } from '@/types'
-import { AlertCircle, RefreshCw, Calendar, X } from 'lucide-react'
+import { AlertCircle, Calendar, X } from 'lucide-react'
 
 const HOUR_LABELS: Record<number, string> = {
   6: '6–8 AM',
@@ -174,9 +174,7 @@ export function HeatmapPage() {
         title="Coordinator Coverage Heatmap"
         subtitle="Aggregated staffing coverage by date, time, category and venue — select a cell to see the underlying duties"
         action={
-          <Button variant="outline" size="sm" onClick={() => refresh()} className="text-xs h-8 cursor-pointer">
-            <RefreshCw className="w-3.5 h-3.5 mr-1.5" /> Refresh
-          </Button>
+          <RefreshButton onClick={refresh} />
         }
       />
 
@@ -240,7 +238,7 @@ export function HeatmapPage() {
       {error && (
         <div className="p-3 bg-error-bg border border-error-border rounded-lg text-error text-xs sm:text-sm font-medium flex items-center justify-between gap-2">
           <span className="flex items-center gap-2"><AlertCircle className="w-4 h-4 shrink-0" /><span>Could not load coverage: {error}</span></span>
-          <button type="button" onClick={() => refresh()} className="text-xs font-semibold underline cursor-pointer shrink-0">Retry</button>
+          <RefreshButton onClick={refresh} variant="ghost" size="sm" className="shrink-0" aria-label="Retry loading coverage" />
         </div>
       )}
 
