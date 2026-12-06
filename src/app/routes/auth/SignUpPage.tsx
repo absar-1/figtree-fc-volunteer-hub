@@ -6,6 +6,7 @@ import { CheckCircle2, UserPlus } from 'lucide-react'
 import { Link, useNavigate } from 'react-router'
 import { useAuth } from '@/features/auth/useAuth'
 import { NoticeDialog } from '@/components/shared/NoticeDialog'
+import { BoldText } from '@/components/shared/BoldText'
 import { Logo } from '@/components/shared/Logo'
 
 export function SignUpPage() {
@@ -157,7 +158,7 @@ export function SignUpPage() {
         onClose={() => { setShowExists(false); navigate('/auth/sign-in') }}
         variant="info"
         title="Account Already Exists"
-        message={`An account for <strong>${email}</strong> is already registered. Please sign in with your password or use a magic link instead.`}
+        message={<BoldText>An account for <strong>{email}</strong> is already registered. Please sign in with your password or use a magic link instead.</BoldText>}
         buttonLabel="Go to Sign In"
       />
     </div>

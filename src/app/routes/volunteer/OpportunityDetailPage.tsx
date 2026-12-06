@@ -6,6 +6,7 @@ import { useAuth } from '@/features/auth/useAuth';
 import { StatusBadge } from '@/components/shared/StatusBadge';
 import { CapacityIndicator } from '@/components/shared/CapacityIndicator';
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
+import { BoldText } from '@/components/shared/BoldText'
 import { NoticeDialog } from '@/components/shared/NoticeDialog';
 import { EmptyState } from '@/components/shared/EmptyState';
 import { CardSkeleton } from '@/components/shared/LoadingSkeleton';
@@ -378,7 +379,7 @@ export function OpportunityDetailPage() {
         open={showConfirm}
         onOpenChange={setShowConfirm}
         title="Confirm Shift Sign-Up"
-        description={`You are about to claim <strong>${opportunity.title}</strong> on ${formatDate(opportunity.start_time || opportunity.due_date || '')}. This will reserve your spot and queue a confirmation email.`}
+        description={<BoldText>You are about to claim <strong>{opportunity.title}</strong> on {formatDate(opportunity.start_time || opportunity.due_date || '')}. This will reserve your spot and queue a confirmation email.</BoldText>}
         confirmLabel="Confirm Sign-Up"
         onConfirm={handleClaim}
       />
@@ -387,7 +388,7 @@ export function OpportunityDetailPage() {
         open={showUnclaimConfirm}
         onOpenChange={setShowUnclaimConfirm}
         title="Withdraw from Shift"
-        description={`Are you sure you want to withdraw from <strong>${opportunity.title}</strong>? The coordinator will be notified and the spot will be offered to the next person on the waitlist (if enabled).`}
+        description={<BoldText>Are you sure you want to withdraw from <strong>{opportunity.title}</strong>? The coordinator will be notified and the spot will be offered to the next person on the waitlist (if enabled).</BoldText>}
         confirmLabel="Confirm Withdrawal"
         variant="destructive"
         onConfirm={handleUnclaim}

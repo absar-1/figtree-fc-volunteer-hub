@@ -6,6 +6,7 @@ import { OpportunityCard } from '@/components/shared/OpportunityCard'
 import { EmptyState } from '@/components/shared/EmptyState'
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog'
 import { NoticeDialog } from '@/components/shared/NoticeDialog'
+import { BoldText } from '@/components/shared/BoldText'
 import { CardSkeleton } from '@/components/shared/LoadingSkeleton'
 import { useOpportunities } from '@/features/opportunities/useOpportunities'
 import { useLocations } from '@/features/locations/useLocations'
@@ -283,7 +284,7 @@ export function ExplorePage() {
         open={!!confirmOpp}
         onOpenChange={(open) => !open && setConfirmOpp(null)}
         title="Confirm Shift Sign-Up"
-        description={`You are about to claim <strong>${confirmOpp?.title}</strong> on ${formatDate(confirmOpp?.start_time || confirmOpp?.due_date || '')}. The system will verify capacity and check for any conflicting duties.`}
+        description={<BoldText>You are about to claim <strong>{confirmOpp?.title}</strong> on {formatDate(confirmOpp?.start_time || confirmOpp?.due_date || '')}. The system will verify capacity and check for any conflicting duties.</BoldText>}
         confirmLabel={claimLoading ? 'Confirming...' : 'Confirm Sign-Up'}
         onConfirm={handleClaimConfirm}
       />

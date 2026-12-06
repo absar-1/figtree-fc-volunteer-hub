@@ -6,6 +6,7 @@ import { Mail, CheckCircle2, Lock } from 'lucide-react'
 import { Link, useNavigate, useLocation } from 'react-router'
 import { useAuth } from '@/features/auth/useAuth'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog'
+import { BoldText } from '@/components/shared/BoldText'
 import { Logo } from '@/components/shared/Logo'
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
@@ -166,6 +167,7 @@ export function SignInPage() {
             <DialogTitle>Account Not Found</DialogTitle>
             <DialogDescription className="text-sm text-foreground leading-relaxed">
               No account exists for <strong>{email}</strong>, or the password is incorrect.
+              <br />
               Try signing in with a magic link, or create an account if you're new.
             </DialogDescription>
           </DialogHeader>

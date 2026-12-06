@@ -16,7 +16,7 @@ interface NoticeDialogProps {
   open: boolean
   onClose: () => void
   title?: string
-  message: string
+  message: React.ReactNode
   variant?: NoticeVariant
   buttonLabel?: string
 }

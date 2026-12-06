@@ -7,6 +7,7 @@ import { Badge } from '@/components/ui/badge';
 import { StatusBadge } from '@/components/shared/StatusBadge';
 import { EmptyState } from '@/components/shared/EmptyState';
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
+import { BoldText } from '@/components/shared/BoldText'
 import { CardSkeleton } from '@/components/shared/LoadingSkeleton';
 import { useMyShifts } from '@/features/volunteer/useMyShifts';
 import { useClaims } from '@/features/claims/useClaims';
@@ -351,7 +352,7 @@ export function MyShiftsPage() {
         open={!!cancellingClaim}
         onOpenChange={(open) => !open && setCancellingClaim(null)}
         title="Withdraw from Shift"
-        description={`Are you sure you want to withdraw from <strong>${cancellingClaim?.opportunity?.title}</strong>? The coordinator will be notified and the spot will be offered to the next volunteer on the waitlist (if enabled).`}
+        description={<BoldText>Are you sure you want to withdraw from <strong>{cancellingClaim?.opportunity?.title}</strong>? The coordinator will be notified and the spot will be offered to the next volunteer on the waitlist (if enabled).</BoldText>}
         confirmLabel="Confirm Withdrawal"
         variant="destructive"
         onConfirm={handleCancelConfirm}
