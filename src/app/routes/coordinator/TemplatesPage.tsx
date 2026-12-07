@@ -204,7 +204,7 @@ export function TemplatesPage() {
           <div className="w-full max-w-lg bg-surface border border-border rounded-xl shadow-lg p-5 space-y-3 max-h-[90vh] overflow-y-auto" onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-label={editId ? 'Edit template' : 'Create template'}>
             <div className="flex items-center justify-between">
               <h3 className="text-sm font-bold text-foreground">{editId ? 'Edit Template' : 'Create Template'}</h3>
-              <button type="button" onClick={() => setEditing(null)} className="text-foreground-muted hover:text-foreground cursor-pointer"><X className="w-4 h-4" /></button>
+              <button type="button" onClick={() => setEditing(null)} aria-label="Close" className="dialog-close-btn inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-foreground-muted hover:bg-surface-muted hover:text-foreground cursor-pointer"><X className="w-4 h-4" /></button>
             </div>
 
             {formError && (
@@ -302,7 +302,7 @@ export function TemplatesPage() {
           <div className="w-full max-w-lg bg-surface border border-border rounded-xl shadow-lg p-5 space-y-3 max-h-[90vh] overflow-y-auto" onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-label="Preview and generate duties">
             <div className="flex items-center justify-between">
               <h3 className="text-sm font-bold text-foreground">Preview & Generate Duties</h3>
-              <button type="button" onClick={() => setPreviewFor(null)} className="text-foreground-muted hover:text-foreground cursor-pointer"><X className="w-4 h-4" /></button>
+              <button type="button" onClick={() => setPreviewFor(null)} aria-label="Close" className="dialog-close-btn inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-foreground-muted hover:bg-surface-muted hover:text-foreground cursor-pointer"><X className="w-4 h-4" /></button>
             </div>
 
             <div className="grid grid-cols-2 gap-3">

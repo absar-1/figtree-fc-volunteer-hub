@@ -171,7 +171,7 @@ export function SignInPage() {
               Try signing in with a magic link, or create an account if you're new.
             </DialogDescription>
           </DialogHeader>
-          <DialogFooter className="gap-2 sm:gap-0">
+          <DialogFooter>
             <Button variant="outline" onClick={() => setShowSignUp(false)} className="cursor-pointer">
               Try Again
             </Button>

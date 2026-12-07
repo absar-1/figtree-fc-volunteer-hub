@@ -40,12 +40,14 @@ export function NoticeDialog({
   return (
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="sm:max-w-md">
-        <DialogHeader>
-          <div className={`flex items-center gap-3 p-3 rounded-lg border ${cfg.ring}`}>
-            <Icon className={`w-6 h-6 shrink-0 ${cfg.iconColor}`} />
+        <DialogHeader className="space-y-3">
+          <div className="flex items-center gap-3">
+            <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full border ${cfg.ring}`}>
+              <Icon className={`h-5 w-5 ${cfg.iconColor}`} />
+            </div>
             <DialogTitle className="text-base">{title || cfg.defaultTitle}</DialogTitle>
           </div>
-          <DialogDescription className="text-sm text-foreground leading-relaxed pt-1">
+          <DialogDescription className="text-sm text-foreground leading-relaxed">
             {message}
           </DialogDescription>
         </DialogHeader>

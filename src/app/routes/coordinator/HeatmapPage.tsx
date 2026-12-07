@@ -294,7 +294,7 @@ export function HeatmapPage() {
                 <h3 className="text-sm font-bold text-foreground">{drill.title}</h3>
                 <p className="text-xs text-foreground-muted">{drill.subtitle}</p>
               </div>
-              <button type="button" onClick={() => setDrill(null)} className="text-foreground-muted hover:text-foreground cursor-pointer">
+              <button type="button" onClick={() => setDrill(null)} aria-label="Close" className="dialog-close-btn inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-foreground-muted hover:bg-surface-muted hover:text-foreground cursor-pointer">
                 <X className="w-4 h-4" />
               </button>
             </div>
