@@ -54,7 +54,7 @@ export function CoordinatorShell() {
 
   const handleSignOut = async () => {
     await signOut()
-    navigate('/auth/sign-in')
+    navigate('/auth/coordinator/sign-in')
   }
 
   const renderNavLinks = (onClick?: () => void) => (

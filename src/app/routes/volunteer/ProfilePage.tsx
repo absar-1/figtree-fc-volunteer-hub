@@ -12,11 +12,11 @@ export function ProfilePage() {
   const { profile, updateProfile } = useAuth()
   const { prefs, masterEnabled, saving: prefsSaving, save: savePrefs } = useEmailPreferences()
 
-  const [emailAlerts, setEmailAlerts] = useState(profile?.email_notifications_enabled ?? true)
   const [showLeaderboard, setShowLeaderboard] = useState(profile?.show_on_leaderboard ?? false)
-  const [phone, setPhone] = useState(profile?.phone || '0412 345 678')
+  const [phone, setPhone] = useState(profile?.phone || '')
   const [saved, setSaved] = useState(false)
   const [saving, setSaving] = useState(false)
+  const [saveError, setSaveError] = useState<string | null>(null)
 
   // Local mirrors for the email preference controls
   const [masterLocal, setMasterLocal] = useState(masterEnabled)
@@ -26,12 +26,17 @@ export function ProfilePage() {
 
   const handleSave = async () => {
     setSaving(true)
-    await updateProfile({
-      email_notifications_enabled: emailAlerts,
+    setSaved(false)
+    setSaveError(null)
+    const { error } = await updateProfile({
       show_on_leaderboard: showLeaderboard,
       phone,
     })
     setSaving(false)
+    if (error) {
+      setSaveError('Your profile could not be saved. Please try again.')
+      return
+    }
     setSaved(true)
     setTimeout(() => setSaved(false), 3000)
   }
@@ -49,6 +54,7 @@ export function ProfilePage() {
           <span>Profile preferences saved successfully.</span>
         </div>
       )}
+      {saveError && <p role="alert" className="text-sm text-error">{saveError}</p>}
 
       {/* Account Info */}
       <Card className="bg-surface border-border shadow-xs">
@@ -105,7 +111,7 @@ export function ProfilePage() {
                 Master switch for all optional club emails. Essential security and transaction emails (sign-in, claim confirmations) are always sent.
               </span>
             </div>
-            <Switch checked={masterLocal} onCheckedChange={(v) => setMasterLocal(v)} />
+            <Switch aria-label="Optional email notifications" checked={masterLocal} onCheckedChange={setMasterLocal} />
           </div>
 
           <div className="space-y-2">
@@ -121,6 +127,7 @@ export function ProfilePage() {
                   <span className="text-[11px] text-foreground-muted block">{cat.desc}</span>
                 </div>
                 <Switch
+                  aria-label={cat.label}
                   checked={prefsLocal[cat.key]}
                   onCheckedChange={(v) => setPrefsLocal({ ...prefsLocal, [cat.key]: v })}
                 />
@@ -129,8 +136,11 @@ export function ProfilePage() {
             <div className="pt-2 flex justify-end">
               <Button
                 onClick={async () => {
+                  setSaved(false)
+                  setSaveError(null)
                   const res = await savePrefs(prefsLocal, masterLocal)
                   if (res.success) { setSaved(true); setTimeout(() => setSaved(false), 3000) }
+                  else setSaveError('Your email preferences could not be saved. Please try again.')
                 }}
                 disabled={prefsSaving}
                 className="bg-brand-primary hover:bg-brand-light text-white text-xs font-semibold px-6 cursor-pointer"
@@ -163,7 +173,7 @@ export function ProfilePage() {
                 Volunteers are hidden by default. Enabling this shares your completed shift count with fellow club members.
               </span>
             </div>
-            <Switch checked={showLeaderboard} onCheckedChange={setShowLeaderboard} />
+            <Switch aria-label="Show my name on the Volunteer Recognition board" checked={showLeaderboard} onCheckedChange={setShowLeaderboard} />
           </div>
 
           <div className="pt-2 flex justify-end">

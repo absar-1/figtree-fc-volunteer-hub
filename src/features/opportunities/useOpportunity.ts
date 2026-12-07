@@ -22,9 +22,9 @@ export function useOpportunity(opportunityId?: string) {
     setError(null)
 
     if (!isSupabaseConfigured) {
-      const match = sampleOpportunities.find((o) => o.id === opportunityId) || sampleOpportunities[0]!
-      setOpportunity(match)
-      if (opportunityId === 'a1b10000-0000-0000-0000-000000000001' || opportunityId === 'opp-1') {
+      const match = sampleOpportunities.find((o) => o.id === opportunityId)
+      setOpportunity(match ?? null)
+      if (match?.id === 'opp-1') {
         setUserClaim({
           id: 'claim-1',
           opportunity_id: match.id,
@@ -32,6 +32,8 @@ export function useOpportunity(opportunityId?: string) {
           status: 'active',
           claimed_at: new Date().toISOString(),
         })
+      } else {
+        setUserClaim(null)
       }
       setLoading(false)
       return
@@ -70,6 +72,7 @@ export function useOpportunity(opportunityId?: string) {
           status: d.status,
           cancellation_deadline: d.cancellation_deadline,
           enable_waitlist: d.enable_waitlist,
+          requires_approval: d.requires_approval,
           template_id: d.template_id,
           template_date: d.template_date,
           created_by: d.created_by,

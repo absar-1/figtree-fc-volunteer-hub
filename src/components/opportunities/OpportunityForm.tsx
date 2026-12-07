@@ -56,6 +56,7 @@ export function OpportunityForm({ initial, locations, categories, submitting, on
   
   const [estimated, setEstimated] = useState(String(initial?.estimated_minutes ?? 60))
   const [enableWaitlist, setEnableWaitlist] = useState(initial?.enable_waitlist ?? false)
+  const [requiresApproval, setRequiresApproval] = useState(initial?.requires_approval ?? false)
   const [error, setError] = useState<string | null>(null)
 
   // Re-derive combined ISO strings for submission
@@ -83,6 +84,7 @@ export function OpportunityForm({ initial, locations, categories, submitting, on
       setDueTime(d.time)
       setEstimated(String(initial.estimated_minutes ?? 60))
       setEnableWaitlist(initial.enable_waitlist)
+      setRequiresApproval(initial.requires_approval ?? false)
     }
   }, [initial])
 
@@ -111,7 +113,8 @@ export function OpportunityForm({ initial, locations, categories, submitting, on
       location_id: locationId,
       required_volunteers: req,
       maximum_volunteers: max,
-      enable_waitlist: enableWaitlist,
+      enable_waitlist: type === 'duty' && enableWaitlist,
+      requires_approval: type === 'duty' && requiresApproval,
       due_date: dueUtc ? dueUtc.toISOString() : null,
       start_time: startUtc ? startUtc.toISOString() : null,
       end_time: endUtc ? endUtc.toISOString() : null,
@@ -255,13 +258,20 @@ export function OpportunityForm({ initial, locations, categories, submitting, on
             </div>
           </div>
 
-          <div className="flex items-center justify-between p-3 bg-surface-hover rounded-lg border border-border-muted">
+          {type === 'duty' && <div className="flex items-center justify-between p-3 bg-surface-hover rounded-lg border border-border-muted">
             <div className="pr-4">
               <span className="text-xs font-semibold text-foreground block">Enable Waitlist</span>
               <span className="text-[11px] text-foreground-muted">Offer open spots to a FIFO queue when full.</span>
             </div>
-            <Switch checked={enableWaitlist} onCheckedChange={setEnableWaitlist} />
-          </div>
+            <Switch aria-label="Enable waitlist" checked={enableWaitlist} onCheckedChange={setEnableWaitlist} />
+          </div>}
+          {type === 'duty' && <div className="flex items-center justify-between p-3 bg-surface-hover rounded-lg border border-border-muted">
+            <div className="pr-4">
+              <span className="text-xs font-semibold text-foreground block">Require coordinator approval</span>
+              <span className="text-[11px] text-foreground-muted">A coordinator must confirm eligibility before this Duty can be claimed or assigned.</span>
+            </div>
+            <Switch aria-label="Require coordinator approval" checked={requiresApproval} onCheckedChange={setRequiresApproval} />
+          </div>}
         </CardContent>
       </Card>
 

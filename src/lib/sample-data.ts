@@ -31,7 +31,7 @@ export const sampleCoordinators: Profile[] = [
 ]
 
 // ── Opportunities ──
-export const sampleOpportunities: Opportunity[] = [
+const opportunities: Opportunity[] = [
   {
     id: 'opp-1',
     title: 'Saturday Morning Marshalling',
@@ -217,6 +217,22 @@ export const sampleOpportunities: Opportunity[] = [
     is_full: false,
   },
 ]
+
+// Keep demo commitments usable independently of the calendar date.
+const demoNow = Date.now()
+const dayMs = 86_400_000
+export const sampleOpportunities: Opportunity[] = opportunities.map((opportunity) => {
+  const historical = opportunity.status === 'completed' || opportunity.status === 'cancelled'
+  const originalAnchor = Date.parse(historical ? '2026-11-22T00:00:00Z' : '2026-11-28T00:00:00Z')
+  const offset = demoNow + (historical ? -7 : 2) * dayMs - originalAnchor
+  const move = (value?: string) => value ? new Date(Date.parse(value) + offset).toISOString() : undefined
+  return {
+    ...opportunity,
+    start_time: move(opportunity.start_time),
+    end_time: move(opportunity.end_time),
+    due_date: move(opportunity.due_date),
+  }
+})
 
 // ── Sample claims (for My Shifts and roster) ──
 export const sampleClaims: Claim[] = [

@@ -55,11 +55,12 @@ export function DashboardPage() {
       });
   }, [loading]);
 
-  const understaffed = opportunities.filter((o) => o.status === 'open' && o.is_understaffed);
-  const openTotal = opportunities.filter((o) => o.status === 'open').length;
+  const now = Date.now();
+  const available = opportunities.filter((o) => o.status === 'open' && Date.parse(o.start_time || o.due_date || '') >= now);
+  const understaffed = available.filter((o) => o.is_understaffed);
+  const openTotal = available.length;
   const totalGaps = understaffed.reduce((sum, o) => sum + (o.required_volunteers - o.filled_count), 0);
-  const upcoming = opportunities
-    .filter((o) => o.status === 'open')
+  const upcoming = [...available]
     .sort((a, b) => {
       const aT = new Date(a.start_time || a.due_date || 0).getTime();
       const bT = new Date(b.start_time || b.due_date || 0).getTime();

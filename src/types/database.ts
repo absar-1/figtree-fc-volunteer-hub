@@ -431,6 +431,14 @@ export interface Database {
       }
     }
     Functions: {
+      assign_restricted_duty: {
+        Args: { p_opportunity_id: string; p_volunteer_id: string }
+        Returns: { success: boolean; error?: string }
+      }
+      set_duty_eligibility: {
+        Args: { p_opportunity_id: string; p_volunteer_id: string; p_approved: boolean }
+        Returns: { success: boolean; error?: string }
+      }
       claim_opportunity: {
         Args: { p_opportunity_id: string }
         Returns: { success: boolean; claim_id?: string; error?: string; message?: string }

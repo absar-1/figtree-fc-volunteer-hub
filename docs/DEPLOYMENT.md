@@ -101,3 +101,12 @@ hard-coded pricing copied from old documentation.
   enqueue-daily-duties (deploy --no-verify-jwt); cron via pg_cron+pg_net.
 - Production checklist: set Auth redirect URLs to the production origin, verify
   Resend domain, create first admin via secure process, remove sample accounts.
+
+## Portal QA rollout
+
+Apply migrations through `00009_portal_qa_fixes.sql` to staging before rolling out
+the matching frontend. Deploy the current outbox worker with the SMTP and cron
+settings in [EMAIL_SETUP.md](EMAIL_SETUP.md). Verify both sign-in entry points and
+email callbacks, signed-in database access, waitlist acceptance and expiry, and
+delivery of a test message with an absolute opportunity link and a working
+email preferences link. Repeat the checks after production rollout.

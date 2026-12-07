@@ -13,13 +13,14 @@ import { useCoordinatorOpportunities } from '@/features/coordinator/useCoordinat
 import { useRoster } from '@/features/coordinator/useRoster';
 import { supabase, isSupabaseConfigured } from '@/lib/supabase';
 import { formatDate, formatTimeRange } from '@/lib/utils';
+import { buildCsv } from '@/lib/business-rules';
 import { ArrowLeft, UserX, CheckCircle, AlertCircle, Pencil, XCircle, CheckCheck } from 'lucide-react';
 import { useEffect } from 'react';
 
 export function CoordinatorOpportunityDetailPage() {
   const { id } = useParams<{ id: string }>();
-  const { opportunities, loading, setStatus } = useCoordinatorOpportunities();
-  const { claims, loading: rosterLoading, error: rosterError, removeClaim } = useRoster(id);
+  const { opportunities, loading, setStatus, refresh: refreshOpportunity } = useCoordinatorOpportunities();
+  const { claims, loading: rosterLoading, error: rosterError, removeClaim, refresh: refreshRoster } = useRoster(id);
   const opportunity = opportunities.find((o) => o.id === id);
 
   const [removeClaimId, setRemoveClaimId] = useState<string | null>(null);
@@ -28,6 +29,19 @@ export function CoordinatorOpportunityDetailPage() {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [waitlistCount, setWaitlistCount] = useState(0);
   const [actionLoading, setActionLoading] = useState(false);
+  const [volunteers, setVolunteers] = useState<{ id: string; full_name: string }[]>([]);
+  const [selectedVolunteer, setSelectedVolunteer] = useState('');
+
+  useEffect(() => {
+    if (!opportunity?.requires_approval || !isSupabaseConfigured) return;
+    let active = true;
+    void supabase.from('profiles').select('id, full_name').eq('role', 'volunteer').order('full_name').then(({ data, error }) => {
+      if (!active) return;
+      if (error) setErrorMessage('Could not load volunteers for this duty.');
+      else setVolunteers(data ?? []);
+    });
+    return () => { active = false; };
+  }, [opportunity?.requires_approval]);
 
   useEffect(() => {
     if (!isSupabaseConfigured || !id) return;
@@ -56,6 +70,26 @@ export function CoordinatorOpportunityDetailPage() {
 
   const activeClaims = claims.filter((c) => c.status === 'active');
   const isClosed = opportunity.status === 'cancelled' || opportunity.status === 'completed';
+  const exportRoster = () => {
+    const csv = buildCsv(
+      ['Opportunity', 'Date and time', 'Location', 'Volunteer', 'Status'],
+      claims.map((claim) => [
+        opportunity.title,
+        opportunity.start_time && opportunity.end_time
+          ? `${formatDate(opportunity.start_time)} ${formatTimeRange(opportunity.start_time, opportunity.end_time)}`
+          : opportunity.due_date ? formatDate(opportunity.due_date) : '',
+        opportunity.location?.name ?? '',
+        claim.volunteer_name,
+        claim.status,
+      ]),
+    );
+    const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'figtree-fc-roster.csv';
+    link.click();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
 
   const handleRemoveConfirm = async () => {
     if (!removeClaimId) return;
@@ -86,6 +120,24 @@ export function CoordinatorOpportunityDetailPage() {
     setConfirmAction(null);
   };
 
+  const updateEligibility = async (action: 'approve' | 'revoke' | 'assign') => {
+    if (!selectedVolunteer) return;
+    setActionLoading(true);
+    setToast(null);
+    setErrorMessage(null);
+    const args = { p_opportunity_id: opportunity.id, p_volunteer_id: selectedVolunteer };
+    const { data, error } = action === 'assign'
+      ? await (supabase.rpc as any)('assign_restricted_duty', args)
+      : await (supabase.rpc as any)('set_duty_eligibility', { ...args, p_approved: action === 'approve' });
+    setActionLoading(false);
+    if (error || !data?.success) {
+      setErrorMessage(data?.error || 'The duty roster could not be updated.');
+      return;
+    }
+    setToast(action === 'assign' ? 'Volunteer assigned.' : action === 'approve' ? 'Volunteer approved.' : 'Approval revoked.');
+    if (action === 'assign') await Promise.all([refreshRoster(), refreshOpportunity()]);
+  };
+
   return (
     <div className="space-y-6">
       <div className="flex items-center gap-2">
@@ -100,7 +152,10 @@ export function CoordinatorOpportunityDetailPage() {
         title={opportunity.title}
         subtitle={`${opportunity.type.toUpperCase()} · ${opportunity.category} · ${opportunity.location?.name}`}
         action={
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <Button variant="outline" size="sm" disabled={rosterLoading || !!rosterError} onClick={exportRoster}>
+              Export roster CSV
+            </Button>
             <Button asChild variant="outline" size="sm" className="text-xs h-8">
               <Link to={`/coordinator/opportunities/${opportunity.id}/edit`}>
                 <Pencil className="w-3.5 h-3.5 mr-1.5" /> Edit
@@ -196,6 +251,29 @@ export function CoordinatorOpportunityDetailPage() {
         </Card>
       </div>
 
+      {opportunity.requires_approval && !isClosed && (
+        <Card className="bg-surface border-border shadow-xs">
+          <CardHeader>
+            <CardTitle className="text-sm">Restricted Duty eligibility</CardTitle>
+            <CardDescription>Confirm a volunteer’s eligibility before assigning them or allowing them to claim.</CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            <label className="block space-y-1 text-sm">
+              <span>Volunteer</span>
+              <select className="block w-full max-w-sm rounded-md border border-border bg-surface p-2"
+                value={selectedVolunteer} onChange={(event) => setSelectedVolunteer(event.target.value)}>
+                <option value="">Select a volunteer</option>
+                {volunteers.map((volunteer) => <option key={volunteer.id} value={volunteer.id}>{volunteer.full_name}</option>)}
+              </select>
+            </label>
+            <div className="flex flex-wrap gap-2">
+              <Button size="sm" disabled={actionLoading || !selectedVolunteer} onClick={() => void updateEligibility('approve')}>Approve</Button>
+              <Button size="sm" variant="outline" disabled={actionLoading || !selectedVolunteer} onClick={() => void updateEligibility('assign')}>Assign approved volunteer</Button>
+              <Button size="sm" variant="outline" disabled={actionLoading || !selectedVolunteer} onClick={() => void updateEligibility('revoke')}>Revoke approval</Button>
+            </div>
+          </CardContent>
+        </Card>
+      )}
       <Card className="bg-surface border-border shadow-xs">
         <CardHeader className="p-5 pb-3 flex flex-row items-center justify-between">
           <div>

@@ -11,7 +11,7 @@ interface AuthContextType {
   role: UserRole
   isLoading: boolean
   isConfigured: boolean
-  signInWithOtp: (email: string, fullName?: string, shouldCreateUser?: boolean) => Promise<{ error: Error | null }>
+  signInWithOtp: (email: string, fullName?: string, shouldCreateUser?: boolean, returnTo?: string) => Promise<{ error: Error | null }>
   signInWithPassword: (email: string, password: string) => Promise<{ error: Error | null }>
   signUp: (email: string, password: string, fullName: string) => Promise<{ error: Error | null; status: 'confirmation' | 'signed-in' | 'existing' }>
   signOut: () => Promise<void>
@@ -76,6 +76,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setSession(session)
       setUser(session?.user ?? null)
       if (session?.user) {
+        if (_event === 'SIGNED_IN') setIsLoading(true)
         fetchProfile(session.user.id)
       } else {
         setProfile(null)
@@ -111,18 +112,20 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }
 
   // Magic link sign-in (requires only email & optional full_name)
-  const signInWithOtp = async (email: string, fullName?: string, shouldCreateUser = true) => {
+  const signInWithOtp = async (email: string, fullName?: string, shouldCreateUser = true, returnTo?: string) => {
     if (!isSupabaseConfigured) {
       // In local demo mode, simulate sending magic link
       return { error: null }
     }
 
     try {
+      const callback = new URL('/auth/callback', window.location.origin)
+      if (returnTo) callback.searchParams.set('next', returnTo)
       const { error } = await supabase.auth.signInWithOtp({
         email,
         options: {
           shouldCreateUser,
-          emailRedirectTo: `${window.location.origin}/auth/callback`,
+          emailRedirectTo: callback.toString(),
           data: {
             full_name: fullName || email.split('@')[0],
           },
@@ -230,9 +233,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }
 
   const role: UserRole = useMemo(() => {
-    if (profile?.role) return profile.role
-    return demoRole
-  }, [profile, demoRole])
+    if (!isSupabaseConfigured) return demoRole
+    return profile && profile.id === user?.id ? profile.role : 'volunteer'
+  }, [profile, demoRole, user?.id])
 
   return (
     <AuthContext.Provider

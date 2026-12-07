@@ -88,6 +88,9 @@ export function OpportunityDetailPage() {
   const isFull = opportunity.remaining_places <= 0;
   const effectiveDate = opportunity.start_time || opportunity.due_date;
   const isPast = effectiveDate ? new Date(effectiveDate).getTime() < Date.now() : false;
+  const canUseWaitlist = !isJob && opportunity.enable_waitlist &&
+    (opportunity.status === 'open' || opportunity.status === 'full');
+  const hasWaitlistEntry = userWaitlist?.status === 'offered' || userWaitlist?.status === 'waiting';
 
   const handleClaim = async () => {
     if (!user) {
@@ -300,8 +303,8 @@ export function OpportunityDetailPage() {
               <Button variant="secondary" className="w-full cursor-not-allowed" disabled>
                 This shift has already ended
               </Button>
-            ) : isFull ? (
-              opportunity.enable_waitlist ? (
+            ) : isFull || (canUseWaitlist && hasWaitlistEntry) ? (
+              canUseWaitlist ? (
                 userWaitlist?.status === 'offered' ? (
                   <div className="w-full space-y-3">
                     <div className="p-3 bg-info-bg border border-info-border rounded-lg text-info text-xs font-medium flex items-center gap-2">
@@ -375,6 +378,9 @@ export function OpportunityDetailPage() {
         </CardContent>
       </Card>
 
+      {opportunity.requires_approval && (
+        <p className="text-sm text-foreground-muted">This Duty requires coordinator approval. Contact a coordinator to confirm your eligibility.</p>
+      )}
       <ConfirmDialog
         open={showConfirm}
         onOpenChange={setShowConfirm}

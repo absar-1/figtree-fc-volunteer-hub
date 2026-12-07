@@ -10,7 +10,7 @@ never depend on email delivery succeeding.
 DB event (claim/unclaim/cancel/new opportunity/complete)
         │  (security-definer functions & triggers)
         ▼
-public.email_outbox  ──► Edge Function: process-email-outbox ──► Resend API
+public.email_outbox  ──► Edge Function: process-email-outbox ──► SMTP
         ▲                        (idempotency, retry, dev mode)
         │
 Edge Functions: process-waitlist-offers, enqueue-daily-duties
@@ -49,27 +49,28 @@ NOTHING`), preventing duplicate sends.
 - **Sanitised logging**: emails/PII are redacted in logs.
 - **Decoupling**: email enqueue happens inside the same DB transaction as the
   claim/unclaim; a delivery failure never rolls back the DB operation.
-- **Dev/test mode**: set `EMAIL_DEV_MODE=true` to log instead of send.
+- **Dev/test mode**: set `EMAIL_DEV_MODE=true` to leave queued messages pending. The scheduler header is required in every mode.
 
-## 4. Provider configuration (Resend)
+## 4. Provider configuration (SMTP)
 
-1. Create a Resend account and verify a sending domain (e.g. `figtreefc.com.au`).
+1. Use a club-authorized SMTP account and sender. The worker defaults to Gmail SMTP over TLS on port 465.
 2. Set Edge Function secrets (Supabase project → Edge Functions → Secrets, or
    `supabase secrets set`):
    ```
-   RESEND_API_KEY=re_xxx
-   EMAIL_FROM=Figtree FC <noreply@figtreefc.com.au>
+   SMTP_USER=<smtp-account>
+   SMTP_PASS=<smtp-password>
+   EMAIL_FROM=Figtree FC <authorized-sender@your-domain>
    EMAIL_DEV_MODE=false
    ```
-   Optional: `EMAIL_PROVIDER_URL` to point at a compatible provider.
+   Optional: set `SMTP_HOST` and `SMTP_PORT` for a compatible provider and set `APP_URL` to the portal origin for staging. The worker returns HTTP 503 when SMTP credentials are missing and leaves queued messages untouched.
    Required for function auth: `CRON_SECRET` — a long random string. The cron
    scheduler must send it as the `x-cron-secret` header (see step 4). Without
    it the functions fail closed (HTTP 401).
 3. Deploy functions:
    ```
-   supabase functions deploy process-email-outbox
-   supabase functions deploy process-waitlist-offers
-   supabase functions deploy enqueue-daily-duties
+   supabase functions deploy process-email-outbox --no-verify-jwt
+   supabase functions deploy process-waitlist-offers --no-verify-jwt
+   supabase functions deploy enqueue-daily-duties --no-verify-jwt
    ```
 4. Schedule crons (Supabase Dashboard → Cron, or `pg_cron` + `pg_net`). Each
    scheduled POST MUST include the shared secret header so the function's
@@ -100,12 +101,12 @@ NOTHING`), preventing duplicate sends.
   master toggle (`profiles.email_notifications_enabled`).
 - Essential/transactional emails (auth, claim, unclaim, cancellation, waitlist
   offers) are **never** suppressed by preferences.
-- One-click unsubscribe: `/auth/unsubscribe?token=<uuid>` calls
+- The email preferences link uses `/auth/unsubscribe?token=<uuid>` and calls
   `unsubscribe_by_token()`, disabling optional emails for that profile.
 
 ## 6. Testing checklist
 
-- Successful delivery (dev mode logs; prod sends).
+- Successful SMTP delivery. Confirm that dev mode leaves outbox rows pending.
 - Provider error → row goes `failed`, retries, then `dead_letter`.
 - Duplicate event → second insert is a no-op (no duplicate send).
 - Invalid recipient → provider error captured (sanitised), retried.

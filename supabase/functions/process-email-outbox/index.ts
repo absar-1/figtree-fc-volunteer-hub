@@ -1,14 +1,14 @@
 // Supabase Edge Function: process-email-outbox
 // Sends pending/failed emails from public.email_outbox via a transactional
-// provider (Resend by default). Provider credentials are read from Edge
+// SMTP provider. Provider credentials are read from Edge
 // Function secrets ONLY — never exposed to the browser.
 //
 // Required secrets (set via `supabase secrets set`):
-//   RESEND_API_KEY        - Resend API key (or compatible provider)
-//   EMAIL_FROM            - Verified sender, e.g. "Figtree FC <noreply@figtreefc.com.au>"
+//   SMTP_USER, SMTP_PASS  - Credentials for the configured SMTP account
+//   EMAIL_FROM            - Sender authorized by that SMTP account
 // Optional secrets:
 //   EMAIL_DEV_MODE        - "true" to log emails instead of sending (safe dev/test)
-//   EMAIL_PROVIDER_URL    - Override provider endpoint (default Resend)
+//   SMTP_HOST, SMTP_PORT  - Defaults to Gmail over TLS on port 465
 //
 // Schedule: run every 2 minutes via Supabase Cron (see docs/EMAIL_SETUP.md).
 
@@ -22,14 +22,12 @@ const SMTP_HOST = Deno.env.get('SMTP_HOST') ?? 'smtp.gmail.com';
 const SMTP_PORT = Number(Deno.env.get('SMTP_PORT') ?? '465');
 const SMTP_USER = Deno.env.get('SMTP_USER') ?? '';
 const SMTP_PASS = Deno.env.get('SMTP_PASS') ?? '';
-const EMAIL_FROM = Deno.env.get('EMAIL_FROM') ?? 'Figtree FC <vantapoint1@gmail.com>';
+const EMAIL_FROM = Deno.env.get('EMAIL_FROM') ?? `Figtree FC <${SMTP_USER}>`;
 const DEV_MODE = (Deno.env.get('EMAIL_DEV_MODE') ?? 'false').toLowerCase() === 'true';
 const CRON_SECRET = Deno.env.get('CRON_SECRET') ?? '';
 
 // Shared-secret gate: cron/scheduler invocations must present the secret.
-// In DEV_MODE (no provider) we allow unauthenticated calls for local testing.
 function authorised(req: Request): boolean {
-  if (DEV_MODE && !CRON_SECRET) return true;
   if (!CRON_SECRET) return false; // fail closed if secret is not configured
   return req.headers.get('x-cron-secret') === CRON_SECRET;
 }
@@ -39,14 +37,13 @@ const supabase = createClient(SUPABASE_URL, SERVICE_ROLE, {
 });
 
 // Public, hosted logo (served from the app's public/ directory).
-const LOGO_URL = 'https://figtree-fc-volunteerhub.vercel.app/figtree_fc_logo.png';
-const CLUB_SITE = 'https://figtree-fc-volunteerhub.vercel.app';
-const UNSUB_URL = `${CLUB_SITE}/unsubscribe`; // create this route later
+const CLUB_SITE = new URL(Deno.env.get('APP_URL') ?? 'https://figtree-fc-volunteerhub.vercel.app').origin;
+const LOGO_URL = `${CLUB_SITE}/figtree_fc_logo.png`;
 
 // Wrap body content in a professional, responsive branded template with a
 // consistent header (logo) and signature footer. Styles are inline for email
 // client compatibility.
-function renderEmail(bodyHtml: string, preheader = ''): { html: string; text: string } {
+function renderEmail(bodyHtml: string, unsubscribeUrl: string, preheader = ''): { html: string; text: string } {
   const html = `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -92,7 +89,7 @@ function renderEmail(bodyHtml: string, preheader = ''): { html: string; text: st
               </p>
               <p style="margin:10px 0 0;font-size:11px;color:#9CA3AF;">You are receiving this email because you are part of the Figtree FC volunteer community.</p>
               <p style="margin:10px 0 0;font-size:11px;color:#9CA3AF;">
-                <a href="${UNSUB_URL}" style="color:#9CA3AF;text-decoration:underline;">Unsubscribe</a>
+                <a href="${unsubscribeUrl}" style="color:#9CA3AF;text-decoration:underline;">Email preferences</a>
               </p>
             </td>
           </tr>
@@ -104,7 +101,7 @@ function renderEmail(bodyHtml: string, preheader = ''): { html: string; text: st
 </html>`;
 
   // Plain-text fallback (required for good deliverability)
-  const text = `${preheader}\n\n${bodyHtml.replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim()}\n\n---\nFigtree Football Club\nVolunteer Coordination Hub\n${CLUB_SITE}\n\nUnsubscribe: ${UNSUB_URL}\nYou are receiving this email because you are part of the Figtree FC volunteer community.`;
+  const text = `${preheader}\n\n${bodyHtml.replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim()}\n\n---\nFigtree Football Club\nVolunteer Coordination Hub\n${CLUB_SITE}\n\nEmail preferences: ${unsubscribeUrl}\nYou are receiving this email because you are part of the Figtree FC volunteer community.`;
 
   return { html, text };
 }
@@ -114,12 +111,13 @@ function sanitise(msg: string): string {
   return msg.replace(/[\w.+-]+@[\w.-]+/g, '[email]').slice(0, 300);
 }
 
-async function deliver(_id: string, to: string, subject: string, html: string): Promise<void> {
-  if (DEV_MODE || !SMTP_USER || !SMTP_PASS) {
-    // Safe development/test mode: do not perform network I/O.
-    console.log(`[email-dev] to=[email] subject="${sanitise(subject)}" (not sent)`);
-    return;
-  }
+async function deliver(id: string, to: string, subject: string, html: string): Promise<void> {
+  const { data: profile, error } = await supabase.from('profiles')
+    .select('unsubscribe_token').eq('email', to).limit(1).maybeSingle();
+  if (error) throw error;
+  const unsubscribeUrl = profile?.unsubscribe_token
+    ? `${CLUB_SITE}/auth/unsubscribe?token=${encodeURIComponent(profile.unsubscribe_token)}`
+    : `${CLUB_SITE}/volunteer/profile`;
   const client = new SMTPClient({
     connection: {
       hostname: SMTP_HOST,
@@ -129,27 +127,35 @@ async function deliver(_id: string, to: string, subject: string, html: string): 
     },
   });
   try {
-    const { html, text } = renderEmail(html);
+    const email = renderEmail(html.replaceAll('href="/volunteer/', `href="${CLUB_SITE}/volunteer/`), unsubscribeUrl);
     await client.send({
       from: EMAIL_FROM,
       to,
       subject,
-      html,
-      text,
+      html: email.html,
+      text: email.text,
       headers: {
-        'X-Entity-Ref-ID': _id,
-        'List-Unsubscribe': `<${UNSUB_URL}>`,
-        'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click',
+        'X-Entity-Ref-ID': id,
       },
     });
   } finally {
-    await client.close();
+    try {
+      await client.close();
+    } catch (error) {
+      console.error('[email-outbox] SMTP close failed:', sanitise(String(error)));
+    }
   }
 }
 
 Deno.serve(async (req) => {
   if (!authorised(req)) {
     return new Response(JSON.stringify({ error: 'unauthorised' }), { status: 401 });
+  }
+  if (DEV_MODE) {
+    return new Response(JSON.stringify({ processed: 0, sent: 0, mode: 'development' }));
+  }
+  if (!SMTP_USER || !SMTP_PASS) {
+    return new Response(JSON.stringify({ error: 'smtp_not_configured' }), { status: 503 });
   }
   try {
     // Claim a batch of pending/retryable rows.
@@ -171,31 +177,37 @@ Deno.serve(async (req) => {
 
     for (const row of rows) {
       // Mark 'sending' (skip if another worker already took it).
-      const { data: claimed } = await supabase
+      const { data: claimed, error: claimError } = await supabase
         .from('email_outbox')
         .update({ status: 'sending', attempts: row.attempts + 1, last_attempt_at: new Date().toISOString() })
         .eq('id', row.id)
+        .eq('attempts', row.attempts)
         .in('status', ['pending', 'failed'])
         .select('id');
 
+      if (claimError) throw claimError;
       if (!claimed || claimed.length === 0) continue; // taken by another worker
 
       try {
         await deliver(row.id, row.to_email, row.subject, row.body_html);
-        await supabase
-          .from('email_outbox')
-          .update({ status: 'sent', sent_at: new Date().toISOString(), error_message: null })
-          .eq('id', row.id);
-        sent++;
       } catch (e) {
         const attempts = row.attempts + 1;
         const status = attempts >= row.max_attempts ? 'dead_letter' : 'failed';
-        await supabase
+        const { error: updateError } = await supabase
           .from('email_outbox')
           .update({ status, error_message: sanitise(String(e)) })
           .eq('id', row.id);
+        if (updateError) throw updateError;
         failed++;
+        continue;
       }
+
+      const { error: updateError } = await supabase
+        .from('email_outbox')
+        .update({ status: 'sent', sent_at: new Date().toISOString(), error_message: null })
+        .eq('id', row.id);
+      if (updateError) throw updateError;
+      sent++;
     }
 
     return new Response(JSON.stringify({ processed: rows.length, sent, failed }), { status: 200 });

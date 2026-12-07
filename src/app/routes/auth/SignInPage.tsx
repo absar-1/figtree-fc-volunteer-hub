@@ -11,7 +11,7 @@ import { Logo } from '@/components/shared/Logo'
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
-export function SignInPage() {
+export function SignInPage({ coordinator = false }: { coordinator?: boolean }) {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [sent, setSent] = useState(false)
@@ -23,7 +23,7 @@ export function SignInPage() {
   const navigate = useNavigate()
   const location = useLocation()
 
-  const from = (location.state as any)?.from?.pathname || '/volunteer'
+  const from = location.state?.from?.pathname || (coordinator ? '/coordinator' : '/volunteer')
 
   const validEmail = () => {
     if (!EMAIL_RE.test(email.trim())) {
@@ -43,7 +43,9 @@ export function SignInPage() {
     const res = await signInWithPassword(email.trim(), password)
     setLoading(false)
 
-    if (res.error) {
+    if (res.error && coordinator) {
+      setError('Sign-in failed. Check your details or contact your club administrator.')
+    } else if (res.error) {
       // Supabase returns the same error for unknown email and wrong password.
       setShowSignUp(true)
     } else {
@@ -56,12 +58,14 @@ export function SignInPage() {
     if (!validEmail()) return
 
     setLoading(true)
-    const res = await signInWithOtp(email.trim(), undefined, false)
+    const res = await signInWithOtp(email.trim(), undefined, false, from)
     setLoading(false)
 
     if (res.error) {
       const msg = res.error.message.toLowerCase()
-      if (msg.includes('not found') || msg.includes('not allowed') || msg.includes('signup')) {
+      if (coordinator) {
+        setError('The sign-in link could not be sent. Check your email address or contact your club administrator.')
+      } else if (msg.includes('not found') || msg.includes('not allowed') || msg.includes('signup')) {
         setShowSignUp(true)
       } else {
         setError(res.error.message)
@@ -84,9 +88,9 @@ export function SignInPage() {
 
         <Card className="bg-surface border-border shadow-sm">
           <CardHeader className="p-6 pb-3 text-center">
-            <CardTitle className="text-lg font-semibold">Sign In</CardTitle>
+            <CardTitle className="text-lg font-semibold">{coordinator ? 'Coordinator Sign In' : 'Volunteer Sign In'}</CardTitle>
             <CardDescription className="text-xs">
-              Enter your email and password, or request a secure email link.
+              {coordinator ? 'Use your club-issued Coordinator or Administrator account.' : 'Enter your email and password, or request a secure email link.'}
             </CardDescription>
           </CardHeader>
 
@@ -150,9 +154,9 @@ export function SignInPage() {
                   Email me a magic link
                 </Button>
                 <p className="text-center text-xs text-foreground-muted pt-1">
-                  New to the hub?{' '}
-                  <Link to="/auth/sign-up" className="text-brand-primary font-semibold hover:underline">
-                    Create an account
+                  {!coordinator && <>New to the hub? <Link to="/auth/sign-up" className="text-brand-primary font-semibold hover:underline">Create an account</Link><br /></>}
+                  <Link to={coordinator ? '/auth/sign-in' : '/auth/coordinator/sign-in'} className="text-brand-primary font-semibold hover:underline">
+                    {coordinator ? 'Volunteer sign in' : 'Coordinator sign in'}
                   </Link>
                 </p>
               </form>

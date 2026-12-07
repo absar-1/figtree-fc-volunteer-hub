@@ -6,9 +6,9 @@ Coordinators publish volunteer **Jobs** (fixed tasks with a due date) and match-
 suggestions, and claim or join a waitlist with minimal friction. The goal is to get
 more people onto the sideline on match day.
 
-> Status: Phases 1–8 complete. Build, lint and automated tests pass. Email delivery
-> is configured and verified via Resend. Live end-to-end auth/claim flows require a
-> signed-in Supabase session (see Known Limitations).
+> Status: Portal QA fixes are available locally. Apply the latest migration and
+> deploy the matching frontend and email worker to an isolated environment
+> before repeating the live acceptance checks.
 
 ---
 
@@ -36,7 +36,7 @@ more people onto the sideline on match day.
 **Notifications (email-only)**
 - Claim/unclaim confirmations, cancellations, waitlist offers/expiry, open-shift
   alerts, coordinator gap alerts, and 24h duty reminders — all via an idempotent
-  outbox delivered by a Resend-backed Edge Function.
+  outbox delivered by an SMTP-backed Edge Function.
 
 ---
 
@@ -49,7 +49,7 @@ more people onto the sideline on match day.
 | UI primitives | shadcn/Radix-style accessible components + Lucide icons |
 | Routing | React Router v7 with `RoleGuard` |
 | Backend | Supabase (PostgreSQL, Auth, Row Level Security, Edge Functions) |
-| Email | Resend (server-side only) via Edge Function + `pg_cron` |
+| Email | SMTP (server-side only) via Edge Function + `pg_cron` |
 | Tests | Vitest (business-rule unit tests) |
 
 ---
@@ -58,7 +58,7 @@ more people onto the sideline on match day.
 
 - **SPA** with role-aware routing (`/volunteer/*`, `/coordinator/*`, `/auth/*`).
 - **Supabase** is the only backend. The browser uses the **anon/publishable key only**;
-  all privileged secrets (service-role, Resend) live in Edge Function secrets.
+  all privileged secrets (service-role and SMTP credentials) live in Edge Function secrets.
 - **Database-enforced rules**: capacity, overlap, duplicate-claim, waitlist FIFO and
   template idempotency are enforced by `SECURITY DEFINER` functions and constraints,
   not just the UI.
@@ -72,7 +72,7 @@ src/
   features/{auth,claims,opportunities,volunteer,coordinator,recognition,locations}/
   lib/{supabase,constants,utils,business-rules,sample-data}
 supabase/
-  migrations/00001..00007
+  migrations/00001..00009
   functions/{process-email-outbox,process-waitlist-offers,enqueue-daily-duties}
   seed.sql
 ```
@@ -109,6 +109,8 @@ Migrations live in `supabase/migrations/` and MUST be applied in order:
 5. `00005_email_infrastructure.sql` — `email_preferences`, outbox helper, waitlist accept/decline/leave, triggers.
 6. `00006_phase6_features.sql` — open-shift alerts, `coverage_heatmap`, template preview, eligibility-aware `advance_waitlist`.
 7. `00007_phase7_security_hardening.sql` — `my_shifts_view` scoped to `auth.uid()` + capacity columns; anon revoked on coordinator/private views; view write-grants stripped.
+8. `00008_opportunity_lifecycle.sql` — past-date checks, lifecycle sync and the automated completion sweep. Enable `pg_cron` first.
+9. `00009_portal_qa_fixes.sql` — RPC grants, concurrent claims, waitlist transitions, restricted Duty eligibility, coverage and reminder fixes.
 
 ```bash
 npx supabase db push        # apply migrations to the linked project
@@ -134,12 +136,12 @@ Email is **email-only** (no SMS/push). Provider credentials are server-side only
 1. Set Edge secrets:
    ```bash
    npx supabase secrets set \
-     RESEND_API_KEY=re_xxx \
-     EMAIL_FROM="Figtree FC <noreply@your-domain>" \
+     SMTP_USER=<smtp-account> \
+     SMTP_PASS=<smtp-password> \
+     EMAIL_FROM="Figtree FC <authorized-sender@your-domain>" \
      CRON_SECRET=<long-random-string>
    ```
-   `EMAIL_FROM` must be on a domain verified in Resend. Optional: `EMAIL_DEV_MODE=true`
-   to log instead of send, `EMAIL_PROVIDER_URL` for a compatible provider.
+   Defaults are Gmail SMTP on TLS port 465. Set `SMTP_HOST` and `SMTP_PORT` for a compatible SMTP service. Set `EMAIL_DEV_MODE=true` to pause outbox delivery while keeping queued messages. Supabase Auth email has its own SMTP configuration.
 2. Deploy functions (the CRON_SECRET header is the auth gate; functions fail closed without it):
    ```bash
    npx supabase functions deploy process-email-outbox --no-verify-jwt
@@ -156,10 +158,10 @@ Idempotency keys prevent duplicate sends; a failed send never rolls back a claim
 
 ## Deployment
 
-- **Database**: Supabase project; apply migrations 00001–00007 in order; load demo
+- **Database**: Supabase project; apply migrations 00001–00009 in order; load demo
   seed only in demo/staging.
 - **Auth**: set the production Site URL and redirect URLs (e.g.
-  `https://your-domain/auth/callback`) in Supabase Auth settings.
+  `https://your-domain/auth/callback`) in Supabase Auth settings and verify an emailed link containing the `next` query parameter preserves the requested portal.
 - **Frontend hosting**: Cloudflare Pages, Netlify or Vercel.
   - Build command `npm run build`, output dir `dist`.
   - SPA fallback is provided: `public/_redirects` (Netlify/Cloudflare) and
@@ -171,7 +173,7 @@ Idempotency keys prevent duplicate sends; a failed send never rolls back a claim
 ### Hosting costs & limitations
 Costs depend on the current Supabase and hosting plans and on email volume — **check
 current provider pricing at deployment time**. Free tiers have limits (database size,
-egress, Edge Function invocations, Resend monthly emails) that may require upgrading.
+egress, Edge Function invocations, SMTP delivery quotas) that may require upgrading.
 No costs are asserted here because no production plan has been purchased/configured.
 
 ---
@@ -204,9 +206,8 @@ No costs are asserted here because no production plan has been purchased/configu
   tears everything down. It requires a direct `DATABASE_URL` (Postgres) to provision
   users; set it in the environment. The manual `docs/TESTING_CHECKLIST.md` remains
   useful for UI-level checks.
-- **Email** uses Resend; production delivery depends on a verified sending domain and
-  remaining quota.
+- **Email** uses the configured SMTP service. Verify the sender, credentials,
+  delivery quota and inbox delivery before release.
 - **Bundle size**: single ~840 kB JS chunk (no code-splitting) — non-blocking.
 - **Demo mode** uses fictional data and a client-side role switch; it is for UI review
   only and must not be used as a security boundary (production uses RLS).
-- Not a git repository in this workspace; version control is the owner's to enable.

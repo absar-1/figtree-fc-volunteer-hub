@@ -47,6 +47,7 @@ export interface Opportunity {
   status: OpportunityStatus
   cancellation_deadline?: string
   enable_waitlist: boolean
+  requires_approval?: boolean
   template_id?: string
   template_date?: string
   created_by: string

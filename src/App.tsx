@@ -42,6 +42,7 @@ export function App() {
         <Routes>
           {/* Public Authentication routes */}
           <Route path="/auth/sign-in" element={<SignInPage />} />
+          <Route path="/auth/coordinator/sign-in" element={<SignInPage coordinator />} />
           <Route path="/auth/sign-up" element={<SignUpPage />} />
           <Route path="/auth/callback" element={<AuthCallback />} />
           <Route path="/auth/unauthorized" element={<UnauthorizedPage />} />

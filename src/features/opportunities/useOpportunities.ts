@@ -64,6 +64,7 @@ export function useOpportunities(filters?: OpportunityFilters) {
           status: d.status,
           cancellation_deadline: d.cancellation_deadline,
           enable_waitlist: d.enable_waitlist,
+          requires_approval: d.requires_approval,
           template_id: d.template_id,
           template_date: d.template_date,
           created_by: d.created_by,

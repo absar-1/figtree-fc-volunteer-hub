@@ -1,6 +1,7 @@
 import React, { useMemo, useState, useCallback } from 'react'
 import { PageHeader } from '@/components/shared/PageHeader'
 import { Card } from '@/components/ui/card'
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { RefreshButton } from '@/components/shared/RefreshButton'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { EmptyState } from '@/components/shared/EmptyState'
@@ -9,9 +10,9 @@ import { useCoverage, type CoverageCell } from '@/features/coordinator/useCovera
 import { useLocations } from '@/features/locations/useLocations'
 import { useAdminSeasons, useCategoryNames } from '@/features/coordinator/useAdminConfig'
 import { supabase, isSupabaseConfigured } from '@/lib/supabase'
-import { formatDate } from '@/lib/utils'
+import { formatDate, utcToClubInput } from '@/lib/utils'
 import type { Opportunity } from '@/types'
-import { AlertCircle, Calendar, X } from 'lucide-react'
+import { AlertCircle, Calendar } from 'lucide-react'
 
 const HOUR_LABELS: Record<number, string> = {
   6: '6–8 AM',
@@ -34,7 +35,7 @@ function hourLabel(h: number): string {
   return HOUR_LABELS[h] || `${h}:00`
 }
 
-function gapBadge(cell: CoverageCell) {
+function gapBadge(cell: Pick<CoverageCell, 'remaining_gap'>) {
   if (cell.remaining_gap <= 0) {
     return (
       <span className="px-2 py-0.5 bg-success-bg text-success border border-success-border rounded text-[10px] font-bold whitespace-nowrap">
@@ -100,23 +101,10 @@ export function HeatmapPage() {
     return Array.from(set).sort((a, b) => a - b)
   }, [cells])
 
-  const cellKey = (date: string, hour: number, loc: string | null, cat: string) => `${date}|${hour}|${loc}|${cat}`
-
-  // Build a lookup: most cells are per (date,hour,location,category). For the
-  // matrix we aggregate across the filtered dimension not shown as a column.
-  const cellLookup = useMemo(() => {
-    const map = new Map<string, CoverageCell>()
-    for (const c of cells) {
-      const key = cellKey(c.duty_date, c.hour_slot, c.location_id, c.category)
-      map.set(key, c)
-    }
-    return map
-  }, [cells])
-
   const openDrilldown = useCallback(
     async (cell: CoverageCell) => {
       setDrill({
-        title: `${cell.location_name || 'Venue'} · ${cell.category}`,
+        title: 'Duties in this time slot',
         subtitle: `${formatDate(cell.duty_date)} · ${hourLabel(cell.hour_slot)}`,
         opportunities: [],
         loading: true,
@@ -130,14 +118,16 @@ export function HeatmapPage() {
         .from('opportunity_with_counts')
         .select('*')
         .eq('type', 'duty')
-        .eq('category', cell.category)
-      if (cell.location_id) query = query.eq('location_id', cell.location_id)
+        .in('status', ['open', 'full', 'completed'])
+      if (category !== 'all') query = query.eq('category', category)
+      if (locationId !== 'all') query = query.eq('location_id', locationId)
+      if (seasonId !== 'all') query = query.eq('season_id', seasonId)
       const { data } = await query
       const mapped: Opportunity[] = (data as any[] || [])
         .filter((d) => {
           if (!d.start_time) return false
-          const dt = new Date(d.start_time)
-          return dt.getHours() === startH && formatDate(d.start_time) === formatDate(cell.duty_date)
+          const localStart = utcToClubInput(d.start_time)
+          return localStart.slice(0, 10) === cell.duty_date && Number(localStart.slice(11, 13)) === startH
         })
         .map((d) => ({
           id: d.id,
@@ -163,7 +153,7 @@ export function HeatmapPage() {
         }))
       setDrill((d) => (d ? { ...d, opportunities: mapped, loading: false } : d))
     },
-    []
+    [category, locationId, seasonId]
   )
 
   const upcomingCount = cells.filter((c) => c.is_upcoming && c.remaining_gap > 0).length
@@ -179,8 +169,8 @@ export function HeatmapPage() {
       />
 
       {/* Filters */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 bg-surface p-4 rounded-xl border border-border shadow-xs">
-        <div className="space-y-1">
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3 bg-surface p-4 rounded-xl border border-border shadow-xs">
+        <div className="min-w-0 space-y-1">
           <span className="text-[11px] font-semibold text-foreground-muted uppercase tracking-wider">Season</span>
           <Select value={seasonId} onValueChange={setSeasonId}>
             <SelectTrigger className="h-9 text-xs bg-surface border-border"><SelectValue /></SelectTrigger>
@@ -212,12 +202,11 @@ export function HeatmapPage() {
         </div>
         <div className="space-y-1">
           <span className="text-[11px] font-semibold text-foreground-muted uppercase tracking-wider">Date Range</span>
-          <div className="flex items-center gap-1.5">
+          <div className="grid grid-cols-2 gap-1.5">
             <input type="date" value={dateFrom} onChange={(e) => setDateFrom(e.target.value)} aria-label="From date"
-              className="h-9 px-2 text-xs rounded-md border border-border bg-surface text-foreground focus:outline-none focus:ring-1 focus:ring-brand-primary w-full" />
-            <span className="text-xs text-foreground-muted">–</span>
+              className="h-9 min-w-0 w-full px-2 text-xs rounded-md border border-border bg-surface text-foreground focus:outline-none focus:ring-1 focus:ring-brand-primary" />
             <input type="date" value={dateTo} onChange={(e) => setDateTo(e.target.value)} aria-label="To date"
-              className="h-9 px-2 text-xs rounded-md border border-border bg-surface text-foreground focus:outline-none focus:ring-1 focus:ring-brand-primary w-full" />
+              className="h-9 min-w-0 w-full px-2 text-xs rounded-md border border-border bg-surface text-foreground focus:outline-none focus:ring-1 focus:ring-brand-primary" />
           </div>
         </div>
       </div>
@@ -261,15 +250,13 @@ export function HeatmapPage() {
                   <tr key={date} className="hover:bg-surface-hover transition-colors">
                     <td className="p-3 font-semibold text-foreground whitespace-nowrap">{formatDate(date)}</td>
                     {hourSlots.map((h) => {
-                      const cell = cellLookup.get(cellKey(date, h, locationId === 'all' ? null : locationId, category === 'all' ? '' : category))
-                      // When filtering by all locations/categories, a single date+hour may map to multiple cells; pick the first for display.
-                      const fallback = !cell ? dayCells.find((c) => c.hour_slot === h) : undefined
-                      const shown = cell || fallback
+                      const matchingCells = dayCells.filter((cell) => cell.hour_slot === h)
+                      const [first] = matchingCells
                       return (
                         <td key={h} className="p-2 text-center">
-                          {shown ? (
-                            <button type="button" onClick={() => openDrilldown(shown)} className="cursor-pointer hover:opacity-80 transition-opacity" title="View duties">
-                              {gapBadge(shown)}
+                          {first ? (
+                            <button type="button" onClick={() => openDrilldown(first)} className="cursor-pointer hover:opacity-80 transition-opacity" title="View duties">
+                              {gapBadge({ remaining_gap: matchingCells.reduce((total, cell) => total + cell.remaining_gap, 0) })}
                             </button>
                           ) : (
                             <span className="text-[10px] text-foreground-subtle">—</span>
@@ -286,18 +273,13 @@ export function HeatmapPage() {
       )}
 
       {/* Drilldown panel */}
-      {drill && (
-        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/40 p-4" onClick={() => setDrill(null)}>
-          <div className="w-full max-w-lg bg-surface border border-border rounded-xl shadow-lg p-5 space-y-3" onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-label="Duty coverage details">
-            <div className="flex items-start justify-between gap-3">
-              <div>
-                <h3 className="text-sm font-bold text-foreground">{drill.title}</h3>
-                <p className="text-xs text-foreground-muted">{drill.subtitle}</p>
-              </div>
-              <button type="button" onClick={() => setDrill(null)} aria-label="Close" className="dialog-close-btn inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-foreground-muted hover:bg-surface-muted hover:text-foreground cursor-pointer">
-                <X className="w-4 h-4" />
-              </button>
-            </div>
+      <Dialog open={!!drill} onOpenChange={(open) => { if (!open) setDrill(null) }}>
+        {drill && (
+          <DialogContent aria-label="Duty coverage details">
+            <DialogHeader>
+              <DialogTitle>{drill.title}</DialogTitle>
+              <DialogDescription>{drill.subtitle}</DialogDescription>
+            </DialogHeader>
             {drill.loading ? (
               <CardSkeleton />
             ) : drill.opportunities.length === 0 ? (
@@ -308,18 +290,20 @@ export function HeatmapPage() {
                   <li key={o.id} className="p-3 rounded-lg bg-surface-hover border border-border text-xs">
                     <div className="flex items-center justify-between gap-2">
                       <span className="font-semibold text-foreground">{o.title}</span>
-                      {gapBadge({ remaining_gap: Math.max(0, o.required_volunteers - o.filled_count) } as CoverageCell)}
+                      {o.status === 'completed'
+                        ? <span className="text-foreground-muted">Completed</span>
+                        : gapBadge({ remaining_gap: Math.max(0, o.required_volunteers - o.filled_count) })}
                     </div>
-                    <p className="text-[11px] text-foreground-muted mt-1">
+                    {o.status !== 'completed' && <p className="text-[11px] text-foreground-muted mt-1">
                       {o.filled_count}/{o.maximum_volunteers} filled · {o.remaining_places} place(s) available
-                    </p>
+                    </p>}
                   </li>
                 ))}
               </ul>
             )}
-          </div>
-        </div>
-      )}
+          </DialogContent>
+        )}
+      </Dialog>
     </div>
   )
 }

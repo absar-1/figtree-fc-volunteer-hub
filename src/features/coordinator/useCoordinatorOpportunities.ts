@@ -18,6 +18,7 @@ export interface OpportunityInput {
   end_time?: string | null
   estimated_minutes?: number | null
   enable_waitlist: boolean
+  requires_approval?: boolean
 }
 
 function mapRow(d: any): Opportunity {
@@ -39,6 +40,7 @@ function mapRow(d: any): Opportunity {
     status: d.status,
     cancellation_deadline: d.cancellation_deadline,
     enable_waitlist: d.enable_waitlist,
+    requires_approval: d.requires_approval,
     template_id: d.template_id,
     template_date: d.template_date,
     created_by: d.created_by,

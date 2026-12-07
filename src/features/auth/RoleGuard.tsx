@@ -24,7 +24,10 @@ export function RoleGuard({ children, allowedRoles, redirectTo }: RoleGuardProps
 
   // If live Supabase auth is configured, enforce active session
   if (isConfigured && !session) {
-    return <Navigate to="/auth/sign-in" state={{ from: location }} replace />
+    const signInPath = location.pathname.startsWith('/coordinator')
+      ? '/auth/coordinator/sign-in'
+      : '/auth/sign-in'
+    return <Navigate to={signInPath} state={{ from: location }} replace />
   }
 
   // Enforce role-based access
