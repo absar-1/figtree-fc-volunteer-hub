@@ -118,6 +118,17 @@ textarea,
   @apply outline-none ring-2 ring-brand-primary ring-offset-2 ring-offset-surface;
 }
 
+.coordinator-nav-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: #808bbd var(--color-brand-deep);
+}
+
+@media (forced-colors: active) {
+  .coordinator-nav-scroll {
+    scrollbar-color: auto;
+  }
+}
+
 .football-ball {
   position: relative;
   display: inline-block;

@@ -80,7 +80,7 @@ export function CoordinatorShell() {
             }
           >
             <item.icon className="w-4 h-4 shrink-0" />
-            <span>{item.label}</span>
+            <span className="min-w-0">{item.label}</span>
           </NavLink>
         ))}
       </div>
@@ -103,7 +103,7 @@ export function CoordinatorShell() {
             }
           >
             <item.icon className="w-4 h-4 shrink-0" />
-            <span>{item.label}</span>
+            <span className="min-w-0">{item.label}</span>
           </NavLink>
         ))}
       </div>
@@ -128,7 +128,7 @@ export function CoordinatorShell() {
           </Link>
         </div>
 
-        <div className="flex-1 p-3 overflow-y-auto">
+        <div className="coordinator-nav-scroll min-h-0 flex-1 overflow-x-hidden overflow-y-auto p-3">
           {renderNavLinks()}
         </div>
 
@@ -232,7 +232,7 @@ export function CoordinatorShell() {
                 </button>
               </div>
 
-              <div className="flex-1 overflow-y-auto">
+              <div className="coordinator-nav-scroll min-h-0 flex-1 overflow-x-hidden overflow-y-auto">
                 {renderNavLinks(() => setMobileMenuOpen(false))}
               </div>
             </div>
