@@ -7,7 +7,7 @@ import { EmptyState } from '@/components/shared/EmptyState'
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog'
 import { NoticeDialog } from '@/components/shared/NoticeDialog'
 import { BoldText } from '@/components/shared/BoldText'
-import { CardSkeleton } from '@/components/shared/LoadingSkeleton'
+import { FootballLoader } from '@/components/shared/FootballLoader'
 import { useOpportunities } from '@/features/opportunities/useOpportunities'
 import { useLocations } from '@/features/locations/useLocations'
 import { useVolunteerInterests } from '@/features/volunteer/useVolunteerInterests'
@@ -259,11 +259,7 @@ export function ExplorePage() {
         </div>
 
         {loading ? (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            <CardSkeleton />
-            <CardSkeleton />
-            <CardSkeleton />
-          </div>
+          <FootballLoader />
         ) : error ? null : opportunities.length === 0 ? (
           <EmptyState
             icon={Compass}

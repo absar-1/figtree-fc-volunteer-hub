@@ -118,8 +118,47 @@ textarea,
   @apply outline-none ring-2 ring-brand-primary ring-offset-2 ring-offset-surface;
 }
 
+.football-ball {
+  position: relative;
+  display: inline-block;
+  flex-shrink: 0;
+  overflow: hidden;
+  box-sizing: border-box;
+  border: 1px solid #202737;
+  border-radius: 50%;
+  background: #fff;
+  animation: football-roll 1s linear infinite;
+}
+
+.football-ball-panel {
+  position: absolute;
+  inset: 0;
+  background: #202737;
+  clip-path: polygon(50% 27%, 71% 43%, 63% 67%, 37% 67%, 29% 43%);
+}
+
+.football-ball::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(circle at 50% -9%, #202737 0 19%, transparent 21%),
+    radial-gradient(circle at 103% 32%, #202737 0 17%, transparent 19%),
+    radial-gradient(circle at 82% 98%, #202737 0 15%, transparent 17%),
+    radial-gradient(circle at 18% 98%, #202737 0 15%, transparent 17%),
+    radial-gradient(circle at -3% 32%, #202737 0 17%, transparent 19%);
+}
+
+@keyframes football-roll {
+  to { transform: rotate(1turn); }
+}
+
 /* ── Reduced motion ── */
 @media (prefers-reduced-motion: reduce) {
+  .football-ball {
+    animation: none;
+  }
+
   *,
   *::before,
   *::after {

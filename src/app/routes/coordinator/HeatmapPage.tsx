@@ -6,7 +6,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { RefreshButton } from '@/components/shared/RefreshButton'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { EmptyState } from '@/components/shared/EmptyState'
-import { CardSkeleton } from '@/components/shared/LoadingSkeleton'
+import { FootballLoader } from '@/components/shared/FootballLoader'
 import { useCoverage, type CoverageCell } from '@/features/coordinator/useCoverage'
 import { useLocations } from '@/features/locations/useLocations'
 import { useAdminSeasons, useCategoryNames } from '@/features/coordinator/useAdminConfig'
@@ -191,7 +191,7 @@ export function HeatmapPage() {
       )}
 
       {loading ? (
-        <div className="space-y-3"><CardSkeleton /><CardSkeleton /></div>
+        <FootballLoader />
       ) : byDate.length === 0 ? (
         <EmptyState icon={Calendar} title="No duties in this range" description="Adjust the season, location, category or date filters to see coverage." />
       ) : (
@@ -248,7 +248,7 @@ export function HeatmapPage() {
               <DialogDescription>{drill.subtitle}</DialogDescription>
             </DialogHeader>
             {drill.loading ? (
-              <CardSkeleton />
+              <FootballLoader />
             ) : drill.error ? (
               <p role="alert" className="text-xs text-error">Could not load the roster.</p>
             ) : drill.opportunities.length === 0 ? (

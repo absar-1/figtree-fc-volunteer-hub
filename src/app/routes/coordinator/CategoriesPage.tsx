@@ -4,7 +4,7 @@ import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
-import { CardSkeleton } from '@/components/shared/LoadingSkeleton';
+import { FootballLoader } from '@/components/shared/FootballLoader';
 import { EmptyState } from '@/components/shared/EmptyState';
 import { useAdminCategories } from '@/features/coordinator/useAdminConfig';
 import type { CategoryRow } from '@/features/coordinator/useAdminConfig';
@@ -100,7 +100,7 @@ export function CategoriesPage() {
             </label>
             <div className="flex justify-end gap-2">
               <Button variant="outline" size="sm" className="text-xs h-8" onClick={() => setEditing(null)}>Cancel</Button>
-              <Button size="sm" className="bg-brand-primary text-white text-xs h-8" disabled={saving} onClick={handleSave}>
+              <Button size="sm" className="bg-brand-primary text-white text-xs h-8" loading={saving} onClick={handleSave}>
                 {saving ? 'Saving...' : 'Save'}
               </Button>
             </div>
@@ -110,7 +110,7 @@ export function CategoriesPage() {
 
       <Card className="bg-surface border-border overflow-hidden shadow-xs">
         {loading ? (
-          <div className="p-4 space-y-2"><CardSkeleton /><CardSkeleton /></div>
+          <FootballLoader />
         ) : categories.length === 0 ? (
           <EmptyState icon={Tag} title="No categories" description="Add categories to classify opportunities." />
         ) : (

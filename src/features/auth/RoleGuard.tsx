@@ -1,4 +1,5 @@
 import React from 'react'
+import { FootballLoader } from '@/components/shared/FootballLoader'
 import { Navigate, useLocation } from 'react-router'
 import { useAuth } from './useAuth'
 import type { UserRole } from '@/types'
@@ -16,8 +17,7 @@ export function RoleGuard({ children, allowedRoles, redirectTo }: RoleGuardProps
   if (isLoading) {
     return (
       <div className="min-h-screen bg-background flex flex-col items-center justify-center p-4">
-        <div className="w-8 h-8 rounded-full border-2 border-brand-primary border-t-transparent animate-spin mb-3" />
-        <p className="text-xs text-foreground-muted font-medium">Verifying authorization...</p>
+        <FootballLoader label="Verifying authorization…" />
       </div>
     )
   }

@@ -2,7 +2,7 @@ import React, { useMemo } from 'react'
 import { PageHeader } from '@/components/shared/PageHeader'
 import { Card } from '@/components/ui/card'
 import { EmptyState } from '@/components/shared/EmptyState'
-import { CardSkeleton } from '@/components/shared/LoadingSkeleton'
+import { FootballLoader } from '@/components/shared/FootballLoader'
 import { useLeaderboard } from '@/features/recognition/useLeaderboard'
 import { buildRecognitionTiers } from '@/lib/business-rules'
 import { HeartHandshake, AlertCircle } from 'lucide-react'
@@ -43,10 +43,7 @@ export function RecognitionPage() {
       )}
 
       {loading ? (
-        <div className="space-y-3">
-          <CardSkeleton />
-          <CardSkeleton />
-        </div>
+        <FootballLoader />
       ) : tiers.length === 0 ? (
         <EmptyState
           icon={HeartHandshake}

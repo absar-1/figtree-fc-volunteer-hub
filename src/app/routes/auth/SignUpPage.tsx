@@ -137,7 +137,7 @@ export function SignUpPage() {
                     className="text-xs h-10"
                   />
                 </div>
-                <Button type="submit" disabled={loading} className="w-full bg-brand-primary hover:bg-brand-light text-white text-xs h-10 font-semibold cursor-pointer">
+                <Button type="submit" loading={loading} className="w-full bg-brand-primary hover:bg-brand-light text-white text-xs h-10 font-semibold cursor-pointer">
                   <UserPlus className="w-4 h-4 mr-1.5" />
                   {loading ? 'Creating Account...' : 'Create Account'}
                 </Button>

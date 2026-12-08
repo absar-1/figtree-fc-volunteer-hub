@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { CapacityIndicator } from '@/components/shared/CapacityIndicator';
 import { EmptyState } from '@/components/shared/EmptyState';
-import { CardSkeleton } from '@/components/shared/LoadingSkeleton';
+import { FootballLoader } from '@/components/shared/FootballLoader';
 import { useCoordinatorOpportunities } from '@/features/coordinator/useCoordinatorOpportunities';
 import { supabase, isSupabaseConfigured } from '@/lib/supabase';
 import { formatDate, formatTimeRange } from '@/lib/utils';
@@ -166,9 +166,7 @@ export function DashboardPage() {
         </div>
 
         {loading ? (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
-            <CardSkeleton /><CardSkeleton /><CardSkeleton />
-          </div>
+          <FootballLoader />
         ) : understaffed.length === 0 ? (
           <EmptyState icon={CheckCircle2} title="Fully staffed" description="All open opportunities have met their required volunteer count." />
         ) : (
@@ -209,7 +207,7 @@ export function DashboardPage() {
           <h2 className="text-sm font-bold text-brand-deep uppercase tracking-wider">Upcoming Jobs & Duties</h2>
           <Card className="bg-surface border-border overflow-hidden">
             {loading ? (
-              <div className="p-4"><CardSkeleton /></div>
+              <div className="p-4"><FootballLoader /></div>
             ) : upcoming.length === 0 ? (
               <div className="p-6 text-center text-xs text-foreground-muted">No upcoming opportunities.</div>
             ) : (

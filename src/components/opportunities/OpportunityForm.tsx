@@ -301,7 +301,7 @@ export function OpportunityForm({ initial, locations, categories, submitting, on
 
       <div className="flex justify-end gap-2">
         <Button type="button" variant="outline" size="sm" onClick={onCancel} className="text-xs h-9">Cancel</Button>
-        <Button type="submit" disabled={submitting} className="bg-brand-primary hover:bg-brand-light text-white text-xs h-9 font-semibold">
+        <Button type="submit" loading={submitting} className="bg-brand-primary hover:bg-brand-light text-white text-xs h-9 font-semibold">
           {submitting ? 'Saving...' : initial ? 'Save Changes' : 'Create Opportunity'}
         </Button>
       </div>

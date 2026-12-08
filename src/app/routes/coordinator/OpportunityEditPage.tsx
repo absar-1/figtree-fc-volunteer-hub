@@ -8,7 +8,7 @@ import { useLocations } from '@/features/locations/useLocations'
 import { useCategoryNames } from '@/features/coordinator/useAdminConfig'
 import { CATEGORIES } from '@/lib/constants'
 import { ArrowLeft, AlertCircle } from 'lucide-react'
-import { CardSkeleton } from '@/components/shared/LoadingSkeleton'
+import { FootballLoader } from '@/components/shared/FootballLoader'
 
 export function OpportunityEditPage() {
   const { id } = useParams<{ id: string }>()
@@ -36,7 +36,7 @@ export function OpportunityEditPage() {
   }
 
   if (loading) {
-    return <div className="max-w-2xl mx-auto"><CardSkeleton /></div>
+    return <div className="max-w-2xl mx-auto"><FootballLoader /></div>
   }
 
   if (!opportunity) {

@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { FootballLoader } from '@/components/shared/FootballLoader';
 import { PageHeader } from '@/components/shared/PageHeader';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -97,11 +98,7 @@ export function InterestsPage() {
 
         <CardContent className="p-5 pt-2 space-y-4">
           {loading ? (
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              {[1, 2, 3, 4, 5, 6].map((i) => (
-                <div key={i} className="h-20 bg-surface-muted rounded-lg animate-pulse" />
-              ))}
-            </div>
+            <FootballLoader label="Loading interests…" />
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               {CATEGORIES.map((category) => {
@@ -149,7 +146,7 @@ export function InterestsPage() {
           <div className="pt-3 border-t border-border flex justify-end">
             <Button
               onClick={handleSave}
-              disabled={saving || loading}
+              loading={saving} disabled={loading}
               className="bg-brand-primary hover:bg-brand-light text-white text-xs font-semibold px-6 cursor-pointer"
             >
               {saving ? 'Saving...' : 'Save Preferences'}

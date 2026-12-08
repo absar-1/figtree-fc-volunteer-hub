@@ -10,7 +10,7 @@ import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
 import { BoldText } from '@/components/shared/BoldText'
 import { NoticeDialog } from '@/components/shared/NoticeDialog';
 import { EmptyState } from '@/components/shared/EmptyState';
-import { CardSkeleton } from '@/components/shared/LoadingSkeleton';
+import { FootballLoader } from '@/components/shared/FootballLoader';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
@@ -57,8 +57,7 @@ export function OpportunityDetailPage() {
   if (loading) {
     return (
       <div className="max-w-3xl mx-auto space-y-6">
-        <div className="h-8 w-36 bg-surface-muted rounded animate-pulse" />
-        <CardSkeleton />
+        <FootballLoader />
       </div>
     );
   }
@@ -284,6 +283,7 @@ export function OpportunityDetailPage() {
             />
           </div>
 
+          {claimLoading && <FootballLoader label="Updating your commitment…" className="py-2" />}
           <div className="pt-2 border-t border-border flex flex-col sm:flex-row gap-3">
             {isClaimed ? (
               <div className="w-full space-y-3">

@@ -3,7 +3,8 @@ import { Link, useSearchParams } from 'react-router'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { supabase, isSupabaseConfigured } from '@/lib/supabase'
-import { CheckCircle, AlertCircle, Mail } from 'lucide-react'
+import { CheckCircle, AlertCircle } from 'lucide-react'
+import { FootballBall } from '@/components/shared/FootballLoader'
 
 export function UnsubscribePage() {
   const [params] = useSearchParams()
@@ -33,9 +34,9 @@ export function UnsubscribePage() {
       <Card className="max-w-md w-full bg-surface border-border shadow-sm text-center">
         <CardHeader className="p-6 pb-2 space-y-2">
           <div className="w-12 h-12 rounded-full bg-surface-muted text-brand-primary flex items-center justify-center mx-auto">
-            {state === 'done' ? <CheckCircle className="w-6 h-6 text-success" /> : state === 'error' ? <AlertCircle className="w-6 h-6 text-error" /> : <Mail className="w-6 h-6" />}
+            {state === 'done' ? <CheckCircle className="w-6 h-6 text-success" /> : state === 'error' ? <AlertCircle className="w-6 h-6 text-error" /> : <FootballBall className="size-8" />}
           </div>
-          <CardTitle className="text-lg font-semibold">
+          <CardTitle className="text-lg font-semibold" role={state === 'loading' ? 'status' : undefined}>
             {state === 'done' ? 'Unsubscribed' : state === 'error' ? 'Link Error' : 'Processing...'}
           </CardTitle>
           <CardDescription className="text-xs leading-relaxed">{message}</CardDescription>

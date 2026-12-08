@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react'
+import { FootballLoader } from '@/components/shared/FootballLoader'
 import { Link, useNavigate, useSearchParams } from 'react-router'
 import { supabase } from '@/lib/supabase'
 
@@ -44,8 +45,7 @@ export function AuthCallback() {
         </div>
       ) : (
         <div className="flex flex-col items-center space-y-3">
-          <div className="w-8 h-8 rounded-full border-2 border-brand-primary border-t-transparent animate-spin" />
-          <p className="text-xs text-foreground-muted font-medium">Validating your session...</p>
+          <FootballLoader label="Validating your session…" />
         </div>
       )}
     </div>

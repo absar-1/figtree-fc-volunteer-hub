@@ -7,7 +7,7 @@ import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { CardSkeleton } from '@/components/shared/LoadingSkeleton';
+import { FootballLoader } from '@/components/shared/FootballLoader';
 import { EmptyState } from '@/components/shared/EmptyState';
 import { useCoordinatorOpportunities } from '@/features/coordinator/useCoordinatorOpportunities';
 import { useRoster } from '@/features/coordinator/useRoster';
@@ -55,7 +55,7 @@ export function CoordinatorOpportunityDetailPage() {
   }, [id, loading]);
 
   if (loading) {
-    return <div className="max-w-3xl mx-auto"><CardSkeleton /></div>;
+    return <div className="max-w-3xl mx-auto"><FootballLoader /></div>;
   }
 
   if (!opportunity) {
@@ -265,6 +265,7 @@ export function CoordinatorOpportunityDetailPage() {
         </Card>
       </div>
 
+      {actionLoading && <FootballLoader label="Updating the roster…" className="py-4" />}
       {opportunity.requires_approval && !isClosed && (
         <Card className="bg-surface border-border shadow-xs">
           <CardHeader>
@@ -316,7 +317,7 @@ export function CoordinatorOpportunityDetailPage() {
         </CardHeader>
         <CardContent className="p-0">
           {rosterLoading ? (
-            <div className="p-4"><CardSkeleton /></div>
+            <div className="p-4"><FootballLoader /></div>
           ) : rosterError ? (
             <div className="p-6 text-center text-xs text-error">Could not load roster: {rosterError}</div>
           ) : activeClaims.length === 0 ? (

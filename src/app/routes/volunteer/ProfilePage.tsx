@@ -8,17 +8,18 @@ import { CheckCircle, Mail, Trophy, User } from 'lucide-react'
 import { useAuth } from '@/features/auth/useAuth'
 import { useEmailPreferences } from '@/features/volunteer/useEmailPreferences'
 import { supabase, isSupabaseConfigured } from '@/lib/supabase'
+import { FootballLoader } from '@/components/shared/FootballLoader'
 
 export function ProfilePage() {
   const { profile, updateProfile } = useAuth()
-  const { prefs, masterEnabled, saving: prefsSaving, save: savePrefs } = useEmailPreferences()
+  const { prefs, masterEnabled, loading: prefsLoading, saving: prefsSaving, save: savePrefs } = useEmailPreferences()
 
   const [showLeaderboard, setShowLeaderboard] = useState(profile?.show_on_leaderboard ?? false)
   const [phone, setPhone] = useState(profile?.phone || '')
   const [saved, setSaved] = useState(false)
   const [saving, setSaving] = useState(false)
   const [saveError, setSaveError] = useState<string | null>(null)
-  const [badges, setBadges] = useState<{ badge: string }[]>([])
+  const [badges, setBadges] = useState<{ badge: string }[] | null>(null)
   const [badgesError, setBadgesError] = useState(false)
 
   useEffect(() => {
@@ -110,6 +111,7 @@ export function ProfilePage() {
           <CardHeader><CardTitle className="text-base">Verified training badges</CardTitle></CardHeader>
           <CardContent>
             {badgesError ? <p role="alert" className="text-sm text-error">Could not load your badges.</p>
+              : badges === null ? <FootballLoader label="Loading training badges…" className="py-4" />
               : badges.length > 0 ? (
                 <ul className="list-disc pl-5 text-sm">
                   {badges.map(({ badge }) => <li key={badge}>{badge}</li>)}
@@ -131,6 +133,7 @@ export function ProfilePage() {
           </CardDescription>
         </CardHeader>
         <CardContent className="p-5 pt-0 space-y-4">
+          {prefsLoading ? <FootballLoader label="Loading email preferences…" /> : <>
           <div className="flex items-center justify-between p-3 bg-surface-hover rounded-lg border border-border-muted">
             <div className="space-y-0.5 pr-4">
               <span className="text-xs font-semibold text-foreground block">
@@ -171,13 +174,14 @@ export function ProfilePage() {
                   if (res.success) { setSaved(true); setTimeout(() => setSaved(false), 3000) }
                   else setSaveError('Your email preferences could not be saved. Please try again.')
                 }}
-                disabled={prefsSaving}
+                loading={prefsSaving}
                 className="bg-brand-primary hover:bg-brand-light text-white text-xs font-semibold px-6 cursor-pointer"
               >
                 {prefsSaving ? 'Saving...' : 'Save Email Preferences'}
               </Button>
             </div>
           </div>
+          </>}
         </CardContent>
       </Card>
 
@@ -208,7 +212,7 @@ export function ProfilePage() {
           <div className="pt-2 flex justify-end">
             <Button
               onClick={handleSave}
-              disabled={saving}
+              loading={saving}
               className="bg-brand-primary hover:bg-brand-light text-white text-xs font-semibold px-6 cursor-pointer"
             >
               {saving ? 'Saving...' : 'Save Changes'}

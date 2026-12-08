@@ -6,7 +6,7 @@ import { StatusBadge } from '@/components/shared/StatusBadge';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Card } from '@/components/ui/card';
-import { CardSkeleton } from '@/components/shared/LoadingSkeleton';
+import { FootballLoader } from '@/components/shared/FootballLoader';
 import { EmptyState } from '@/components/shared/EmptyState';
 import { useCoordinatorOpportunities } from '@/features/coordinator/useCoordinatorOpportunities';
 import { formatDate } from '@/lib/utils';
@@ -112,9 +112,7 @@ export function OpportunityListPage() {
 
       <Card className="bg-surface border-border overflow-hidden shadow-xs">
         {loading ? (
-          <div className="p-4 space-y-2">
-            <CardSkeleton /><CardSkeleton /><CardSkeleton />
-          </div>
+          <FootballLoader />
         ) : filtered.length === 0 ? (
           <EmptyState
             icon={ClipboardList}

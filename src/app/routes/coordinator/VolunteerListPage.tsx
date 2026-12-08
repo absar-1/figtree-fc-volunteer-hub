@@ -3,7 +3,7 @@ import { PageHeader } from '@/components/shared/PageHeader';
 import { SearchBar } from '@/components/shared/SearchBar';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { CardSkeleton } from '@/components/shared/LoadingSkeleton';
+import { FootballLoader } from '@/components/shared/FootballLoader';
 import { EmptyState } from '@/components/shared/EmptyState';
 import { useCoordinatorVolunteers } from '@/features/coordinator/useCoordinatorVolunteers';
 import { Users } from 'lucide-react';
@@ -36,7 +36,7 @@ export function VolunteerListPage() {
 
       <Card className="bg-surface border-border overflow-hidden shadow-xs">
         {loading ? (
-          <div className="p-4 space-y-2"><CardSkeleton /><CardSkeleton /><CardSkeleton /></div>
+          <FootballLoader />
         ) : filtered.length === 0 ? (
           <EmptyState icon={Users} title="No volunteers" description="No registered volunteers match your search." />
         ) : (

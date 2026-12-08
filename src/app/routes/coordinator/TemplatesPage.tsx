@@ -8,7 +8,7 @@ import { Input } from '@/components/ui/input'
 import { Switch } from '@/components/ui/switch'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { EmptyState } from '@/components/shared/EmptyState'
-import { CardSkeleton } from '@/components/shared/LoadingSkeleton'
+import { FootballLoader } from '@/components/shared/FootballLoader'
 import { useTemplates, type TemplateInput, type PreviewInstance } from '@/features/coordinator/useTemplates'
 import { useLocations } from '@/features/locations/useLocations'
 import { useAdminSeasons, useCategoryNames } from '@/features/coordinator/useAdminConfig'
@@ -50,7 +50,7 @@ export function TemplatesPage() {
   const [previewFor, setPreviewFor] = useState<string | null>(null)
   const [previewRange, setPreviewRange] = useState({ start: '', end: '' })
   const [previewData, setPreviewData] = useState<PreviewInstance[] | null>(null)
-  const [previewLoading, setPreviewLoading] = useState(false)
+  const [pending, setPending] = useState<'preview' | 'generate' | null>(null)
 
   const [toast, setToast] = useState<string | null>(null)
   const [toastError, setToastError] = useState<string | null>(null)
@@ -111,18 +111,18 @@ export function TemplatesPage() {
 
   const runPreview = async () => {
     if (!previewFor || !previewRange.start || !previewRange.end) return
-    setPreviewLoading(true)
+    setPending('preview')
     const res = await preview(previewFor, previewRange.start, previewRange.end)
-    setPreviewLoading(false)
+    setPending(null)
     if (res.success) setPreviewData(res.instances || [])
     else showError(res.error || 'Preview failed.')
   }
 
   const runGenerate = async () => {
     if (!previewFor || !previewRange.start || !previewRange.end) return
-    setPreviewLoading(true)
+    setPending('generate')
     const res = await generate(previewFor, previewRange.start, previewRange.end)
-    setPreviewLoading(false)
+    setPending(null)
     if (res.success) {
       showToast(`Published ${res.generated ?? 0} dates. Skipped ${res.skipped ?? 0} already published dates.`)
       setPreviewFor(null)
@@ -165,7 +165,7 @@ export function TemplatesPage() {
       )}
 
       {loading ? (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"><CardSkeleton /><CardSkeleton /><CardSkeleton /></div>
+        <FootballLoader />
       ) : templates.length === 0 ? (
         <EmptyState icon={Repeat} title="No recurring templates yet" description="Create a template to generate weekly duties and jobs in bulk." action={<Button onClick={openCreate} className="bg-brand-primary text-white text-xs">Create Template</Button>} />
       ) : (
@@ -310,7 +310,7 @@ export function TemplatesPage() {
 
             <div className="flex justify-end gap-2 pt-2 border-t border-border">
               <Button variant="outline" size="sm" onClick={() => setEditing(null)} className="text-xs cursor-pointer">Cancel</Button>
-              <Button size="sm" onClick={handleSave} disabled={saving} className="bg-brand-primary hover:bg-brand-light text-white text-xs cursor-pointer">
+              <Button size="sm" onClick={handleSave} loading={saving} className="bg-brand-primary hover:bg-brand-light text-white text-xs cursor-pointer">
                 {saving ? 'Saving...' : 'Save Template'}
               </Button>
             </div>
@@ -338,8 +338,8 @@ export function TemplatesPage() {
               </div>
             </div>
 
-            <Button variant="outline" size="sm" onClick={runPreview} disabled={previewLoading} className="w-full text-xs cursor-pointer">
-              <Eye className="w-3.5 h-3.5 mr-1.5" /> {previewLoading ? 'Working...' : 'Preview Instances'}
+            <Button variant="outline" size="sm" onClick={runPreview} loading={pending === 'preview'} disabled={pending !== null} className="w-full text-xs cursor-pointer">
+              {pending !== 'preview' && <Eye className="w-3.5 h-3.5 mr-1.5" />} {pending === 'preview' ? 'Working...' : 'Preview Instances'}
             </Button>
 
             {previewData && (
@@ -365,7 +365,7 @@ export function TemplatesPage() {
 
             <div className="flex justify-end gap-2 pt-2 border-t border-border">
               <Button variant="outline" size="sm" onClick={() => setPreviewFor(null)} className="text-xs cursor-pointer">Close</Button>
-              <Button size="sm" onClick={runGenerate} disabled={previewLoading} className="bg-brand-primary hover:bg-brand-light text-white text-xs cursor-pointer">
+              <Button size="sm" onClick={runGenerate} loading={pending === 'generate'} disabled={pending !== null} className="bg-brand-primary hover:bg-brand-light text-white text-xs cursor-pointer">
                 <Repeat className="w-3 h-3 mr-1" /> Generate Duties
               </Button>
             </div>

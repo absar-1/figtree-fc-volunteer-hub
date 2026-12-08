@@ -1,6 +1,6 @@
 import React from 'react'
 import { Button } from '@/components/ui/button'
-import { RefreshCw, Loader2 } from 'lucide-react'
+import { RefreshCw } from 'lucide-react'
 
 interface RefreshButtonProps {
   onClick: () => void | Promise<void>
@@ -38,19 +38,13 @@ export function RefreshButton({
       variant={variant}
       size={size}
       onClick={handleClick}
-      disabled={loading || disabled}
+      disabled={disabled}
+      loading={loading}
       className={`flex items-center gap-1.5 cursor-pointer transition-all ${loading ? 'opacity-70' : ''} ${className}`}
       aria-label={ariaLabel}
-      aria-busy={loading}
     >
-      {loading ? (
-        <Loader2 className={`w-4 h-4 animate-spin ${size === 'sm' ? 'mr-1' : 'mr-1.5'}`} />
-      ) : (
-        <RefreshCw className={`w-4 h-4 ${size === 'sm' ? 'mr-1' : 'mr-1.5'}`} />
-      )}
-      <span className={loading ? 'opacity-0 w-[4.5rem] transition-opacity' : ''}>
-        Refresh
-      </span>
+      {!loading && <RefreshCw aria-hidden="true" />}
+      Refresh
     </Button>
   )
 }

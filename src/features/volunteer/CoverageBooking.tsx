@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react'
+import { FootballLoader } from '@/components/shared/FootballLoader'
 import { Link } from 'react-router'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -83,7 +84,7 @@ export function CoverageBooking({ groupId, volunteerId, onBooked }: {
           Pick a start and end time from adjacent half-hours with places left. Times are Sydney local.
         </p>
         {error && <p role="alert" className="text-sm text-error">{error}</p>}
-        {loading ? <p role="status" className="text-sm">Checking coverage…</p>
+        {loading ? <FootballLoader label="Checking coverage…" className="py-4" />
           : claimable.length === 0 ? <p className="text-sm">There are no more times available to book.</p>
             : (
               <form onSubmit={book} className="grid gap-3 sm:grid-cols-2">
@@ -108,7 +109,7 @@ export function CoverageBooking({ groupId, volunteerId, onBooked }: {
                     {ends.map((time) => <option key={time} value={time}>{formatDate(time)} · {formatTime(time)}</option>)}
                   </select>
                 </label>
-                <Button type="submit" disabled={saving || !ends.includes(end)} className="sm:col-span-2">
+                <Button type="submit" loading={saving} disabled={!ends.includes(end)} className="sm:col-span-2">
                   {saving ? 'Booking…' : 'Book coverage'}
                 </Button>
               </form>

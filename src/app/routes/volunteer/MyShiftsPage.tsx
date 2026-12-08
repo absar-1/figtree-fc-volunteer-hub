@@ -9,7 +9,7 @@ import { StatusBadge } from '@/components/shared/StatusBadge';
 import { EmptyState } from '@/components/shared/EmptyState';
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
 import { BoldText } from '@/components/shared/BoldText'
-import { CardSkeleton } from '@/components/shared/LoadingSkeleton';
+import { FootballLoader } from '@/components/shared/FootballLoader';
 import { useMyShifts } from '@/features/volunteer/useMyShifts';
 import { useClaims } from '@/features/claims/useClaims';
 import { formatDate, formatTimeRange } from '@/lib/utils';
@@ -84,10 +84,7 @@ export function MyShiftsPage() {
       )}
 
       {loading ? (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <CardSkeleton />
-          <CardSkeleton />
-        </div>
+        <FootballLoader />
       ) : (
         <Tabs defaultValue="upcoming" className="space-y-4">
           <TabsList className="bg-surface border border-border p-1 w-full sm:w-auto grid grid-cols-3 items-stretch sm:inline-flex">
@@ -176,7 +173,7 @@ export function MyShiftsPage() {
                           <Button
                             variant="ghost"
                             size="sm"
-                            disabled={unclaimLoading}
+                            loading={unclaimLoading}
                             className="text-xs text-error hover:bg-error-bg hover:text-error"
                             onClick={() => setCancellingClaim(claim)}
                           >

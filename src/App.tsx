@@ -1,4 +1,5 @@
 import React, { lazy, Suspense } from 'react'
+import { FootballLoader } from '@/components/shared/FootballLoader'
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router'
 import { AuthProvider } from '@/features/auth/AuthContext'
 import { RoleGuard } from '@/features/auth/RoleGuard'
@@ -39,7 +40,7 @@ export function App() {
   return (
     <AuthProvider>
       <BrowserRouter>
-        <Suspense fallback={<p role="status" className="p-6 text-sm text-foreground-muted">Loading page…</p>}>
+        <Suspense fallback={<FootballLoader label="Loading page…" className="min-h-screen" />}>
           <Routes>
             {/* Public Authentication routes */}
             <Route path="/auth/sign-in" element={<SignInPage />} />

@@ -16,7 +16,7 @@ export function SignInPage({ coordinator = false }: { coordinator?: boolean }) {
   const [password, setPassword] = useState('')
   const [sent, setSent] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const [loading, setLoading] = useState(false)
+  const [pending, setPending] = useState<'password' | 'link' | null>(null)
   const [showSignUp, setShowSignUp] = useState(false)
 
   const { signInWithOtp, signInWithPassword } = useAuth()
@@ -39,9 +39,9 @@ export function SignInPage({ coordinator = false }: { coordinator?: boolean }) {
     if (!validEmail()) return
     if (!password) return setError('Please enter your password.')
 
-    setLoading(true)
+    setPending('password')
     const res = await signInWithPassword(email.trim(), password)
-    setLoading(false)
+    setPending(null)
 
     if (res.error && coordinator) {
       setError('Sign-in failed. Check your details or contact your club administrator.')
@@ -57,9 +57,9 @@ export function SignInPage({ coordinator = false }: { coordinator?: boolean }) {
     setError(null)
     if (!validEmail()) return
 
-    setLoading(true)
+    setPending('link')
     const res = await signInWithOtp(email.trim(), undefined, false, from)
-    setLoading(false)
+    setPending(null)
 
     if (res.error) {
       const msg = res.error.message.toLowerCase()
@@ -145,13 +145,13 @@ export function SignInPage({ coordinator = false }: { coordinator?: boolean }) {
                     className="text-xs h-10"
                   />
                 </div>
-                <Button type="submit" disabled={loading} className="w-full bg-brand-primary hover:bg-brand-light text-white text-xs h-10 font-semibold cursor-pointer">
-                  <Lock className="w-4 h-4 mr-1.5" />
-                  {loading ? 'Signing In...' : 'Sign In'}
+                <Button type="submit" loading={pending === 'password'} disabled={pending !== null} className="w-full bg-brand-primary hover:bg-brand-light text-white text-xs h-10 font-semibold cursor-pointer">
+                  {pending !== 'password' && <Lock className="w-4 h-4 mr-1.5" />}
+                  {pending === 'password' ? 'Signing in…' : 'Sign In'}
                 </Button>
-                <Button type="button" variant="outline" disabled={loading} onClick={handleMagicLink} className="w-full text-xs h-10 font-semibold cursor-pointer">
-                  <Mail className="w-4 h-4 mr-1.5" />
-                  Email me a magic link
+                <Button type="button" variant="outline" loading={pending === 'link'} disabled={pending !== null} onClick={handleMagicLink} className="w-full text-xs h-10 font-semibold cursor-pointer">
+                  {pending !== 'link' && <Mail className="w-4 h-4 mr-1.5" />}
+                  {pending === 'link' ? 'Sending link…' : 'Email me a magic link'}
                 </Button>
                 <p className="text-center text-xs text-foreground-muted pt-1">
                   {!coordinator && <>New to the hub? <Link to="/auth/sign-up" className="text-brand-primary font-semibold hover:underline">Create an account</Link><br /></>}
