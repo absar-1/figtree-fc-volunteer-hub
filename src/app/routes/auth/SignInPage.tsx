@@ -1,12 +1,11 @@
 import React, { useState } from 'react'
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
+import { Card, CardContent, CardHeader, CardDescription } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { Mail, CheckCircle2, Lock } from 'lucide-react'
+import { Mail, CheckCircle2, Lock, ShieldCheck, UserRound } from 'lucide-react'
 import { Link, useNavigate, useLocation } from 'react-router'
 import { useAuth } from '@/features/auth/useAuth'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog'
-import { BoldText } from '@/components/shared/BoldText'
 import { Logo } from '@/components/shared/Logo'
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
@@ -76,99 +75,99 @@ export function SignInPage({ coordinator = false }: { coordinator?: boolean }) {
   }
 
   return (
-    <div className="min-h-screen bg-background flex flex-col justify-center items-center p-4">
-      <div className="w-full max-w-md space-y-6">
-        <div className="text-center space-y-2">
-          <Logo className="w-20 h-20 mx-auto" />
-          <h1 className="text-3xl font-display font-bold text-brand-deep tracking-wider uppercase">
-            FIGTREE FOOTBALL CLUB
-          </h1>
-          <p className="text-xs text-foreground-muted">Volunteer Coordination Hub</p>
-        </div>
+    <main className="grid min-h-screen items-start justify-items-center bg-background px-4 py-6 sm:items-center sm:py-10">
+      <div className="w-full max-w-md space-y-5">
+        <header className="flex items-center justify-center gap-3">
+          <Logo className="size-14" alt="" />
+          <div>
+            <p className="font-display text-2xl font-bold leading-none tracking-wider text-brand-deep">
+              FIGTREE FOOTBALL CLUB
+            </p>
+            <p className="mt-1 text-sm text-foreground-muted">Volunteer Hub</p>
+          </div>
+        </header>
 
-        <Card className="bg-surface border-border shadow-sm">
-          <CardHeader className="p-6 pb-3 text-center">
-            <CardTitle className="text-lg font-semibold">{coordinator ? 'Coordinator Sign In' : 'Volunteer Sign In'}</CardTitle>
-            <CardDescription className="text-xs">
-              {coordinator ? 'Use your club-issued Coordinator or Administrator account.' : 'Enter your email and password, or request a secure email link.'}
+        <Card className="gap-0 rounded-2xl border-border bg-surface py-0 shadow-sm">
+          <CardHeader className="gap-0 p-5 pb-0 sm:p-7 sm:pb-0">
+            <nav aria-label="Choose sign-in portal" className="grid grid-cols-2 gap-1 rounded-xl bg-surface-muted p-1">
+              <Link to="/auth/sign-in" aria-current={!coordinator ? 'page' : undefined}
+                className="signin-portal-link">
+                <UserRound className="size-4 shrink-0" aria-hidden="true" />
+                Volunteer
+              </Link>
+              <Link to="/auth/coordinator/sign-in" aria-current={coordinator ? 'page' : undefined}
+                className="signin-portal-link">
+                <ShieldCheck className="size-4 shrink-0" aria-hidden="true" />
+                Coordinator
+              </Link>
+            </nav>
+            <h1 className="mt-5 text-2xl font-bold tracking-tight text-brand-deep">
+              {coordinator ? 'Coordinator sign in' : 'Volunteer sign in'}
+            </h1>
+            <CardDescription className="mt-1.5 text-sm leading-relaxed">
+              {coordinator ? 'For club coordinators and administrators.' : 'Find volunteer opportunities and manage your shifts.'}
             </CardDescription>
           </CardHeader>
 
-          <CardContent className="p-6 pt-2 space-y-4">
+          <CardContent className="p-5 pt-5 sm:p-7 sm:pt-5">
             {error && (
-              <div className="p-3 bg-error-bg border border-error-border rounded-lg text-error text-xs font-medium">
+              <p role="alert" className="mb-4 rounded-lg border border-error-border bg-error-bg p-3 text-sm text-error">
                 {error}
-              </div>
+              </p>
             )}
 
             {sent ? (
-              <div className="space-y-4 text-center">
-                <div className="p-4 bg-success-bg border border-success-border rounded-lg text-success text-xs font-medium space-y-1">
-                  <CheckCircle2 className="w-6 h-6 mx-auto mb-1 text-success" />
-                  <p className="font-semibold">Magic Link Dispatched!</p>
-                  <p className="text-foreground-muted leading-relaxed">
-                    We sent a secure sign-in link to <strong>{email}</strong>. Check your inbox and click it to continue.
-                  </p>
+              <div className="space-y-4">
+                <div role="status" className="rounded-lg border border-success-border bg-success-bg p-4 text-sm">
+                  <CheckCircle2 className="mb-2 size-5 text-success" aria-hidden="true" />
+                  <p className="font-semibold">Check your inbox</p>
+                  <p className="mt-1 text-foreground-muted">We sent a secure sign-in link to <strong className="break-all">{email}</strong>.</p>
                 </div>
-                <div className="pt-2 grid grid-cols-1 gap-2">
-                  <Button onClick={() => navigate(from)} className="w-full bg-brand-primary text-white text-xs h-9">
-                    Enter Portal
-                  </Button>
-                  <Button variant="outline" onClick={() => setSent(false)} className="w-full text-xs h-9">
-                    Use a different method
-                  </Button>
-                </div>
+                <Button variant="outline" onClick={() => setSent(false)} className="w-full">
+                  Use a different sign-in method
+                </Button>
               </div>
             ) : (
-              <form onSubmit={handlePasswordLogin} className="space-y-3">
-                <div className="space-y-1">
-                  <label className="text-xs font-medium text-foreground-muted">Email address</label>
-                  <Input
-                    type="email"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    placeholder="name@example.com"
-                    autoComplete="email"
-                    required
-                    className="text-xs h-10"
-                  />
+              <form onSubmit={handlePasswordLogin} className="space-y-4">
+                <div className="space-y-1.5">
+                  <label htmlFor="sign-in-email" className="block text-sm font-semibold">Email address</label>
+                  <Input id="sign-in-email" name="email" type="email" value={email}
+                    onChange={(e) => setEmail(e.target.value)} placeholder="name@example.com"
+                    autoComplete="username" required className="h-11 rounded-lg" />
                 </div>
-                <div className="space-y-1">
-                  <label className="text-xs font-medium text-foreground-muted">Password</label>
-                  <Input
-                    type="password"
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    placeholder="Enter your password"
-                    autoComplete="current-password"
-                    required
-                    className="text-xs h-10"
-                  />
+                <div className="space-y-1.5">
+                  <label htmlFor="sign-in-password" className="block text-sm font-semibold">Password</label>
+                  <Input id="sign-in-password" name="password" type="password" value={password}
+                    onChange={(e) => setPassword(e.target.value)} placeholder="Enter your password"
+                    autoComplete="current-password" required className="h-11 rounded-lg" />
                 </div>
-                <Button type="submit" loading={pending === 'password'} disabled={pending !== null} className="w-full bg-brand-primary hover:bg-brand-light text-white text-xs h-10 font-semibold cursor-pointer">
-                  {pending !== 'password' && <Lock className="w-4 h-4 mr-1.5" />}
-                  {pending === 'password' ? 'Signing in…' : 'Sign In'}
-                </Button>
-                <Button type="button" variant="outline" loading={pending === 'link'} disabled={pending !== null} onClick={handleMagicLink} className="w-full text-xs h-10 font-semibold cursor-pointer">
-                  {pending !== 'link' && <Mail className="w-4 h-4 mr-1.5" />}
-                  {pending === 'link' ? 'Sending link…' : 'Email me a magic link'}
-                </Button>
-                <p className="text-center text-xs text-foreground-muted pt-1">
-                  {!coordinator && <>New to the hub? <Link to="/auth/sign-up" className="text-brand-primary font-semibold hover:underline">Create an account</Link><br /></>}
-                  <Link to={coordinator ? '/auth/sign-in' : '/auth/coordinator/sign-in'} className="text-brand-primary font-semibold hover:underline">
-                    {coordinator ? 'Volunteer sign in' : 'Coordinator sign in'}
-                  </Link>
-                </p>
+                <div className="space-y-2.5 pt-1">
+                  <Button type="submit" loading={pending === 'password'} disabled={pending !== null} className="h-11 w-full rounded-lg font-semibold">
+                    {pending !== 'password' && <Lock aria-hidden="true" />}
+                    {pending === 'password' ? 'Signing in…' : 'Sign in'}
+                  </Button>
+                  <Button type="button" variant="outline" loading={pending === 'link'} disabled={pending !== null}
+                    onClick={handleMagicLink} className="h-11 w-full rounded-lg font-semibold">
+                    {pending !== 'link' && <Mail aria-hidden="true" />}
+                    {pending === 'link' ? 'Sending link…' : 'Email me a sign-in link'}
+                  </Button>
+                </div>
               </form>
             )}
           </CardContent>
+          {!coordinator && !sent && (
+            <div className="border-t border-border px-5 py-4 text-center text-sm text-foreground-muted">
+              New to the hub?{' '}
+              <Link to="/auth/sign-up" className="font-semibold text-brand-primary underline underline-offset-4">Create an account</Link>
+            </div>
+          )}
         </Card>
       </div>
 
       <Dialog open={showSignUp} onOpenChange={setShowSignUp}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle>Account Not Found</DialogTitle>
+            <DialogTitle>Couldn’t sign in</DialogTitle>
             <DialogDescription className="text-sm text-foreground leading-relaxed">
               No account exists for <strong>{email}</strong>, or the password is incorrect.
               <br />
@@ -185,6 +184,6 @@ export function SignInPage({ coordinator = false }: { coordinator?: boolean }) {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </div>
+    </main>
   )
 }

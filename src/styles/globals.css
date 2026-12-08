@@ -118,6 +118,26 @@ textarea,
   @apply outline-none ring-2 ring-brand-primary ring-offset-2 ring-offset-surface;
 }
 
+.field-control:focus {
+  border-color: var(--color-info);
+  outline: 1px solid transparent;
+  outline-offset: 0;
+}
+
+.signin-portal-link {
+  @apply flex min-h-11 min-w-0 items-center justify-center gap-1.5 rounded-lg px-2 text-sm font-semibold text-brand-primary transition-colors hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-brand-primary;
+}
+
+.signin-portal-link[aria-current="page"] {
+  @apply bg-brand-primary text-white;
+}
+
+@media (forced-colors: active) {
+  .field-control:focus {
+    border-color: Highlight;
+  }
+}
+
 .coordinator-nav-scroll {
   scrollbar-width: thin;
   scrollbar-color: #808bbd var(--color-brand-deep);

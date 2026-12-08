@@ -190,7 +190,7 @@ export function ExplorePage() {
                   value={dateFrom}
                   onChange={(e) => setDateFrom(e.target.value)}
                   aria-label="From date"
-                  className="h-9 px-3 text-xs rounded-md border border-border bg-surface text-foreground focus:outline-none focus:ring-1 focus:ring-brand-primary"
+                  className="h-9 px-3 text-xs rounded-md border border-border bg-surface text-foreground field-control"
                 />
                 <span className="text-xs text-foreground-muted hidden sm:inline">to</span>
                 <input
@@ -198,7 +198,7 @@ export function ExplorePage() {
                   value={dateTo}
                   onChange={(e) => setDateTo(e.target.value)}
                   aria-label="To date"
-                  className="h-9 px-3 text-xs rounded-md border border-border bg-surface text-foreground focus:outline-none focus:ring-1 focus:ring-brand-primary"
+                  className="h-9 px-3 text-xs rounded-md border border-border bg-surface text-foreground field-control"
                 />
                 {(dateFrom || dateTo) && (
                   <button

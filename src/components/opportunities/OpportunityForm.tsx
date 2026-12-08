@@ -187,7 +187,7 @@ export function OpportunityForm({ initial, locations, categories, submitting, on
               onChange={(e) => setDescription(e.target.value)}
               rows={3}
               placeholder="What does the volunteer need to do?"
-              className="w-full rounded-md border border-border bg-surface px-3 py-2 text-xs focus:outline-none focus:ring-1 focus:ring-brand-primary"
+              className="w-full rounded-md border border-border bg-surface px-3 py-2 text-xs field-control"
             />
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">

@@ -163,9 +163,9 @@ export function HeatmapPage() {
           <span className="text-[11px] font-semibold text-foreground-muted uppercase tracking-wider">Date Range</span>
           <div className="grid grid-cols-2 gap-1.5">
             <input type="date" value={dateFrom} onChange={(e) => setDateFrom(e.target.value)} aria-label="From date"
-              className="h-9 min-w-0 w-full px-2 text-xs rounded-md border border-border bg-surface text-foreground focus:outline-none focus:ring-1 focus:ring-brand-primary" />
+              className="h-9 min-w-0 w-full px-2 text-xs rounded-md border border-border bg-surface text-foreground field-control" />
             <input type="date" value={dateTo} onChange={(e) => setDateTo(e.target.value)} aria-label="To date"
-              className="h-9 min-w-0 w-full px-2 text-xs rounded-md border border-border bg-surface text-foreground focus:outline-none focus:ring-1 focus:ring-brand-primary" />
+              className="h-9 min-w-0 w-full px-2 text-xs rounded-md border border-border bg-surface text-foreground field-control" />
           </div>
         </div>
       </div>
