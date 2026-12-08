@@ -28,6 +28,7 @@ const RecognitionPage = lazy(() => import('@/app/routes/coordinator/RecognitionP
 const LocationsPage = lazy(() => import('@/app/routes/coordinator/LocationsPage').then((module) => ({ default: module.LocationsPage })))
 const SeasonsPage = lazy(() => import('@/app/routes/coordinator/SeasonsPage').then((module) => ({ default: module.SeasonsPage })))
 const CategoriesPage = lazy(() => import('@/app/routes/coordinator/CategoriesPage').then((module) => ({ default: module.CategoriesPage })))
+const StaffAccessPage = lazy(() => import('@/app/routes/coordinator/StaffAccessPage').then((module) => ({ default: module.StaffAccessPage })))
 
 // Auth Pages
 const SignInPage = lazy(() => import('@/app/routes/auth/SignInPage').then((module) => ({ default: module.SignInPage })))
@@ -90,6 +91,11 @@ export function App() {
               <Route path="locations" element={<LocationsPage />} />
               <Route path="seasons" element={<SeasonsPage />} />
               <Route path="categories" element={<CategoriesPage />} />
+              <Route path="staff-access" element={
+                <RoleGuard allowedRoles={['admin']} redirectTo="/auth/unauthorized">
+                  <StaffAccessPage />
+                </RoleGuard>
+              } />
             </Route>
 
             {/* Root redirect to volunteer portal */}

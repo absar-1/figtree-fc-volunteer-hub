@@ -6,7 +6,7 @@ Coordinators publish volunteer **Jobs** (fixed tasks with a due date) and match-
 suggestions, and claim or join a waitlist with minimal friction. The goal is to get
 more people onto the sideline on match day.
 
-> Release status: Apply migrations through `00012_club_locations.sql` to an
+> Release status: Apply migrations through `00013_staff_access.sql` to an
 > isolated staging project before deploying this frontend. Follow the
 > [deployment and judging walkthrough](docs/DEPLOYMENT.md#match-day-demo).
 
@@ -74,7 +74,7 @@ src/
   features/{auth,claims,opportunities,volunteer,coordinator,recognition,locations}/
   lib/{supabase,constants,utils,business-rules,sample-data}
 supabase/
-  migrations/00001..00012
+  migrations/00001..00013
   functions/{process-email-outbox,process-waitlist-offers,enqueue-daily-duties}
   seed.sql
 ```
@@ -116,6 +116,7 @@ Migrations live in `supabase/migrations/` and MUST be applied in order:
 10. `00010_match_day_coverage.sql` — flexible one-off and recurring coverage, atomic multi-slot booking, half-hour reporting and grouped notifications.
 11. `00011_training_badges.sql` — verified reusable training badges and eligibility across Duties that accept the same badge.
 12. `00012_club_locations.sql` — club fields, Harry Graham Park marshalling zones and corrected venue labels.
+13. `00013_staff_access.sql` — admin-only account search, audited role changes and last-admin protection.
 
 ```bash
 npx supabase db push        # apply migrations to the linked project
@@ -163,7 +164,7 @@ Idempotency keys prevent duplicate sends; a failed send never rolls back a claim
 
 ## Deployment
 
-- **Database**: Supabase project. Apply migrations 00001–00012 in order. Load demo
+- **Database**: Supabase project. Apply migrations 00001–00013 in order. Load demo
   seed only in demo/staging.
 - **Auth**: set the production Site URL and redirect URLs (e.g.
   `https://your-domain/auth/callback`) in Supabase Auth settings and verify an emailed link containing the `next` query parameter preserves the requested portal.
@@ -172,8 +173,9 @@ Idempotency keys prevent duplicate sends; a failed send never rolls back a claim
   - SPA fallback is provided: `public/_redirects` (Netlify/Cloudflare) and
     `vercel.json` (Vercel) so deep links/refresh resolve to `index.html`.
   - Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` as host env vars.
-- **First admin**: create via Supabase Auth, then promote with `assign_role()` (admin
-  only) or a one-off `UPDATE profiles SET role='admin'` run by the project owner.
+- **First admin**: have the designated administrator sign up and verify their email.
+  The Supabase project owner then promotes exactly that profile by account UUID in
+  the SQL Editor. After this bootstrap, manage roles in the app.
 
 ### Hosting costs & limitations
 Budget **A$0/month for a short judging demo** with Cloudflare Pages Free, one Supabase
@@ -188,8 +190,14 @@ after a week. [Cloudflare Pages](https://www.cloudflare.com/products/pages/) · 
 
 ## Club Administration
 
-- **Roles**: Volunteer (default), Coordinator, Admin. Elevated roles are granted only
-  via `assign_role()` (admin) — public sign-up can never self-elevate.
+- **Staff Access**: An administrator opens **Club Setup → Staff Access**. The
+  initial list shows staff. Search by email or name to find a volunteer, then
+  select and confirm **Coordinator**, **Administrator** or **Volunteer**. Staff
+  use the coordinator sign-in page with their existing account.
+- Role changes require a verified account for staff access, preserve at least one
+  verified administrator and record the actor, target, old role, new role and time
+  in `staff_role_audit`. Database permissions follow the new role immediately.
+  An open app refreshes its displayed role on focus or within 30 seconds while visible.
 - **Configuration**: Admins manage locations, seasons and categories; coordinators view.
 - **Recognition**: volunteers opt in on their Profile; hidden by default; opt out anytime.
 

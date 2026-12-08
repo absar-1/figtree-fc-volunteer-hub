@@ -15,6 +15,7 @@ import {
   X,
   LogOut,
   ArrowLeftRight,
+  ShieldCheck,
 } from 'lucide-react'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
@@ -50,6 +51,7 @@ export function CoordinatorShell() {
     { to: '/coordinator/locations', label: 'Locations', icon: MapPin },
     { to: '/coordinator/seasons', label: 'Seasons', icon: Calendar },
     { to: '/coordinator/categories', label: 'Categories', icon: Tag },
+    ...(role === 'admin' ? [{ to: '/coordinator/staff-access', label: 'Staff Access', icon: ShieldCheck }] : []),
   ]
 
   const handleSignOut = async () => {

@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useEffect, useState, useMemo } from 'react'
+import React, { createContext, useCallback, useContext, useEffect, useRef, useState, useMemo } from 'react'
 import type { Session, User } from '@supabase/supabase-js'
 import { supabase, isSupabaseConfigured } from '@/lib/supabase'
 import type { Profile, UserRole } from '@/types'
@@ -16,6 +16,7 @@ interface AuthContextType {
   signUp: (email: string, password: string, fullName: string) => Promise<{ error: Error | null; status: 'confirmation' | 'signed-in' | 'existing' }>
   signOut: () => Promise<void>
   updateProfile: (updates: Partial<Profile>) => Promise<{ error: Error | null }>
+  refreshProfile: () => Promise<void>
   // Demo switch helper
   switchDemoRole: (role: UserRole) => void
 }
@@ -29,6 +30,26 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null)
   const [profile, setProfile] = useState<Profile | null>(null)
   const [isLoading, setIsLoading] = useState(true)
+  const activeUser = useRef<string | undefined>(undefined)
+  const profileRequest = useRef(0)
+
+  const fetchProfile = useCallback(async (userId: string) => {
+    const request = ++profileRequest.current
+    try {
+      const { data, error } = await supabase.from('profiles').select('*').eq('id', userId).maybeSingle()
+      if (activeUser.current !== userId || request !== profileRequest.current) return
+      if (error) console.error('Error loading volunteer profile:', error)
+      else setProfile(data as Profile | null)
+    } catch (error) {
+      console.error('Profile fetch exception:', error)
+    } finally {
+      if (activeUser.current === userId && request === profileRequest.current) setIsLoading(false)
+    }
+  }, [])
+
+  const refreshProfile = useCallback(async () => {
+    if (isSupabaseConfigured && activeUser.current) await fetchProfile(activeUser.current)
+  }, [fetchProfile])
 
   // Demo fallback state (used when Supabase credentials are not connected yet)
   const [demoRole, setDemoRole] = useState<UserRole>(() => {
@@ -60,24 +81,19 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       return
     }
 
-    // 1. Fetch initial session
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      setSession(session)
-      setUser(session?.user ?? null)
-      if (session?.user) {
-        fetchProfile(session.user.id)
-      } else {
-        setIsLoading(false)
-      }
-    })
-
-    // 2. Listen for auth changes (sign-in, token refresh, sign-out)
+    // Supabase emits INITIAL_SESSION as well as later auth changes.
+    let refreshTimer: number | undefined
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      const userId = session?.user.id
+      const accountChanged = userId !== activeUser.current
+      activeUser.current = userId
       setSession(session)
       setUser(session?.user ?? null)
-      if (session?.user) {
-        if (_event === 'SIGNED_IN') setIsLoading(true)
-        fetchProfile(session.user.id)
+      window.clearTimeout(refreshTimer)
+      if (userId) {
+        if (accountChanged) setIsLoading(true)
+        // Release the auth callback before making another Supabase request.
+        refreshTimer = window.setTimeout(() => void fetchProfile(userId), 0)
       } else {
         setProfile(null)
         setIsLoading(false)
@@ -85,31 +101,25 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     })
 
     return () => {
+      window.clearTimeout(refreshTimer)
       subscription.unsubscribe()
     }
-  }, [demoRole])
+  }, [demoRole, fetchProfile])
 
-  const fetchProfile = async (userId: string) => {
-    try {
-      const { data, error } = await supabase
-        .from('profiles')
-        .select('*')
-        .eq('id', userId)
-        .single()
-
-      if (error && error.code !== 'PGRST116') {
-        console.error('Error loading volunteer profile:', error)
-      }
-
-      if (data) {
-        setProfile(data as Profile)
-      }
-    } catch (err) {
-      console.error('Profile fetch exception:', err)
-    } finally {
-      setIsLoading(false)
+  useEffect(() => {
+    if (!isSupabaseConfigured || !user?.id) return
+    const refreshWhileVisible = () => {
+      if (document.visibilityState === 'visible') void refreshProfile()
     }
-  }
+    document.addEventListener('visibilitychange', refreshWhileVisible)
+    window.addEventListener('focus', refreshWhileVisible)
+    const timer = window.setInterval(refreshWhileVisible, 30_000)
+    return () => {
+      document.removeEventListener('visibilitychange', refreshWhileVisible)
+      window.removeEventListener('focus', refreshWhileVisible)
+      window.clearInterval(timer)
+    }
+  }, [user?.id, refreshProfile])
 
   // Magic link sign-in (requires only email & optional full_name)
   const signInWithOtp = async (email: string, fullName?: string, shouldCreateUser = true, returnTo?: string) => {
@@ -251,6 +261,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         signUp,
         signOut,
         updateProfile,
+        refreshProfile,
         switchDemoRole,
       }}
     >
