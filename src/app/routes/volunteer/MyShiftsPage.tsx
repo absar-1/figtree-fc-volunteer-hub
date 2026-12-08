@@ -163,7 +163,7 @@ export function MyShiftsPage() {
                           </div>
                           <div className="flex items-center gap-2">
                             <MapPin className="w-3.5 h-3.5 text-brand-primary shrink-0" />
-                            <span>{opp.location?.name || 'Figtree Oval'}</span>
+                            <span>{opp.location?.name || 'Location to be confirmed'}</span>
                           </div>
                         </div>
 
@@ -244,7 +244,7 @@ export function MyShiftsPage() {
                           </div>
                           <div className="flex items-center gap-2">
                             <MapPin className="w-3.5 h-3.5 text-brand-primary shrink-0" />
-                            <span>{opp.location?.name || 'Figtree Oval'}</span>
+                            <span>{opp.location?.name || 'Location to be confirmed'}</span>
                           </div>
                         </div>
 
@@ -317,7 +317,7 @@ export function MyShiftsPage() {
                           </div>
                           <div className="flex items-center gap-2">
                             <MapPin className="w-3.5 h-3.5 text-brand-primary shrink-0" />
-                            <span>{opp.location?.name || 'Figtree Oval'}</span>
+                            <span>{opp.location?.name || 'Location to be confirmed'}</span>
                           </div>
                         </div>
 

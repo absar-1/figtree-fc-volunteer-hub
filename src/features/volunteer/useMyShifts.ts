@@ -63,7 +63,7 @@ export function useMyShifts() {
               location_id: row.location_id,
               location: {
                 id: row.location_id || 'loc-1',
-                name: row.location_name || 'Figtree Oval',
+                name: row.location_name || 'Location to be confirmed',
                 is_active: true,
               },
               required_volunteers: row.required_volunteers ?? 1,

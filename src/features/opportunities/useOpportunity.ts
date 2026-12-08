@@ -60,7 +60,7 @@ export function useOpportunity(opportunityId?: string) {
           type: d.type,
           category: d.category,
           location_id: d.location_id,
-          location: d.location_id ? { id: d.location_id, name: d.location_name || 'Figtree Oval', is_active: true } : undefined,
+          location: d.location_id ? { id: d.location_id, name: d.location_name || 'Location to be confirmed', is_active: true } : undefined,
           season_id: d.season_id,
           season: d.season_id ? { id: d.season_id, name: d.season_name || 'Winter 2026', start_date: '2026-04-01', end_date: '2026-09-30', status: 'active' } : undefined,
           required_volunteers: d.required_volunteers,

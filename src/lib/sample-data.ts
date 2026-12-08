@@ -2,9 +2,19 @@ import type { Opportunity, Profile, Claim, Location, Season } from '@/types'
 
 // ── Locations ──
 export const sampleLocations: Location[] = [
-  { id: 'loc-1', name: 'Figtree Oval', description: 'Main ground – Thomas Gibson Park', is_active: true },
-  { id: 'loc-2', name: 'Fred Finch Park', description: 'Auxiliary ground', is_active: true },
-  { id: 'loc-3', name: 'Figtree Clubhouse', description: 'Club facilities and canteen', is_active: true },
+  { id: 'loc-1', name: 'Harry Graham Park', description: 'Figtree FC home ground on Wallawa Street, Figtree NSW 2525. Use for park-wide match-day duties.', is_active: true },
+  { id: 'loc-2', name: 'Roy Johanson Park 1', description: 'Field 1 at Roy Johanson Park, Euroka Street, Figtree.', is_active: true },
+  { id: 'loc-3', name: 'Figtree Clubhouse & Canteen', description: 'Match-day clubhouse and canteen at Harry Graham Park, beside the Wallawa Street car park.', is_active: true },
+  { id: 'loc-4', name: 'Harry Graham Park 1', description: 'Field 1 beside the Wallawa Street car park at Harry Graham Park. The pitch map shows halves 1A and 1B.', is_active: true },
+  { id: 'loc-5', name: 'Harry Graham Park 2', description: 'Field 2 east of Field 1 at Harry Graham Park. The pitch map shows halves 2A and 2B.', is_active: true },
+  { id: 'loc-6', name: 'Harry Graham Park 6/7s', description: 'Combined MiniRoos area for U6 and U7 at Harry Graham Park. Use the age-specific locations for individual zone assignments.', is_active: true },
+  { id: 'loc-7', name: 'Harry Graham Park 8/9s', description: 'Combined MiniRoos area across the footbridge at Harry Graham Park. Use the age-specific locations for individual zone assignments.', is_active: true },
+  { id: 'loc-8', name: 'Mt Kembla Oval', description: 'Training-only venue for Figtree FC. The club timetable identifies east and west training areas.', is_active: true },
+  { id: 'loc-9', name: 'Roy Johanson Park 8/9s', description: 'MiniRoos 8/9s area at Roy Johanson Park, Euroka Street, Figtree.', is_active: true },
+  { id: 'loc-10', name: 'Harry Graham Park U6', description: 'MiniRoos U6 zone at Harry Graham Park, pitches 6A and 6B near Risley Road.', is_active: true },
+  { id: 'loc-11', name: 'Harry Graham Park U7', description: 'MiniRoos U7 zone at Harry Graham Park, pitches 7A and 7B beside Field 2.', is_active: true },
+  { id: 'loc-12', name: 'Harry Graham Park U8', description: 'MiniRoos U8 pitch across the footbridge at Harry Graham Park.', is_active: true },
+  { id: 'loc-13', name: 'Harry Graham Park U9', description: 'MiniRoos U9 pitch across the footbridge at Harry Graham Park.', is_active: true },
 ]
 
 // ── Seasons ──
@@ -104,7 +114,7 @@ const opportunities: Opportunity[] = [
   {
     id: 'opp-4',
     title: 'Equipment Setup',
-    description: 'Set up training equipment at Fred Finch Park for the weeknight sessions. Involves carrying and placing cones, poles and goals.',
+    description: 'Set up training equipment at Roy Johanson Park for the weeknight sessions. Involves carrying and placing cones, poles and goals.',
     type: 'job',
     category: 'Equipment Setup',
     location_id: 'loc-2',

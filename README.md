@@ -6,7 +6,7 @@ Coordinators publish volunteer **Jobs** (fixed tasks with a due date) and match-
 suggestions, and claim or join a waitlist with minimal friction. The goal is to get
 more people onto the sideline on match day.
 
-> Release status: Apply migrations through `00011_training_badges.sql` to an
+> Release status: Apply migrations through `00012_club_locations.sql` to an
 > isolated staging project before deploying this frontend. Follow the
 > [deployment and judging walkthrough](docs/DEPLOYMENT.md#match-day-demo).
 
@@ -74,7 +74,7 @@ src/
   features/{auth,claims,opportunities,volunteer,coordinator,recognition,locations}/
   lib/{supabase,constants,utils,business-rules,sample-data}
 supabase/
-  migrations/00001..00011
+  migrations/00001..00012
   functions/{process-email-outbox,process-waitlist-offers,enqueue-daily-duties}
   seed.sql
 ```
@@ -115,6 +115,7 @@ Migrations live in `supabase/migrations/` and MUST be applied in order:
 9. `00009_portal_qa_fixes.sql` — RPC grants, concurrent claims, waitlist transitions, restricted Duty eligibility, coverage and reminder fixes.
 10. `00010_match_day_coverage.sql` — flexible one-off and recurring coverage, atomic multi-slot booking, half-hour reporting and grouped notifications.
 11. `00011_training_badges.sql` — verified reusable training badges and eligibility across Duties that accept the same badge.
+12. `00012_club_locations.sql` — club fields, Harry Graham Park marshalling zones and corrected venue labels.
 
 ```bash
 npx supabase db push        # apply migrations to the linked project
@@ -162,7 +163,7 @@ Idempotency keys prevent duplicate sends; a failed send never rolls back a claim
 
 ## Deployment
 
-- **Database**: Supabase project. Apply migrations 00001–00011 in order. Load demo
+- **Database**: Supabase project. Apply migrations 00001–00012 in order. Load demo
   seed only in demo/staging.
 - **Auth**: set the production Site URL and redirect URLs (e.g.
   `https://your-domain/auth/callback`) in Supabase Auth settings and verify an emailed link containing the `next` query parameter preserves the requested portal.

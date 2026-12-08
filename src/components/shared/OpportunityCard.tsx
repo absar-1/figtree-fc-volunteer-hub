@@ -80,7 +80,7 @@ export function OpportunityCard({
 
           <div className="flex items-center gap-2">
             <MapPin className="w-3.5 h-3.5 text-brand-primary shrink-0" />
-            <span className="truncate">{opportunity.location?.name || 'Figtree Oval'}</span>
+            <span className="truncate">{opportunity.location?.name || 'Location to be confirmed'}</span>
           </div>
         </div>
 

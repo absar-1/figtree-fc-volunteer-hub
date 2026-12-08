@@ -252,7 +252,7 @@ export function OpportunityDetailPage() {
                 <MapPin className="w-3.5 h-3.5 text-brand-primary" /> Venue / Ground
               </span>
               <p className="font-semibold text-foreground text-sm truncate">
-                {opportunity.location?.name || 'Figtree Oval'}
+                {opportunity.location?.name || 'Location to be confirmed'}
               </p>
             </div>
           </div>

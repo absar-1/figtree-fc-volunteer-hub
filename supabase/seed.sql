@@ -2,12 +2,7 @@
 -- Figtree FC Volunteer Hub: Seed Data (Sample Development Data)
 -- ============================================================================
 
--- 1. LOCATIONS
-INSERT INTO public.locations (id, name, description, is_active) VALUES
-('b3c10000-0000-0000-0000-000000000001', 'Figtree Oval', 'Main game-day ground at Thomas Gibson Park', true),
-('b3c10000-0000-0000-0000-000000000002', 'Fred Finch Park', 'Auxiliary match ground and training facility', true),
-('b3c10000-0000-0000-0000-000000000003', 'Figtree Clubhouse & Canteen', 'Central match-day canteen, kitchen and equipment shed', true)
-ON CONFLICT (id) DO NOTHING;
+-- The club location catalog is installed by migration 00012_club_locations.sql.
 
 -- 2. SEASONS
 INSERT INTO public.seasons (id, name, start_date, end_date, status) VALUES
@@ -125,11 +120,11 @@ INSERT INTO public.opportunities (
 ),
 (
     'a1b10000-0000-0000-0000-000000000004',
-    'Equipment Setup — Fred Finch Park',
+    'Equipment Setup — Roy Johanson Park',
     'Arrange goal cones and warm-up equipment.',
     'job',
     'Equipment Setup',
-    'b3c10000-0000-0000-0000-000000000002',
+    'b3c10000-0000-0000-0000-000000000009',
     'c4d20000-0000-0000-0000-000000000001',
     1,
     2,

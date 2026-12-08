@@ -104,7 +104,7 @@ hard-coded pricing copied from old documentation.
 
 ## Portal QA rollout
 
-Apply migrations through `00011_training_badges.sql` to staging before rolling out
+Apply migrations through `00012_club_locations.sql` to staging before rolling out
 the matching frontend. Deploy the current outbox worker with the SMTP and cron
 settings in [EMAIL_SETUP.md](EMAIL_SETUP.md). Verify both sign-in entry points and
 email callbacks, signed-in database access, waitlist acceptance and expiry, and
