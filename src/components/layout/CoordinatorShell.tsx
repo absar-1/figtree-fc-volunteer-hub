@@ -1,4 +1,5 @@
 import React, { useState } from 'react'
+import { AccountMenu, AccountMenuLink } from '@/components/shared/AccountMenu'
 import { Logo } from '@/components/shared/Logo'
 import { NavLink, Outlet, Link, useNavigate } from 'react-router'
 import {
@@ -13,20 +14,11 @@ import {
   Tag,
   Menu,
   X,
-  LogOut,
   ArrowLeftRight,
   ShieldCheck,
 } from 'lucide-react'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu'
 import { useAuth } from '@/features/auth/useAuth'
 import { getInitials } from '@/lib/utils'
 
@@ -179,39 +171,11 @@ export function CoordinatorShell() {
               </Link>
             </Button>
 
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <button className="flex items-center gap-2 outline-none cursor-pointer" aria-label="Open account menu">
-                  <Avatar className="w-8 h-8 border border-border">
-                    <AvatarFallback className="bg-brand-primary text-white text-xs">
-                      {getInitials(userName)}
-                    </AvatarFallback>
-                  </Avatar>
-                  <span className="hidden sm:inline text-xs font-medium text-foreground">
-                    {userName}
-                  </span>
-                </button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-48">
-                <DropdownMenuLabel className="font-normal">
-                  <p className="text-xs font-semibold">{userName}</p>
-                  <p className="text-[11px] text-foreground-muted capitalize">Role: {role}</p>
-                </DropdownMenuLabel>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem asChild>
-                  <Link to="/volunteer" className="w-full text-xs cursor-pointer">
-                    <ArrowLeftRight className="w-3.5 h-3.5 mr-2" /> Switch to Volunteer View
-                  </Link>
-                </DropdownMenuItem>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem
-                  onClick={handleSignOut}
-                  className="w-full text-xs text-error cursor-pointer"
-                >
-                  <LogOut className="w-3.5 h-3.5 mr-2" /> Sign Out
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
+            <AccountMenu name={userName} email={userEmail} role={role} onSignOut={handleSignOut}>
+              <AccountMenuLink to="/volunteer">
+                <ArrowLeftRight aria-hidden="true" /> Switch to Volunteer View
+              </AccountMenuLink>
+            </AccountMenu>
           </div>
         </header>
 

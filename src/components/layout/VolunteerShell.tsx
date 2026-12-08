@@ -1,22 +1,12 @@
 import React from 'react'
+import { AccountMenu, AccountMenuLink } from '@/components/shared/AccountMenu'
 import { Logo } from '@/components/shared/Logo'
 import { NavLink, Outlet, Link, useNavigate } from 'react-router'
-import { Compass, Calendar, Heart, User, LogOut, ArrowLeftRight, Shield } from 'lucide-react'
-import { Avatar, AvatarFallback } from '@/components/ui/avatar'
+import { Compass, Calendar, Heart, User, ArrowLeftRight } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu'
 import { useAuth } from '@/features/auth/useAuth'
-import { getInitials } from '@/lib/utils'
 import { useVolunteerRecognition } from '@/features/recognition/useVolunteerRecognition'
-import { VolunteerBadge } from '@/features/recognition/VolunteerBadge'
 
 export function VolunteerShell() {
   const { profile, role, signOut } = useAuth()
@@ -94,52 +84,17 @@ export function VolunteerShell() {
               </Badge>
             )}
 
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <button className="flex items-center gap-2 outline-none cursor-pointer" aria-label="Open account menu">
-                  <Avatar className="w-8 h-8 border border-border">
-                    <AvatarFallback className="bg-brand-primary text-white text-xs">
-                      {getInitials(userName)}
-                    </AvatarFallback>
-                  </Avatar>
-                  <span className="hidden sm:inline text-xs font-medium text-foreground">
-                    {userName}
-                  </span>
-                </button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-48">
-                <DropdownMenuLabel className="font-normal">
-                  <div className="flex flex-col space-y-0.5">
-                    <p className="text-xs font-semibold">{userName}</p>
-                    <p className="text-[11px] text-foreground-muted truncate">{userEmail}</p>
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-brand-primary pt-0.5">
-                      Role: {role}
-                    </span>
-                    {recognition.data && <VolunteerBadge sessions={recognition.data.completed_sessions} />}
-                  </div>
-                </DropdownMenuLabel>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem asChild>
-                  <Link to="/volunteer/profile" className="w-full text-xs cursor-pointer">
-                    <User className="w-3.5 h-3.5 mr-2" /> Profile & Settings
-                  </Link>
-                </DropdownMenuItem>
-                {isElevated && (
-                  <DropdownMenuItem asChild>
-                    <Link to="/coordinator" className="w-full text-xs cursor-pointer">
-                      <ArrowLeftRight className="w-3.5 h-3.5 mr-2" /> Coordinator Console
-                    </Link>
-                  </DropdownMenuItem>
-                )}
-                <DropdownMenuSeparator />
-                <DropdownMenuItem
-                  onClick={handleSignOut}
-                  className="w-full text-xs text-error cursor-pointer"
-                >
-                  <LogOut className="w-3.5 h-3.5 mr-2" /> Sign Out
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
+            <AccountMenu name={userName} email={userEmail} role={role}
+              sessions={recognition.data?.completed_sessions} onSignOut={handleSignOut}>
+              <AccountMenuLink to="/volunteer/profile">
+                <User aria-hidden="true" /> Profile & Settings
+              </AccountMenuLink>
+              {isElevated && (
+                <AccountMenuLink to="/coordinator">
+                  <ArrowLeftRight aria-hidden="true" /> Coordinator Console
+                </AccountMenuLink>
+              )}
+            </AccountMenu>
           </div>
         </div>
       </header>
