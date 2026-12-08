@@ -1,4 +1,8 @@
 import React, { useState, useEffect } from 'react'
+import { useOutletContext } from 'react-router'
+import { VolunteerBadge } from '@/features/recognition/VolunteerBadge'
+import type { RecognitionState } from '@/features/recognition/useVolunteerRecognition'
+import { formatAwardMonth } from '@/lib/business-rules'
 import { PageHeader } from '@/components/shared/PageHeader'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -14,7 +18,7 @@ export function ProfilePage() {
   const { profile, updateProfile } = useAuth()
   const { prefs, masterEnabled, loading: prefsLoading, saving: prefsSaving, save: savePrefs } = useEmailPreferences()
 
-  const [showLeaderboard, setShowLeaderboard] = useState(profile?.show_on_leaderboard ?? false)
+  const recognition = useOutletContext<RecognitionState>()
   const [phone, setPhone] = useState(profile?.phone || '')
   const [saved, setSaved] = useState(false)
   const [saving, setSaving] = useState(false)
@@ -44,10 +48,7 @@ export function ProfilePage() {
     setSaving(true)
     setSaved(false)
     setSaveError(null)
-    const { error } = await updateProfile({
-      show_on_leaderboard: showLeaderboard,
-      phone,
-    })
+    const { error } = await updateProfile({ phone })
     setSaving(false)
     if (error) {
       setSaveError('Your profile could not be saved. Please try again.')
@@ -71,6 +72,32 @@ export function ProfilePage() {
         </div>
       )}
       {saveError && <p role="alert" className="text-sm text-error">{saveError}</p>}
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2 text-base">
+            <Trophy className="size-4 text-brand-primary" aria-hidden="true" />
+            Volunteer achievements
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-3">
+          {recognition?.error ? <p role="alert" className="text-sm text-error">Could not load your achievements.</p>
+            : recognition?.data ? (
+              <>
+                <VolunteerBadge sessions={recognition.data.completed_sessions} />
+                <p className="text-sm">
+                  {recognition.data.completed_sessions} completed {recognition.data.completed_sessions === 1 ? 'session' : 'sessions'}
+                </p>
+                {recognition.data.latest_award_month && (
+                  <p className="text-sm font-semibold text-brand-primary">
+                    Volunteer of the Month · {formatAwardMonth(recognition.data.latest_award_month)}
+                  </p>
+                )}
+              </>
+            ) : <FootballLoader label="Loading achievements…" className="py-4" />}
+          <p className="text-xs text-foreground-muted">Silver at 1 session · Gold at 5 · Platinum at 10</p>
+        </CardContent>
+      </Card>
 
       {/* Account Info */}
       <Card className="bg-surface border-border shadow-xs">
@@ -102,6 +129,11 @@ export function ProfilePage() {
               placeholder="e.g. 0412 345 678"
               className="text-xs"
             />
+          </div>
+          <div className="flex justify-end">
+            <Button onClick={handleSave} loading={saving}>
+              {saving ? 'Saving…' : 'Save contact details'}
+            </Button>
           </div>
         </CardContent>
       </Card>
@@ -185,41 +217,6 @@ export function ProfilePage() {
         </CardContent>
       </Card>
 
-      {/* Leaderboard Opt-in */}
-      <Card className="bg-surface border-border shadow-xs">
-        <CardHeader className="p-5 pb-3">
-          <CardTitle className="text-base font-semibold flex items-center gap-2">
-            <Trophy className="w-4 h-4 text-brand-primary" />
-            Volunteer Recognition (Opt-In)
-          </CardTitle>
-          <CardDescription className="text-xs">
-            A non-competitive community recognition list celebrating our volunteer contributors.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="p-5 pt-0 space-y-4">
-          <div className="flex items-center justify-between p-3 bg-surface-hover rounded-lg border border-border-muted">
-            <div className="space-y-0.5 pr-4">
-              <span className="text-xs font-semibold text-foreground block">
-                Show my name on the Volunteer Recognition board
-              </span>
-              <span className="text-[11px] text-foreground-muted block leading-relaxed">
-                Volunteers are hidden by default. Enabling this shares your completed shift count with fellow club members.
-              </span>
-            </div>
-            <Switch aria-label="Show my name on the Volunteer Recognition board" checked={showLeaderboard} onCheckedChange={setShowLeaderboard} />
-          </div>
-
-          <div className="pt-2 flex justify-end">
-            <Button
-              onClick={handleSave}
-              loading={saving}
-              className="bg-brand-primary hover:bg-brand-light text-white text-xs font-semibold px-6 cursor-pointer"
-            >
-              {saving ? 'Saving...' : 'Save Changes'}
-            </Button>
-          </div>
-        </CardContent>
-      </Card>
     </div>
   )
 }

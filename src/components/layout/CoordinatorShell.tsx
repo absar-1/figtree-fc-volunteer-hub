@@ -44,7 +44,7 @@ export function CoordinatorShell() {
     { to: '/coordinator/volunteers', label: 'Volunteers', icon: UserCheck },
     { to: '/coordinator/heatmap', label: 'Coverage Heatmap', icon: Grid3x3 },
     { to: '/coordinator/templates', label: 'Recurring Templates', icon: Repeat },
-    { to: '/coordinator/recognition', label: 'Recognition', icon: Trophy },
+    { to: '/coordinator/recognition', label: 'Volunteer of the Month', icon: Trophy },
   ]
 
   const configNav = [

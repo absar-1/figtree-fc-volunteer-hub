@@ -15,10 +15,13 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { useAuth } from '@/features/auth/useAuth'
 import { getInitials } from '@/lib/utils'
+import { useVolunteerRecognition } from '@/features/recognition/useVolunteerRecognition'
+import { VolunteerBadge } from '@/features/recognition/VolunteerBadge'
 
 export function VolunteerShell() {
   const { profile, role, signOut } = useAuth()
   const navigate = useNavigate()
+  const recognition = useVolunteerRecognition()
 
   const userName = profile?.full_name || 'Volunteer'
   const userEmail = profile?.email || 'volunteer@figtreefc.com.au'
@@ -112,6 +115,7 @@ export function VolunteerShell() {
                     <span className="text-[10px] font-bold uppercase tracking-wider text-brand-primary pt-0.5">
                       Role: {role}
                     </span>
+                    {recognition.data && <VolunteerBadge sessions={recognition.data.completed_sessions} />}
                   </div>
                 </DropdownMenuLabel>
                 <DropdownMenuSeparator />
@@ -142,7 +146,7 @@ export function VolunteerShell() {
 
       {/* Main Content Area */}
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 pb-[calc(6rem+env(safe-area-inset-bottom))] md:pb-12">
-        <Outlet />
+        <Outlet context={recognition} />
       </main>
 
       {/* Mobile Bottom Navigation */}

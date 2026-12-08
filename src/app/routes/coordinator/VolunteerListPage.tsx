@@ -47,8 +47,6 @@ export function VolunteerListPage() {
                   <th className="p-3">Volunteer</th>
                   <th className="p-3">Email</th>
                   <th className="p-3">Preferred Areas</th>
-                  <th className="p-3">Completed</th>
-                  <th className="p-3">Leaderboard</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border">
@@ -66,14 +64,6 @@ export function VolunteerListPage() {
                           ))
                         )}
                       </div>
-                    </td>
-                    <td className="p-3 text-foreground-muted">{v.completed_shifts}</td>
-                    <td className="p-3">
-                      {v.show_on_leaderboard ? (
-                        <Badge variant="success" className="text-[10px]">Opted In</Badge>
-                      ) : (
-                        <span className="text-foreground-muted text-[11px]">Private</span>
-                      )}
                     </td>
                   </tr>
                 ))}

@@ -21,7 +21,6 @@ export interface Database {
           email: string
           role: 'volunteer' | 'coordinator' | 'admin'
           phone: string | null
-          show_on_leaderboard: boolean
           email_notifications_enabled: boolean
           created_at: string
           updated_at: string
@@ -32,7 +31,6 @@ export interface Database {
           email: string
           role?: 'volunteer' | 'coordinator' | 'admin'
           phone?: string | null
-          show_on_leaderboard?: boolean
           email_notifications_enabled?: boolean
           created_at?: string
           updated_at?: string
@@ -43,7 +41,6 @@ export interface Database {
           email?: string
           role?: 'volunteer' | 'coordinator' | 'admin'
           phone?: string | null
-          show_on_leaderboard?: boolean
           email_notifications_enabled?: boolean
           created_at?: string
           updated_at?: string
@@ -418,14 +415,6 @@ export interface Database {
           understaffed_duties: number
           total_gaps: number
           total_volunteers_rostered: number
-        }
-      }
-      leaderboard_view: {
-        Row: {
-          volunteer_id: string
-          full_name: string
-          completed_shifts_count: number
-          last_active_at: string | null
         }
       }
       my_shifts_view: {

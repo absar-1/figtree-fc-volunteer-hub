@@ -6,7 +6,6 @@ export interface Profile {
   full_name: string
   email: string
   role: UserRole
-  show_on_leaderboard: boolean
   email_notifications_enabled: boolean
   phone?: string
   created_at: string

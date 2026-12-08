@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest'
 import {
   isEligibleSuggestion,
   selectSuggestions,
-  buildRecognitionTiers,
+  getVolunteerBadge,
   remainingGap,
   gapLevel,
   windowsOverlap,
@@ -88,23 +88,12 @@ describe('selectSuggestions limit', () => {
   })
 })
 
-describe('buildRecognitionTiers (Feature 3)', () => {
-  it('groups ties together and sorts by count desc', () => {
-    const tiers = buildRecognitionTiers([
-      { full_name: 'Bea', completed_shifts_count: 5 },
-      { full_name: 'Al', completed_shifts_count: 5 },
-      { full_name: 'Cy', completed_shifts_count: 8 },
-    ])
-    expect(tiers[0]).toEqual({ count: 8, names: ['Cy'] })
-    expect(tiers[1]).toEqual({ count: 5, names: ['Al', 'Bea'] })
-  })
-
-  it('excludes zero-completed volunteers', () => {
-    const tiers = buildRecognitionTiers([{ full_name: 'Zed', completed_shifts_count: 0 }])
-    expect(tiers).toHaveLength(0)
-  })
+describe('getVolunteerBadge', () => {
+  it.each([[0, null], [1, 'Silver'], [4, 'Silver'], [5, 'Gold'], [9, 'Gold'], [10, 'Platinum'], [18, 'Platinum']])(
+    'assigns the highest earned badge for %i sessions',
+    (sessions, badge) => expect(getVolunteerBadge(sessions)).toBe(badge),
+  )
 })
-
 describe('coverage gap helpers (Feature 4)', () => {
   it('computes remaining gap floored at zero', () => {
     expect(remainingGap(3, 1)).toBe(2)

@@ -79,22 +79,16 @@ export function selectSuggestions(input: {
     .slice(0, limit)
 }
 
-export interface RecognitionTier {
-  count: number
-  names: string[]
+export function getVolunteerBadge(completedSessions: number) {
+  if (completedSessions >= 10) return 'Platinum'
+  if (completedSessions >= 5) return 'Gold'
+  if (completedSessions >= 1) return 'Silver'
+  return null
 }
 
-export function buildRecognitionTiers(entries: { full_name: string; completed_shifts_count: number }[]): RecognitionTier[] {
-  const map = new Map<number, string[]>()
-  for (const e of entries) {
-    if (e.completed_shifts_count <= 0) continue
-    const list = map.get(e.completed_shifts_count) || []
-    list.push(e.full_name)
-    map.set(e.completed_shifts_count, list)
-  }
-  return Array.from(map.entries())
-    .sort((a, b) => b[0] - a[0])
-    .map(([count, names]) => ({ count, names: names.sort((x, y) => x.localeCompare(y)) }))
+export function formatAwardMonth(month: string) {
+  return new Intl.DateTimeFormat('en-AU', { month: 'long', year: 'numeric', timeZone: 'UTC' })
+    .format(new Date(`${month}T00:00:00Z`))
 }
 
 export function remainingGap(required: number, staffing: number): number {

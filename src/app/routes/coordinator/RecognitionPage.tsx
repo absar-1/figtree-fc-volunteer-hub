@@ -1,81 +1,76 @@
-import React, { useMemo } from 'react'
+import React, { useCallback, useEffect, useState } from 'react'
+import { Trophy } from 'lucide-react'
 import { PageHeader } from '@/components/shared/PageHeader'
 import { Card } from '@/components/ui/card'
 import { EmptyState } from '@/components/shared/EmptyState'
 import { FootballLoader } from '@/components/shared/FootballLoader'
-import { useLeaderboard } from '@/features/recognition/useLeaderboard'
-import { buildRecognitionTiers } from '@/lib/business-rules'
-import { HeartHandshake, AlertCircle } from 'lucide-react'
 import { RefreshButton } from '@/components/shared/RefreshButton'
+import { isSupabaseConfigured, supabase } from '@/lib/supabase'
+import { formatAwardMonth } from '@/lib/business-rules'
+
+interface Award {
+  award_month: string
+  volunteer_id: string
+  full_name: string
+  completed_sessions: number
+}
 
 export function RecognitionPage() {
-  const { entries, loading, error, refresh } = useLeaderboard()
+  const [awards, setAwards] = useState<Award[]>([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
 
-  const tiers = useMemo(() => buildRecognitionTiers(entries), [entries])
+  const refresh = useCallback(async () => {
+    setLoading(true)
+    setError('')
+    try {
+      if (isSupabaseConfigured) {
+        const { data, error } = await (supabase.rpc as any)('list_monthly_volunteers')
+        if (error) throw error
+        setAwards(data ?? [])
+      }
+    } catch {
+      setError('Could not load the monthly awards.')
+    } finally {
+      setLoading(false)
+    }
+  }, [])
+
+  useEffect(() => { void refresh() }, [refresh])
+  const byMonth = new Map<string, Award[]>()
+  for (const award of awards) {
+    const group = byMonth.get(award.award_month) ?? []
+    group.push(award)
+    byMonth.set(award.award_month, group)
+  }
 
   return (
-    <div className="space-y-6">
-      <PageHeader
-        title="Volunteer Recognition"
-        subtitle="A non-competitive celebration of community volunteers who have opted in to share their contribution"
-        action={
-          <RefreshButton onClick={refresh} />
-        }
-      />
-
-      <div className="p-4 bg-surface rounded-xl border border-border shadow-xs text-xs text-foreground-muted flex items-start gap-3">
-        <HeartHandshake className="w-5 h-5 text-brand-primary shrink-0 mt-0.5" />
-        <p className="leading-relaxed">
-          Figtree FC values every contribution on the sideline, in the canteen, and behind the scenes. This board
-          celebrates volunteers who have opted in to display their completed commitments. There are no points, prizes,
-          streaks or rankings — volunteers with the same number of completed shifts are simply listed together.
-        </p>
-      </div>
-
-      {error && (
-        <div className="p-3 bg-error-bg border border-error-border rounded-lg text-error text-xs sm:text-sm font-medium flex items-center justify-between gap-2">
-          <span className="flex items-center gap-2">
-            <AlertCircle className="w-4 h-4 shrink-0" />
-            <span>Could not load recognition board: {error}</span>
-          </span>
-          <RefreshButton onClick={refresh} variant="ghost" size="sm" className="shrink-0" aria-label="Retry loading recognition board" />
-        </div>
-      )}
-
-      {loading ? (
-        <FootballLoader />
-      ) : tiers.length === 0 ? (
-        <EmptyState
-          icon={HeartHandshake}
-          title="No contributions to show yet"
-          description="Volunteers appear here once they have completed a commitment and opted in via their profile."
-        />
+    <section className="space-y-5">
+      <PageHeader title="Volunteer of the Month"
+        subtitle="Awarded on the first day of each month to every volunteer tied for the most completed sessions in the previous month."
+        action={<RefreshButton onClick={refresh} />} />
+      {loading ? <FootballLoader label="Loading monthly awards…" /> : error ? (
+        <p role="alert" className="text-sm text-error">{error}</p>
+      ) : awards.length === 0 ? (
+        <EmptyState icon={Trophy} title="No monthly awards yet"
+          description="Recipients appear here after the first scheduled award." />
       ) : (
-        <div className="space-y-4">
-          {tiers.map((tier) => (
-            <Card key={tier.count} className="bg-surface border-border shadow-xs p-4">
-              <div className="flex items-center justify-between mb-3">
-                <span className="px-2.5 py-1 rounded bg-brand-primary/10 text-brand-primary font-bold text-xs">
-                  {tier.count} completed {tier.count === 1 ? 'shift' : 'shifts'}
-                </span>
-                <span className="text-[11px] text-foreground-muted">
-                  {tier.names.length} {tier.names.length === 1 ? 'volunteer' : 'volunteers'}
-                </span>
-              </div>
-              <div className="flex flex-wrap gap-2">
-                {tier.names.map((name) => (
-                  <span
-                    key={name}
-                    className="px-3 py-1.5 rounded-lg bg-surface-hover border border-border text-xs font-medium text-foreground"
-                  >
-                    {name}
-                  </span>
-                ))}
-              </div>
-            </Card>
-          ))}
-        </div>
+        [...byMonth].map(([month, recipients]) => (
+          <Card key={month} className="space-y-3 p-4">
+            <h2 className="flex items-center gap-2 font-semibold">
+              <Trophy className="size-4 text-brand-primary" aria-hidden="true" /> {formatAwardMonth(month)}
+            </h2>
+            <ul className="divide-y divide-border">
+              {recipients.map((award) => (
+                <li key={award.volunteer_id} className="flex flex-wrap justify-between gap-2 py-2 text-sm">
+                  <span>{award.full_name}</span>
+                  <span className="text-foreground-muted">{award.completed_sessions} completed {award.completed_sessions === 1 ? 'session' : 'sessions'}</span>
+                </li>
+              ))}
+            </ul>
+          </Card>
+        ))
       )}
-    </div>
+    </section>
   )
 }

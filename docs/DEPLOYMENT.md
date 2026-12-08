@@ -104,12 +104,18 @@ hard-coded pricing copied from old documentation.
 
 ## Portal QA rollout
 
-Apply migrations through `00013_staff_access.sql` to staging before rolling out
+Apply migrations through `00014_volunteer_recognition.sql` to staging before rolling out
 the matching frontend. Deploy the current outbox worker with the SMTP and cron
 settings in [EMAIL_SETUP.md](EMAIL_SETUP.md). Verify both sign-in entry points and
 email callbacks, signed-in database access, waitlist acceptance and expiry, and
 delivery of a test message with an absolute opportunity link and a working
 email preferences link. Repeat the checks after production rollout.
+
+The `volunteer-of-the-month` job is registered by migration 00014. It evaluates
+Sydney time and runs once per award month. The existing outbox worker delivers
+award emails. Verify the schedule and use an approved staging inbox to verify
+delivery. For database-only verification, run `supabase/tests/volunteer_recognition.sql`
+on a disposable database. It rolls back the awards and queued emails.
 
 ## Match-day demo
 

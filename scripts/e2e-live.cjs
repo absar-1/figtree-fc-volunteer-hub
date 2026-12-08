@@ -162,9 +162,11 @@ async function tokenFor(email, password) {
     const tplDenied = await api(tokens.volunteer, 'recurring_templates?select=id&limit=1');
     check('volunteer cannot read templates', tplDenied.status === 200 && Array.isArray(tplDenied.body) && tplDenied.body.length === 0, 'status ' + tplDenied.status + ' len ' + (tplDenied.body && tplDenied.body.length));
 
-    // 17. Leaderboard is opt-in (volunteer default hidden)
-    const lb = await api(tokens.coordinator, 'leaderboard_view?select=volunteer_id&limit=50');
-    check('leaderboard excludes non-opted-in volunteer', Array.isArray(lb.body) && !lb.body.some(e => e.volunteer_id === users.volunteer.id), '');
+    // 17. Volunteers see their own achievements. The winners archive is staff-only.
+    const recognition = await rpc(tokens.volunteer, 'my_volunteer_recognition', {});
+    check('volunteer can see their own recognition', Number.isInteger(recognition.body?.completed_sessions), '');
+    const awardsDenied = await rpc(tokens.volunteer, 'list_monthly_volunteers', {});
+    check('volunteer cannot read the staff awards archive', awardsDenied.status === 403, '');
 
     // CLEANUP: remove generated opps, claims, waitlist, templates, users
     await c.query(`DELETE FROM public.opportunities WHERE title LIKE 'E2E %'`);

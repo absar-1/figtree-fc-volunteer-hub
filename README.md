@@ -6,7 +6,7 @@ Coordinators publish volunteer **Jobs** (fixed tasks with a due date) and match-
 suggestions, and claim or join a waitlist with minimal friction. The goal is to get
 more people onto the sideline on match day.
 
-> Release status: Apply migrations through `00013_staff_access.sql` to an
+> Release status: Apply migrations through `00014_volunteer_recognition.sql` to an
 > isolated staging project before deploying this frontend. Follow the
 > [deployment and judging walkthrough](docs/DEPLOYMENT.md#match-day-demo).
 
@@ -21,7 +21,7 @@ more people onto the sideline on match day.
 - Flexible match-day coverage. Choose a start and end time from consecutive half-hours, with capacity enforced for every half-hour.
 - "Suggested For You" — preference-based recommendations (not verified qualifications).
 - My Shifts (upcoming / completed / withdrawn) and self-declared interests.
-- Profile with email-notification preferences and opt-in Volunteer Recognition.
+- Profile and account-menu badges for completed volunteering sessions.
 - Verified training badges on the volunteer profile and reusable eligibility for restricted Duties.
 - Waitlist: join, leave, and accept/decline time-limited offers.
 
@@ -31,7 +31,7 @@ more people onto the sideline on match day.
 - Roster view and server-validated claim removal.
 - Half-hour coverage heatmap with staffing counts, gaps, filters and roster drilldown.
 - Recurring Duty templates with preview and idempotent generation, including flexible coverage.
-- Volunteer Recognition board (opt-in, non-competitive, ties grouped).
+- Volunteer of the Month award history, including joint recipients when counts tie.
 - CSV export (quote-escaped, formula-injection safe).
 - Admin configuration for locations, seasons and categories.
 
@@ -74,7 +74,7 @@ src/
   features/{auth,claims,opportunities,volunteer,coordinator,recognition,locations}/
   lib/{supabase,constants,utils,business-rules,sample-data}
 supabase/
-  migrations/00001..00013
+  migrations/00001..00014
   functions/{process-email-outbox,process-waitlist-offers,enqueue-daily-duties}
   seed.sql
 ```
@@ -117,6 +117,7 @@ Migrations live in `supabase/migrations/` and MUST be applied in order:
 11. `00011_training_badges.sql` — verified reusable training badges and eligibility across Duties that accept the same badge.
 12. `00012_club_locations.sql` — club fields, Harry Graham Park marshalling zones and corrected venue labels.
 13. `00013_staff_access.sql` — admin-only account search, audited role changes and last-admin protection.
+14. `00014_volunteer_recognition.sql` — replaces the leaderboard with session-based badges and scheduled monthly awards.
 
 ```bash
 npx supabase db push        # apply migrations to the linked project
@@ -164,7 +165,7 @@ Idempotency keys prevent duplicate sends; a failed send never rolls back a claim
 
 ## Deployment
 
-- **Database**: Supabase project. Apply migrations 00001–00013 in order. Load demo
+- **Database**: Supabase project. Apply migrations 00001–00014 in order. Load demo
   seed only in demo/staging.
 - **Auth**: set the production Site URL and redirect URLs (e.g.
   `https://your-domain/auth/callback`) in Supabase Auth settings and verify an emailed link containing the `next` query parameter preserves the requested portal.
@@ -199,7 +200,11 @@ after a week. [Cloudflare Pages](https://www.cloudflare.com/products/pages/) · 
   in `staff_role_audit`. Database permissions follow the new role immediately.
   An open app refreshes its displayed role on focus or within 30 seconds while visible.
 - **Configuration**: Admins manage locations, seasons and categories; coordinators view.
-- **Recognition**: volunteers opt in on their Profile; hidden by default; opt out anytime.
+- **Recognition**: Silver at 1 completed session, Gold at 5, Platinum at 10.
+  A completed Job or Duty counts as one session. Half-hours within the same
+  flexible coverage window count once per volunteer. On the first day of the
+  month after 2 am Sydney time, the scheduled job awards the previous month’s
+  leaders, records every tie and queues one email per recipient.
 
 ## Data Export & Handover
 

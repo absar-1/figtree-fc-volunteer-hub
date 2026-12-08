@@ -25,19 +25,19 @@ export const sampleSeasons: Season[] = [
 
 // ── Volunteers ──
 export const sampleVolunteers: Profile[] = [
-  { id: 'v-1', full_name: 'Sarah Mitchell', email: 'sarah@example.com', role: 'volunteer', show_on_leaderboard: true, email_notifications_enabled: true, created_at: '2026-03-15T10:00:00Z', updated_at: '2026-03-15T10:00:00Z' },
-  { id: 'v-2', full_name: 'James Cooper', email: 'james@example.com', role: 'volunteer', show_on_leaderboard: true, email_notifications_enabled: true, created_at: '2026-03-16T10:00:00Z', updated_at: '2026-03-16T10:00:00Z' },
-  { id: 'v-3', full_name: 'Emily Chen', email: 'emily@example.com', role: 'volunteer', show_on_leaderboard: false, email_notifications_enabled: true, created_at: '2026-04-01T10:00:00Z', updated_at: '2026-04-01T10:00:00Z' },
-  { id: 'v-4', full_name: 'Michael Torres', email: 'michael@example.com', role: 'volunteer', show_on_leaderboard: true, email_notifications_enabled: false, created_at: '2026-04-05T10:00:00Z', updated_at: '2026-04-05T10:00:00Z' },
-  { id: 'v-5', full_name: 'Olivia Patel', email: 'olivia@example.com', role: 'volunteer', show_on_leaderboard: true, email_notifications_enabled: true, created_at: '2026-04-10T10:00:00Z', updated_at: '2026-04-10T10:00:00Z' },
-  { id: 'v-6', full_name: 'Daniel Kim', email: 'daniel@example.com', role: 'volunteer', show_on_leaderboard: false, email_notifications_enabled: true, created_at: '2026-04-12T10:00:00Z', updated_at: '2026-04-12T10:00:00Z' },
-  { id: 'v-7', full_name: 'Liam O\'Brien', email: 'liam@example.com', role: 'volunteer', show_on_leaderboard: true, email_notifications_enabled: true, created_at: '2026-04-15T10:00:00Z', updated_at: '2026-04-15T10:00:00Z' },
-  { id: 'v-8', full_name: 'Ava Johnson', email: 'ava@example.com', role: 'volunteer', show_on_leaderboard: true, email_notifications_enabled: true, created_at: '2026-04-18T10:00:00Z', updated_at: '2026-04-18T10:00:00Z' },
+  { id: 'v-1', full_name: 'Sarah Mitchell', email: 'sarah@example.com', role: 'volunteer', email_notifications_enabled: true, created_at: '2026-03-15T10:00:00Z', updated_at: '2026-03-15T10:00:00Z' },
+  { id: 'v-2', full_name: 'James Cooper', email: 'james@example.com', role: 'volunteer', email_notifications_enabled: true, created_at: '2026-03-16T10:00:00Z', updated_at: '2026-03-16T10:00:00Z' },
+  { id: 'v-3', full_name: 'Emily Chen', email: 'emily@example.com', role: 'volunteer', email_notifications_enabled: true, created_at: '2026-04-01T10:00:00Z', updated_at: '2026-04-01T10:00:00Z' },
+  { id: 'v-4', full_name: 'Michael Torres', email: 'michael@example.com', role: 'volunteer', email_notifications_enabled: false, created_at: '2026-04-05T10:00:00Z', updated_at: '2026-04-05T10:00:00Z' },
+  { id: 'v-5', full_name: 'Olivia Patel', email: 'olivia@example.com', role: 'volunteer', email_notifications_enabled: true, created_at: '2026-04-10T10:00:00Z', updated_at: '2026-04-10T10:00:00Z' },
+  { id: 'v-6', full_name: 'Daniel Kim', email: 'daniel@example.com', role: 'volunteer', email_notifications_enabled: true, created_at: '2026-04-12T10:00:00Z', updated_at: '2026-04-12T10:00:00Z' },
+  { id: 'v-7', full_name: 'Liam O\'Brien', email: 'liam@example.com', role: 'volunteer', email_notifications_enabled: true, created_at: '2026-04-15T10:00:00Z', updated_at: '2026-04-15T10:00:00Z' },
+  { id: 'v-8', full_name: 'Ava Johnson', email: 'ava@example.com', role: 'volunteer', email_notifications_enabled: true, created_at: '2026-04-18T10:00:00Z', updated_at: '2026-04-18T10:00:00Z' },
 ]
 
 // ── Coordinators ──
 export const sampleCoordinators: Profile[] = [
-  { id: 'c-1', full_name: 'Rachel Ward', email: 'rachel@example.com', role: 'coordinator', show_on_leaderboard: false, email_notifications_enabled: true, created_at: '2026-02-01T10:00:00Z', updated_at: '2026-02-01T10:00:00Z' },
+  { id: 'c-1', full_name: 'Rachel Ward', email: 'rachel@example.com', role: 'coordinator', email_notifications_enabled: true, created_at: '2026-02-01T10:00:00Z', updated_at: '2026-02-01T10:00:00Z' },
 ]
 
 // ── Opportunities ──
