@@ -31,6 +31,7 @@ export function CoordinatorOpportunityDetailPage() {
   const [actionLoading, setActionLoading] = useState(false);
   const [volunteers, setVolunteers] = useState<{ id: string; full_name: string }[]>([]);
   const [selectedVolunteer, setSelectedVolunteer] = useState('');
+  const [badgeAction, setBadgeAction] = useState<'verify' | 'remove' | null>(null);
 
   useEffect(() => {
     if (!opportunity?.requires_approval || !isSupabaseConfigured) return;
@@ -120,21 +121,34 @@ export function CoordinatorOpportunityDetailPage() {
     setConfirmAction(null);
   };
 
-  const updateEligibility = async (action: 'approve' | 'revoke' | 'assign') => {
+  const updateEligibility = async (action: 'approve' | 'revoke' | 'assign' | 'verify' | 'remove') => {
     if (!selectedVolunteer) return;
     setActionLoading(true);
     setToast(null);
     setErrorMessage(null);
     const args = { p_opportunity_id: opportunity.id, p_volunteer_id: selectedVolunteer };
-    const { data, error } = action === 'assign'
-      ? await (supabase.rpc as any)('assign_restricted_duty', args)
-      : await (supabase.rpc as any)('set_duty_eligibility', { ...args, p_approved: action === 'approve' });
+    const rpc = supabase.rpc.bind(supabase) as any;
+    const requests = {
+      assign: ['assign_restricted_duty', args],
+      approve: ['set_duty_eligibility', { ...args, p_approved: true }],
+      revoke: ['set_duty_eligibility', { ...args, p_approved: false }],
+      verify: ['set_volunteer_training_badge', { ...args, p_verified: true }],
+      remove: ['set_volunteer_training_badge', { ...args, p_verified: false }],
+    } as const;
+    const [name, params] = requests[action];
+    const { data, error } = await rpc(name, params);
     setActionLoading(false);
     if (error || !data?.success) {
       setErrorMessage(data?.error || 'The duty roster could not be updated.');
       return;
     }
-    setToast(action === 'assign' ? 'Volunteer assigned.' : action === 'approve' ? 'Volunteer approved.' : 'Approval revoked.');
+    setToast({
+      assign: 'Volunteer assigned.',
+      approve: 'Volunteer approved for this Duty.',
+      revoke: 'Individual Duty approval revoked.',
+      verify: 'Training badge verified.',
+      remove: 'Training badge revoked for future claims.',
+    }[action]);
     if (action === 'assign') await Promise.all([refreshRoster(), refreshOpportunity()]);
   };
 
@@ -271,9 +285,28 @@ export function CoordinatorOpportunityDetailPage() {
               <Button size="sm" variant="outline" disabled={actionLoading || !selectedVolunteer} onClick={() => void updateEligibility('assign')}>Assign approved volunteer</Button>
               <Button size="sm" variant="outline" disabled={actionLoading || !selectedVolunteer} onClick={() => void updateEligibility('revoke')}>Revoke approval</Button>
             </div>
+            {opportunity.required_badge && (
+              <div className="border-t border-border pt-3 space-y-2">
+                <p className="text-sm"><strong>{opportunity.required_badge}</strong> applies to all restricted Duties using this badge.</p>
+                <div className="flex flex-wrap gap-2">
+                  <Button size="sm" variant="outline" disabled={actionLoading || !selectedVolunteer}
+                    onClick={() => setBadgeAction('verify')}>Verify badge</Button>
+                  <Button size="sm" variant="outline" disabled={actionLoading || !selectedVolunteer}
+                    onClick={() => setBadgeAction('remove')}>Revoke badge</Button>
+                </div>
+              </div>
+            )}
           </CardContent>
         </Card>
       )}
+      <ConfirmDialog open={badgeAction !== null} onOpenChange={(open) => { if (!open) setBadgeAction(null); }}
+        title={badgeAction === 'verify' ? 'Verify volunteer training' : 'Revoke training badge'}
+        description={`Apply this change for ${volunteers.find((volunteer) => volunteer.id === selectedVolunteer)?.full_name ?? 'the selected volunteer'} across Duties using ${opportunity.required_badge ?? 'this badge'}?`}
+        confirmLabel="Confirm badge change"
+        onConfirm={async () => {
+          if (badgeAction) await updateEligibility(badgeAction);
+        }}
+      />
       <Card className="bg-surface border-border shadow-xs">
         <CardHeader className="p-5 pb-3 flex flex-row items-center justify-between">
           <div>

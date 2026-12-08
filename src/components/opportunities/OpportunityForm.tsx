@@ -19,16 +19,13 @@ interface OpportunityFormProps {
   locations: Location[]
   categories: string[]
   submitting: boolean
-  onSubmit: (input: OpportunityInput) => void
+  onSubmit: (input: OpportunityInput, flexible?: boolean) => void
+  allowFlexibleCoverage?: boolean
   onCancel: () => void
 }
 
 function splitDateTime(iso?: string | null): { date: string; time: string } {
-  if (!iso) return { date: '', time: '' }
-  const d = new Date(iso)
-  if (isNaN(d.getTime())) return { date: '', time: '' }
-  const date = d.toISOString().slice(0, 10)
-  const time = d.toTimeString().slice(0, 5)
+  const [date = '', time = ''] = utcToClubInput(iso).split('T')
   return { date, time }
 }
 
@@ -37,7 +34,7 @@ function combineDateTime(date: string, time: string): string {
   return `${date}T${time}`
 }
 
-export function OpportunityForm({ initial, locations, categories, submitting, onSubmit, onCancel }: OpportunityFormProps) {
+export function OpportunityForm({ initial, locations, categories, submitting, onSubmit, onCancel, allowFlexibleCoverage }: OpportunityFormProps) {
   const [type, setType] = useState<'job' | 'duty'>(initial?.type ?? 'duty')
   const [title, setTitle] = useState(initial?.title ?? '')
   const [description, setDescription] = useState(initial?.description ?? '')
@@ -56,7 +53,9 @@ export function OpportunityForm({ initial, locations, categories, submitting, on
   
   const [estimated, setEstimated] = useState(String(initial?.estimated_minutes ?? 60))
   const [enableWaitlist, setEnableWaitlist] = useState(initial?.enable_waitlist ?? false)
+  const [flexibleCoverage, setFlexibleCoverage] = useState(false)
   const [requiresApproval, setRequiresApproval] = useState(initial?.requires_approval ?? false)
+  const [requiredBadge, setRequiredBadge] = useState(initial?.required_badge ?? '')
   const [error, setError] = useState<string | null>(null)
 
   // Re-derive combined ISO strings for submission
@@ -85,6 +84,7 @@ export function OpportunityForm({ initial, locations, categories, submitting, on
       setEstimated(String(initial.estimated_minutes ?? 60))
       setEnableWaitlist(initial.enable_waitlist)
       setRequiresApproval(initial.requires_approval ?? false)
+      setRequiredBadge(initial.required_badge ?? '')
     }
   }, [initial])
 
@@ -101,8 +101,8 @@ export function OpportunityForm({ initial, locations, categories, submitting, on
     if (!Number.isFinite(req) || req < 1) return setError('Required volunteers must be at least 1.')
     if (!Number.isFinite(max) || max < req) return setError('Maximum volunteers must be greater than or equal to required.')
 
-    const startUtc = type === 'duty' && startDateTime ? clubWallClockToUtc(startDateTime) : null
-    const endUtc = type === 'duty' && endDateTime ? clubWallClockToUtc(endDateTime) : null
+    const startUtc = type === 'duty' ? clubWallClockToUtc(startDateTime) : null
+    const endUtc = type === 'duty' ? clubWallClockToUtc(endDateTime) : null
     const dueUtc = type === 'job' && dueDateTime ? clubWallClockToUtc(dueDateTime) : null
 
     const input: OpportunityInput = {
@@ -114,20 +114,25 @@ export function OpportunityForm({ initial, locations, categories, submitting, on
       required_volunteers: req,
       maximum_volunteers: max,
       enable_waitlist: type === 'duty' && enableWaitlist,
-      requires_approval: type === 'duty' && requiresApproval,
+      requires_approval: type === 'duty' && !flexibleCoverage && requiresApproval,
+      required_badge: type === 'duty' && !flexibleCoverage && requiresApproval ? requiredBadge.trim() || null : null,
       due_date: dueUtc ? dueUtc.toISOString() : null,
-      start_time: startUtc ? startUtc.toISOString() : null,
-      end_time: endUtc ? endUtc.toISOString() : null,
+      start_time: initial?.coverage_group_id ? initial.start_time : startUtc?.toISOString() ?? null,
+      end_time: initial?.coverage_group_id ? initial.end_time : endUtc?.toISOString() ?? null,
       estimated_minutes: type === 'job' ? Number(estimated) || null : null,
     }
 
-    if (type === 'duty') {
-      if (!startDateTime || !endDateTime) return setError('Duties require a start and end date/time.')
-      if (startUtc && endUtc && endUtc <= startUtc) return setError('End time must be after start time.')
+    if (type === 'duty' && !initial?.coverage_group_id) {
+      if (!startUtc || !endUtc) return setError('Duties require a start and end date/time.')
+      if (utcToClubInput(startUtc.toISOString()) !== startDateTime ||
+          utcToClubInput(endUtc.toISOString()) !== endDateTime) {
+        return setError('Choose times that exist in Sydney on those dates.')
+      }
+      if (endUtc <= startUtc) return setError('End time must be after start time.')
     }
     if (type === 'job' && !dueDateTime) return setError('Jobs require a due date/time.')
 
-    onSubmit(input)
+    onSubmit(input, type === 'duty' && flexibleCoverage)
   }
 
   return (
@@ -149,6 +154,8 @@ export function OpportunityForm({ initial, locations, categories, submitting, on
               <button
                 key={t}
                 type="button"
+                disabled={Boolean(initial?.coverage_group_id)}
+                aria-pressed={type === t}
                 onClick={() => setType(t)}
                 className={`p-3 rounded-lg border text-left transition-colors cursor-pointer ${
                   type === t ? 'border-brand-primary bg-brand-primary/5 ring-1 ring-brand-primary' : 'border-border bg-surface hover:bg-surface-hover'
@@ -215,6 +222,7 @@ export function OpportunityForm({ initial, locations, categories, submitting, on
             <div className="space-y-3">
               <DateTimeField
                 label="Start"
+                disabled={Boolean(initial?.coverage_group_id)}
                 dateValue={startDate}
                 timeValue={startTime}
                 onDateChange={setStartDate}
@@ -223,6 +231,7 @@ export function OpportunityForm({ initial, locations, categories, submitting, on
               />
               <DateTimeField
                 label="End"
+                disabled={Boolean(initial?.coverage_group_id)}
                 dateValue={endDate}
                 timeValue={endTime}
                 onDateChange={setEndDate}
@@ -249,29 +258,44 @@ export function OpportunityForm({ initial, locations, categories, submitting, on
 
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1">
-              <Label className="text-xs font-medium text-foreground-muted">Required Volunteers</Label>
+              <Label className="text-xs font-medium text-foreground-muted">{flexibleCoverage && type === 'duty' ? 'Required per half-hour' : 'Required Volunteers'}</Label>
               <Input type="number" min={1} value={required} onChange={(e) => setRequired(e.target.value)} className="text-xs" />
             </div>
             <div className="space-y-1">
-              <Label className="text-xs font-medium text-foreground-muted">Maximum Volunteers</Label>
+              <Label className="text-xs font-medium text-foreground-muted">{flexibleCoverage && type === 'duty' ? 'Maximum per half-hour' : 'Maximum Volunteers'}</Label>
               <Input type="number" min={1} value={maximum} onChange={(e) => setMaximum(e.target.value)} className="text-xs" />
             </div>
           </div>
 
-          {type === 'duty' && <div className="flex items-center justify-between p-3 bg-surface-hover rounded-lg border border-border-muted">
+          {type === 'duty' && allowFlexibleCoverage && <div className="flex items-center justify-between p-3 bg-surface-hover rounded-lg border border-border-muted">
+            <div className="pr-4">
+              <span className="text-xs font-semibold text-foreground block">Flexible match-day coverage</span>
+              <span className="text-[11px] text-foreground-muted">Use half-hour boundaries. Volunteers choose a start and end time. Staffing limits apply to each half-hour.</span>
+            </div>
+            <Switch aria-label="Flexible match-day coverage" checked={flexibleCoverage} onCheckedChange={setFlexibleCoverage} />
+          </div>}
+          {type === 'duty' && !flexibleCoverage && !initial?.coverage_group_id && <div className="flex items-center justify-between p-3 bg-surface-hover rounded-lg border border-border-muted">
             <div className="pr-4">
               <span className="text-xs font-semibold text-foreground block">Enable Waitlist</span>
               <span className="text-[11px] text-foreground-muted">Offer open spots to a FIFO queue when full.</span>
             </div>
             <Switch aria-label="Enable waitlist" checked={enableWaitlist} onCheckedChange={setEnableWaitlist} />
           </div>}
-          {type === 'duty' && <div className="flex items-center justify-between p-3 bg-surface-hover rounded-lg border border-border-muted">
+          {type === 'duty' && !flexibleCoverage && !initial?.coverage_group_id && <div className="flex items-center justify-between p-3 bg-surface-hover rounded-lg border border-border-muted">
             <div className="pr-4">
               <span className="text-xs font-semibold text-foreground block">Require coordinator approval</span>
               <span className="text-[11px] text-foreground-muted">A coordinator must confirm eligibility before this Duty can be claimed or assigned.</span>
             </div>
             <Switch aria-label="Require coordinator approval" checked={requiresApproval} onCheckedChange={setRequiresApproval} />
           </div>}
+          {type === 'duty' && requiresApproval && !flexibleCoverage && !initial?.coverage_group_id && (
+            <label className="block space-y-1 text-xs font-medium">
+              <span>Training badge (optional)</span>
+              <Input value={requiredBadge} maxLength={80} onChange={(event) => setRequiredBadge(event.target.value)}
+                placeholder="e.g. Match Day Supervisor induction" />
+              <span className="block text-foreground-muted">Reuse the same badge name for Duties that accept the same training.</span>
+            </label>
+          )}
         </CardContent>
       </Card>
 

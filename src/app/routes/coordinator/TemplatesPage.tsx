@@ -5,12 +5,13 @@ import { Button } from '@/components/ui/button'
 import { RefreshButton } from '@/components/shared/RefreshButton'
 import { Badge } from '@/components/ui/badge'
 import { Input } from '@/components/ui/input'
+import { Switch } from '@/components/ui/switch'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { EmptyState } from '@/components/shared/EmptyState'
 import { CardSkeleton } from '@/components/shared/LoadingSkeleton'
 import { useTemplates, type TemplateInput, type PreviewInstance } from '@/features/coordinator/useTemplates'
 import { useLocations } from '@/features/locations/useLocations'
-import { useCategoryNames } from '@/features/coordinator/useAdminConfig'
+import { useAdminSeasons, useCategoryNames } from '@/features/coordinator/useAdminConfig'
 import { formatDate } from '@/lib/utils'
 import { Plus, Repeat, Calendar, CheckCircle, AlertCircle, X, Eye } from 'lucide-react'
 
@@ -39,6 +40,7 @@ export function TemplatesPage() {
   const { templates, loading, error, refresh, save, preview, generate } = useTemplates()
   const { locations } = useLocations()
   const categories = useCategoryNames()
+  const { seasons } = useAdminSeasons()
 
   const [editing, setEditing] = useState<TemplateInput | null>(null)
   const [editId, setEditId] = useState<string | undefined>(undefined)
@@ -72,6 +74,7 @@ export function TemplatesPage() {
       location_id: t.location_id || locations[0]?.id || '',
       season_id: t.season_id,
       weekday: t.weekday,
+      flexible_coverage: t.flexible_coverage,
       start_time: t.start_time || '08:00',
       end_time: t.end_time || '10:00',
       due_time: t.due_time || null,
@@ -121,7 +124,7 @@ export function TemplatesPage() {
     const res = await generate(previewFor, previewRange.start, previewRange.end)
     setPreviewLoading(false)
     if (res.success) {
-      showToast(`Generated ${res.generated ?? 0} new opportunit${(res.generated ?? 0) === 1 ? 'y' : 'ies'}; skipped ${res.skipped ?? 0} already existing (no duplicates).`)
+      showToast(`Published ${res.generated ?? 0} dates. Skipped ${res.skipped ?? 0} already published dates.`)
       setPreviewFor(null)
       setPreviewData(null)
     } else {
@@ -183,7 +186,7 @@ export function TemplatesPage() {
                     Every {WEEKDAYS[tpl.weekday]} · {tpl.type === 'duty' ? `${tpl.start_time?.slice(0, 5)}–${tpl.end_time?.slice(0, 5)}` : `Due ${tpl.due_time?.slice(0, 5) || '17:00'}`}
                   </p>
                   <p>Location: {tpl.location?.name || '—'}</p>
-                  <p>Capacity: {tpl.required_volunteers} required (max {tpl.maximum_volunteers})</p>
+                  <p>{tpl.required_volunteers} required (max {tpl.maximum_volunteers}){tpl.flexible_coverage ? ' per half-hour' : ''}</p>
                   <p>Valid: {formatDate(tpl.valid_from)} – {formatDate(tpl.valid_until)}</p>
                 </div>
                 <div className="flex gap-2 pt-1 border-t border-border">
@@ -267,9 +270,28 @@ export function TemplatesPage() {
               </div>
             )}
 
+            {editing.type === 'duty' && (
+              <div className="flex items-center justify-between gap-3">
+                <span className="text-xs">Let volunteers choose coverage in half-hours</span>
+                <Switch aria-label="Flexible match-day coverage" checked={editing.flexible_coverage ?? false}
+                  onCheckedChange={(checked) => setEditing({ ...editing, flexible_coverage: checked })} />
+              </div>
+            )}
+            {seasons.length > 0 && (
+              <div className="space-y-1">
+                <span className="text-xs font-medium text-foreground-muted">Season</span>
+                <Select value={editing.season_id ?? 'none'} onValueChange={(value) => setEditing({ ...editing, season_id: value === 'none' ? null : value })}>
+                  <SelectTrigger aria-label="Season" className="h-9 text-xs"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="none">No season</SelectItem>
+                    {seasons.map((season) => <SelectItem key={season.id} value={season.id}>{season.name}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+              </div>
+            )}
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1">
-                <span className="text-xs font-medium text-foreground-muted">Required</span>
+                <span className="text-xs font-medium text-foreground-muted">{editing.flexible_coverage && editing.type === 'duty' ? 'Required per half-hour' : 'Required'}</span>
                 <Input type="number" min={1} value={editing.required_volunteers} onChange={(e) => setEditing({ ...editing, required_volunteers: Number(e.target.value) })} className="text-xs" />
               </div>
               <div className="space-y-1">

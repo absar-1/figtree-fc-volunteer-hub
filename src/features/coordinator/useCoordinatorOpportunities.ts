@@ -19,6 +19,7 @@ export interface OpportunityInput {
   estimated_minutes?: number | null
   enable_waitlist: boolean
   requires_approval?: boolean
+  required_badge?: string | null
 }
 
 function mapRow(d: any): Opportunity {
@@ -41,6 +42,8 @@ function mapRow(d: any): Opportunity {
     cancellation_deadline: d.cancellation_deadline,
     enable_waitlist: d.enable_waitlist,
     requires_approval: d.requires_approval,
+    required_badge: d.required_badge,
+    coverage_group_id: d.coverage_group_id,
     template_id: d.template_id,
     template_date: d.template_date,
     created_by: d.created_by,
@@ -69,18 +72,27 @@ export function useCoordinatorOpportunities() {
       return
     }
 
-    const { data, error: err } = await supabase
+    const query = supabase
       .from('opportunity_with_counts')
       .select('*')
       .order('start_time', { ascending: true, nullsFirst: false })
       .order('due_date', { ascending: true, nullsFirst: false })
+      .order('id')
 
-    if (err) {
-      setError(err.message)
-      setOpportunities([])
-    } else if (data) {
-      setOpportunities((data as any[]).map(mapRow))
+    const pageSize = 500
+    const rows: Opportunity[] = []
+    for (let offset = 0; ; offset += pageSize) {
+      const { data, error: err } = await query.range(offset, offset + pageSize - 1)
+      if (err) {
+        setError(err.message)
+        setOpportunities([])
+        setLoading(false)
+        return
+      }
+      rows.push(...data.map(mapRow))
+      if (data.length < pageSize) break
     }
+    setOpportunities(rows)
     setLoading(false)
   }, [])
 
@@ -88,15 +100,42 @@ export function useCoordinatorOpportunities() {
     fetch()
   }, [fetch])
 
-  const create = async (input: OpportunityInput): Promise<{ success: boolean; id?: string; error?: string }> => {
+  const create = async (input: OpportunityInput, coverageGroupId?: string): Promise<{ success: boolean; id?: string; error?: string }> => {
     if (!isSupabaseConfigured) return { success: false, error: 'Database not configured.' }
+    const payload = { ...input, created_by: profile?.id ?? null }
+    let rows = [payload]
+    if (coverageGroupId) {
+      const start = Date.parse(input.start_time ?? '')
+      const end = Date.parse(input.end_time ?? '')
+      const halfHour = 30 * 60 * 1000
+      const slotCount = (end - start) / halfHour
+      if (input.type !== 'duty' || start <= Date.now() || start % halfHour !== 0 ||
+          !Number.isInteger(slotCount) || slotCount < 1 || slotCount > 48) {
+        return { success: false, error: 'Choose future half-hour boundaries and a window of up to 24 hours.' }
+      }
+      rows = Array.from({ length: slotCount }, (_, index) => ({
+        ...payload,
+        coverage_group_id: coverageGroupId,
+        enable_waitlist: false,
+        start_time: new Date(start + index * halfHour).toISOString(),
+        end_time: new Date(start + (index + 1) * halfHour).toISOString(),
+      }))
+    }
     const { data, error: err } = await (supabase.from('opportunities') as any)
-      .insert({ ...input, created_by: profile?.id ?? null })
-      .select('id')
-      .single()
+      .insert(rows)
+      .select('id,start_time')
+    if (err?.code === '23505' && coverageGroupId) {
+      const { data: existing } = await supabase.from('opportunity_with_counts')
+        .select('id').eq('coverage_group_id', coverageGroupId).order('start_time').limit(1)
+      const first = (existing as { id: string }[] | null)?.[0]
+      if (first) return { success: true, id: first.id }
+    }
     if (err) return { success: false, error: err.message }
     await fetch()
-    return { success: true, id: data.id }
+    const first = (data as { id: string; start_time: string }[]).sort((a, b) =>
+      (a.start_time ?? '').localeCompare(b.start_time ?? '')
+    )[0]
+    return { success: true, id: first.id }
   }
 
   const update = async (id: string, input: Partial<OpportunityInput>): Promise<{ success: boolean; error?: string }> => {

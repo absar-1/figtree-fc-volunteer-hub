@@ -6,9 +6,9 @@ Coordinators publish volunteer **Jobs** (fixed tasks with a due date) and match-
 suggestions, and claim or join a waitlist with minimal friction. The goal is to get
 more people onto the sideline on match day.
 
-> Status: Portal QA fixes are available locally. Apply the latest migration and
-> deploy the matching frontend and email worker to an isolated environment
-> before repeating the live acceptance checks.
+> Release status: Apply migrations through `00011_training_badges.sql` to an
+> isolated staging project before deploying this frontend. Follow the
+> [deployment and judging walkthrough](docs/DEPLOYMENT.md#match-day-demo).
 
 ---
 
@@ -18,17 +18,19 @@ more people onto the sideline on match day.
 - Browse, search and filter opportunities (type, category, location, availability, date range).
 - Job vs Duty presentation with correct due-date / time-window display.
 - Atomic claim / unclaim with server-enforced capacity, duplicate and Duty-overlap rules.
+- Flexible match-day coverage. Choose a start and end time from consecutive half-hours, with capacity enforced for every half-hour.
 - "Suggested For You" — preference-based recommendations (not verified qualifications).
 - My Shifts (upcoming / completed / withdrawn) and self-declared interests.
 - Profile with email-notification preferences and opt-in Volunteer Recognition.
+- Verified training badges on the volunteer profile and reusable eligibility for restricted Duties.
 - Waitlist: join, leave, and accept/decline time-limited offers.
 
 **Coordinator console**
 - Dashboard with understaffed gaps and recent activity.
 - Create / edit / cancel / complete opportunities with full validation.
 - Roster view and server-validated claim removal.
-- Coverage heatmap (season/date/location/category filters, upcoming-gap flag, cell drilldown).
-- Recurring duty templates with preview and idempotent generation.
+- Half-hour coverage heatmap with staffing counts, gaps, filters and roster drilldown.
+- Recurring Duty templates with preview and idempotent generation, including flexible coverage.
 - Volunteer Recognition board (opt-in, non-competitive, ties grouped).
 - CSV export (quote-escaped, formula-injection safe).
 - Admin configuration for locations, seasons and categories.
@@ -72,7 +74,7 @@ src/
   features/{auth,claims,opportunities,volunteer,coordinator,recognition,locations}/
   lib/{supabase,constants,utils,business-rules,sample-data}
 supabase/
-  migrations/00001..00009
+  migrations/00001..00011
   functions/{process-email-outbox,process-waitlist-offers,enqueue-daily-duties}
   seed.sql
 ```
@@ -111,6 +113,8 @@ Migrations live in `supabase/migrations/` and MUST be applied in order:
 7. `00007_phase7_security_hardening.sql` — `my_shifts_view` scoped to `auth.uid()` + capacity columns; anon revoked on coordinator/private views; view write-grants stripped.
 8. `00008_opportunity_lifecycle.sql` — past-date checks, lifecycle sync and the automated completion sweep. Enable `pg_cron` first.
 9. `00009_portal_qa_fixes.sql` — RPC grants, concurrent claims, waitlist transitions, restricted Duty eligibility, coverage and reminder fixes.
+10. `00010_match_day_coverage.sql` — flexible one-off and recurring coverage, atomic multi-slot booking, half-hour reporting and grouped notifications.
+11. `00011_training_badges.sql` — verified reusable training badges and eligibility across Duties that accept the same badge.
 
 ```bash
 npx supabase db push        # apply migrations to the linked project
@@ -158,7 +162,7 @@ Idempotency keys prevent duplicate sends; a failed send never rolls back a claim
 
 ## Deployment
 
-- **Database**: Supabase project; apply migrations 00001–00009 in order; load demo
+- **Database**: Supabase project. Apply migrations 00001–00011 in order. Load demo
   seed only in demo/staging.
 - **Auth**: set the production Site URL and redirect URLs (e.g.
   `https://your-domain/auth/callback`) in Supabase Auth settings and verify an emailed link containing the `next` query parameter preserves the requested portal.
@@ -171,10 +175,13 @@ Idempotency keys prevent duplicate sends; a failed send never rolls back a claim
   only) or a one-off `UPDATE profiles SET role='admin'` run by the project owner.
 
 ### Hosting costs & limitations
-Costs depend on the current Supabase and hosting plans and on email volume — **check
-current provider pricing at deployment time**. Free tiers have limits (database size,
-egress, Edge Function invocations, SMTP delivery quotas) that may require upgrading.
-No costs are asserted here because no production plan has been purchased/configured.
+Budget **A$0/month for a short judging demo** with Cloudflare Pages Free, one Supabase
+Free project, a provider subdomain and an existing club SMTP account with spare quota.
+Allow **about A$38/month or A$457/year** for one Supabase Pro project with the same
+frontend and SMTP assumptions. The estimate uses US$25/month and the 8 December 2026
+RBA rate of US$0.6561 per A$1. Taxes, domain renewal, a new email plan and usage
+overages are additional when applicable. Supabase Free pauses inactive projects
+after a week. [Cloudflare Pages](https://www.cloudflare.com/products/pages/) · [Supabase pricing](https://supabase.com/pricing) · [RBA exchange rates](https://www.rba.gov.au/statistics/frequency/exchange-rates.html)
 
 ---
 
@@ -198,6 +205,12 @@ No costs are asserted here because no production plan has been purchased/configu
 
 ## Known Limitations
 
+- Flexible coverage uses open sign-up and individual half-hour withdrawals in My Shifts.
+  Restricted approval and waitlists are available on ordinary fixed Duties.
+- Coordinators can use separate configurable categories and locations for Club Marshal,
+  Team Marshal and Match Day Supervisor Duties. Weekly team allocation is manual.
+  On restricted fixed Duties, staff can verify a named badge for reuse or grant
+  individual approval. Revoking a badge prevents future bookings that rely on it.
 - **Live end-to-end flows are now covered by `npm run test:e2e`.** The harness
   provisions temporary Volunteer/Coordinator/Admin auth users, obtains real JWTs via
   the password grant, and exercises sign-in, browse, create, claim, duplicate-claim,
@@ -208,6 +221,7 @@ No costs are asserted here because no production plan has been purchased/configu
   useful for UI-level checks.
 - **Email** uses the configured SMTP service. Verify the sender, credentials,
   delivery quota and inbox delivery before release.
-- **Bundle size**: single ~840 kB JS chunk (no code-splitting) — non-blocking.
+- **Bundle size**: routes load on demand. Vite still flags the shared entry chunk
+  (~653 kB minified, ~195 kB gzip).
 - **Demo mode** uses fictional data and a client-side role switch; it is for UI review
   only and must not be used as a security boundary (production uses RLS).

@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback } from 'react'
 import { supabase, isSupabaseConfigured } from '@/lib/supabase'
 import type { Opportunity } from '@/types'
 import { sampleOpportunities } from '@/lib/sample-data'
+import { utcToClubInput } from '@/lib/utils'
 
 export interface OpportunityFilters {
   search?: string
@@ -31,52 +32,56 @@ export function useOpportunities(filters?: OpportunityFilters) {
     }
 
     try {
+      const now = new Date().toISOString()
       const query = supabase
         .from('opportunity_with_counts')
         .select('*')
+        .in('status', ['open', 'full'])
+        .or(`start_time.gte.${now},due_date.gte.${now}`)
         .order('start_time', { ascending: true, nullsFirst: false })
         .order('due_date', { ascending: true, nullsFirst: false })
+        .order('id')
 
-      const { data, error: err } = await query
-
-      if (err) {
-        console.error('Error fetching opportunities from Supabase:', err)
-        setError(err.message)
-        setOpportunities([])
-      } else if (data) {
-        // Map to Opportunity type
-        const mapped: Opportunity[] = data.map((d: any) => ({
-          id: d.id,
-          title: d.title,
-          description: d.description,
-          type: d.type,
-          category: d.category,
-          location_id: d.location_id,
-          location: d.location_id ? { id: d.location_id, name: d.location_name || 'Figtree Oval', is_active: true } : undefined,
-          season_id: d.season_id,
-          season: d.season_id ? { id: d.season_id, name: d.season_name || 'Winter 2026', start_date: '2026-04-01', end_date: '2026-09-30', status: 'active' } : undefined,
-          required_volunteers: d.required_volunteers,
-          maximum_volunteers: d.maximum_volunteers,
-          due_date: d.due_date,
-          start_time: d.start_time,
-          end_time: d.end_time,
-          estimated_minutes: d.estimated_minutes,
-          status: d.status,
-          cancellation_deadline: d.cancellation_deadline,
-          enable_waitlist: d.enable_waitlist,
-          requires_approval: d.requires_approval,
-          template_id: d.template_id,
-          template_date: d.template_date,
-          created_by: d.created_by,
-          created_at: d.created_at,
-          updated_at: d.updated_at,
-          filled_count: Number(d.filled_count || 0),
-          remaining_places: Number(d.remaining_places || 0),
-          is_understaffed: Boolean(d.is_understaffed),
-          is_full: Boolean(d.is_full),
-        }))
-        setOpportunities(mapped)
+      const data: unknown[] = []
+      const pageSize = 500
+      for (let offset = 0; ; offset += pageSize) {
+        const { data: page, error: err } = await query.range(offset, offset + pageSize - 1)
+        if (err) throw err
+        data.push(...page)
+        if (page.length < pageSize) break
       }
+
+      setOpportunities(data.map((d: any) => ({
+        id: d.id,
+        title: d.title,
+        description: d.description,
+        type: d.type,
+        category: d.category,
+        location_id: d.location_id,
+        location: d.location_id ? { id: d.location_id, name: d.location_name || 'Figtree Oval', is_active: true } : undefined,
+        season_id: d.season_id,
+        season: d.season_id ? { id: d.season_id, name: d.season_name || 'Winter 2026', start_date: '2026-04-01', end_date: '2026-09-30', status: 'active' } : undefined,
+        required_volunteers: d.required_volunteers,
+        maximum_volunteers: d.maximum_volunteers,
+        due_date: d.due_date,
+        start_time: d.start_time,
+        end_time: d.end_time,
+        estimated_minutes: d.estimated_minutes,
+        status: d.status,
+        cancellation_deadline: d.cancellation_deadline,
+        enable_waitlist: d.enable_waitlist,
+        requires_approval: d.requires_approval,
+        coverage_group_id: d.coverage_group_id,
+        template_id: d.template_id,
+        template_date: d.template_date,
+        created_by: d.created_by,
+        created_at: d.created_at,
+        updated_at: d.updated_at,
+        filled_count: Number(d.filled_count || 0),
+        remaining_places: Number(d.remaining_places || 0),
+        is_understaffed: Boolean(d.is_understaffed),
+        is_full: Boolean(d.is_full),
+      })))
     } catch (exc: any) {
       console.error('Opportunity fetch exception:', exc)
       setError(exc.message)
@@ -127,15 +132,9 @@ export function useOpportunities(filters?: OpportunityFilters) {
     if (filters.dateFrom || filters.dateTo) {
       const effective = opp.start_time || opp.due_date
       if (!effective) return false
-      const effectiveMs = new Date(effective).getTime()
-      if (filters.dateFrom) {
-        const fromMs = new Date(`${filters.dateFrom}T00:00:00`).getTime()
-        if (effectiveMs < fromMs) return false
-      }
-      if (filters.dateTo) {
-        const toMs = new Date(`${filters.dateTo}T23:59:59`).getTime()
-        if (effectiveMs > toMs) return false
-      }
+      const clubDate = utcToClubInput(effective).slice(0, 10)
+      if (filters.dateFrom && clubDate < filters.dateFrom) return false
+      if (filters.dateTo && clubDate > filters.dateTo) return false
     }
 
     // Availability filter
@@ -147,8 +146,19 @@ export function useOpportunities(filters?: OpportunityFilters) {
     return true
   })
 
+  const coverageGroups = new Map<string, Opportunity>()
+  const visible = filteredOpportunities.filter((opportunity) => {
+    const group = opportunity.coverage_group_id
+    if (!group) return true
+    const first = coverageGroups.get(group)
+    if (!first || (first.remaining_places <= 0 && opportunity.remaining_places > 0)) {
+      coverageGroups.set(group, opportunity)
+    }
+    return !first
+  }).map((opportunity) => coverageGroups.get(opportunity.coverage_group_id ?? '') ?? opportunity)
+
   return {
-    opportunities: filteredOpportunities,
+    opportunities: visible,
     allOpportunities: opportunities,
     loading,
     error,

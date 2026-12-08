@@ -1,9 +1,9 @@
-import React, { useState } from 'react'
+import React, { useRef, useState } from 'react'
 import { useNavigate, Link } from 'react-router'
 import { PageHeader } from '@/components/shared/PageHeader'
 import { Button } from '@/components/ui/button'
 import { OpportunityForm } from '@/components/opportunities/OpportunityForm'
-import { useCoordinatorOpportunities } from '@/features/coordinator/useCoordinatorOpportunities'
+import { useCoordinatorOpportunities, type OpportunityInput } from '@/features/coordinator/useCoordinatorOpportunities'
 import { useLocations } from '@/features/locations/useLocations'
 import { useCategoryNames } from '@/features/coordinator/useAdminConfig'
 import { CATEGORIES } from '@/lib/constants'
@@ -17,14 +17,19 @@ export function OpportunityCreatePage() {
   const { create } = useCoordinatorOpportunities()
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const lastCoverage = useRef<{ form: string; id: string } | null>(null)
 
-  const handleSubmit = async (input: any) => {
+  const handleSubmit = async (input: OpportunityInput, flexible?: boolean) => {
     setSubmitting(true)
     setError(null)
-    const res = await create(input)
+    const form = JSON.stringify(input)
+    if (flexible && lastCoverage.current?.form !== form) {
+      lastCoverage.current = { form, id: crypto.randomUUID() }
+    }
+    const res = await create(input, flexible ? lastCoverage.current?.id : undefined)
     setSubmitting(false)
     if (res.success) {
-      navigate(`/coordinator/opportunities/${res.id}`)
+      navigate(flexible ? '/coordinator/heatmap' : `/coordinator/opportunities/${res.id}`)
     } else {
       setError(res.error || 'Failed to create opportunity.')
     }
@@ -44,6 +49,7 @@ export function OpportunityCreatePage() {
         </div>
       )}
       <OpportunityForm
+        allowFlexibleCoverage
         locations={locations}
         categories={categories}
         submitting={submitting}

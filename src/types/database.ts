@@ -9,6 +9,11 @@ export type Json =
 export interface Database {
   public: {
     Tables: {
+      volunteer_training_badges: {
+        Row: { volunteer_id: string; badge: string; badge_key: string; verified_by: string | null; verified_at: string }
+        Insert: never
+        Update: never
+      }
       profiles: {
         Row: {
           id: string
@@ -384,6 +389,23 @@ export interface Database {
           is_full: boolean
           location_name: string | null
           season_name: string | null
+          requires_approval: boolean
+          coverage_group_id: string | null
+          required_badge: string | null
+        }
+      }
+      coverage_half_hours: {
+        Row: {
+          duty_date: string
+          slot_time: string
+          slot_at: string
+          category: string
+          season_id: string | null
+          location_id: string | null
+          required_count: number
+          staffing_count: number
+          remaining_gap: number
+          is_upcoming: boolean
         }
       }
       coverage_summary: {
@@ -431,6 +453,10 @@ export interface Database {
       }
     }
     Functions: {
+      claim_coverage_window: {
+        Args: { p_group_id: string; p_start_time: string; p_end_time: string }
+        Returns: { success: boolean; error?: string }
+      }
       assign_restricted_duty: {
         Args: { p_opportunity_id: string; p_volunteer_id: string }
         Returns: { success: boolean; error?: string }

@@ -73,6 +73,8 @@ export function useOpportunity(opportunityId?: string) {
           cancellation_deadline: d.cancellation_deadline,
           enable_waitlist: d.enable_waitlist,
           requires_approval: d.requires_approval,
+          required_badge: d.required_badge,
+          coverage_group_id: d.coverage_group_id,
           template_id: d.template_id,
           template_date: d.template_date,
           created_by: d.created_by,

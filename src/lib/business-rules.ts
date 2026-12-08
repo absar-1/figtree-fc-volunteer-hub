@@ -59,6 +59,7 @@ export function selectSuggestions(input: {
   limit?: number
 }): Opportunity[] {
   const limit = input.limit ?? 3
+  const coverageGroups = new Set<string>()
   return input.opportunities
     .filter((opp) =>
       isEligibleSuggestion({
@@ -69,6 +70,12 @@ export function selectSuggestions(input: {
         now: input.now,
       })
     )
+    .filter(({ coverage_group_id: group }) => {
+      if (!group) return true
+      if (coverageGroups.has(group)) return false
+      coverageGroups.add(group)
+      return true
+    })
     .slice(0, limit)
 }
 

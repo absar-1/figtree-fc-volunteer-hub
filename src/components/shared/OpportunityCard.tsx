@@ -23,6 +23,7 @@ export function OpportunityCard({
   isClaimed = false,
 }: OpportunityCardProps) {
   const isJob = opportunity.type === 'job';
+  const flexible = variant === 'volunteer' && Boolean(opportunity.coverage_group_id);
   const effectiveStatus = opportunity.status === 'open' && opportunity.is_understaffed ? 'understaffed' : opportunity.status;
   const isFull = opportunity.status === 'full' || opportunity.remaining_places <= 0;
 
@@ -38,7 +39,9 @@ export function OpportunityCard({
               {opportunity.category}
             </span>
           </div>
-          <StatusBadge status={effectiveStatus} className="shrink-0 text-[11px]" />
+          {flexible
+            ? <Badge variant="secondary" className="shrink-0 text-[11px]">Flexible</Badge>
+            : <StatusBadge status={effectiveStatus} className="shrink-0 text-[11px]" />}
         </div>
 
         <h3 className="font-semibold text-base text-foreground line-clamp-1">
@@ -68,6 +71,7 @@ export function OpportunityCard({
             <span>
               {isJob
                 ? `Est. ${opportunity.estimated_minutes || 60} mins`
+                : flexible ? 'Choose your coverage time'
                 : opportunity.start_time && opportunity.end_time
                 ? formatTimeRange(opportunity.start_time, opportunity.end_time)
                 : 'Flexible time'}
@@ -80,15 +84,19 @@ export function OpportunityCard({
           </div>
         </div>
 
-        <CapacityIndicator
+        {!flexible && <CapacityIndicator
           filled={opportunity.filled_count}
           required={opportunity.required_volunteers}
           maximum={opportunity.maximum_volunteers}
-        />
+        />}
       </CardContent>
 
       <CardFooter className="p-4 pt-0">
-        {variant === 'volunteer' ? (
+        {flexible ? (
+          <Button asChild variant="outline" className="w-full text-xs">
+            <Link to={`/volunteer/opportunity/${opportunity.id}`}>View coverage times</Link>
+          </Button>
+        ) : variant === 'volunteer' ? (
           <div className="flex gap-2 w-full">
             <Button
               asChild

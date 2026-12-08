@@ -104,9 +104,55 @@ hard-coded pricing copied from old documentation.
 
 ## Portal QA rollout
 
-Apply migrations through `00009_portal_qa_fixes.sql` to staging before rolling out
+Apply migrations through `00011_training_badges.sql` to staging before rolling out
 the matching frontend. Deploy the current outbox worker with the SMTP and cron
 settings in [EMAIL_SETUP.md](EMAIL_SETUP.md). Verify both sign-in entry points and
 email callbacks, signed-in database access, waitlist acceptance and expiry, and
 delivery of a test message with an absolute opportunity link and a working
 email preferences link. Repeat the checks after production rollout.
+
+## Match-day demo
+
+Use fictional data and approved test inboxes in an isolated staging project.
+Provide judges with the staged URL, source access and distinct Volunteer and
+Coordinator sign-in details through the submission channel.
+
+1. Sign in as a Coordinator and create a Duty named **Club Marshal** at Harry
+   Graham Park. Turn on **Flexible match-day coverage**. Set the next available
+   Saturday, 8 am–1 pm Sydney time, with 6 required and 6 maximum per half-hour.
+   These numbers are illustrative. Configure the target for the club’s actual
+   needs. A recurring template can publish the same window on future Saturdays.
+2. On a phone, open Explore as a Volunteer and select **View coverage times**.
+   Book 9–10 am. Check that both half-hours appear in My Shifts and that one
+   confirmation arrives. Verify the sign-in journey separately using an emailed
+   link and record the time needed to complete the booking.
+3. Check Coverage as a Coordinator. The 9 and 9:30 am cells each show one booked
+   place. With a fully staffed test half-hour, verify that a booking across it
+   fails and leaves the other half-hours untouched.
+4. Withdraw from the 9:30 am half-hour in My Shifts. Refresh Coverage and confirm
+   that only that half-hour reopens. Open its roster and export the CSV.
+5. Repeat a conventional Job claim. Create two fixed restricted Match Day
+   Supervisor Duties with the same named training badge. Verify the volunteer's
+   badge once, then confirm it appears in their profile and qualifies them for
+   both Duties. Check individual approvals, reminders, waitlists and role redirects.
+
+The [database regression script](../supabase/tests/match_day_coverage.sql) runs
+inside a transaction on a disposable PostgreSQL project with all migrations applied.
+It checks booking rollback, exact withdrawal, recurring generation and badge
+eligibility. Run it with `psql -v ON_ERROR_STOP=1 -f supabase/tests/match_day_coverage.sql`.
+
+## Club handover rehearsal
+
+Have a club administrator verify access to the repository, hosting dashboard,
+Supabase project and SMTP account. Record the site origin, Auth redirects,
+environment variable names, scheduled jobs and credential owners in the club's
+password manager.
+
+Take a database backup using the club-controlled account. Rehearse restoration
+into a disposable project using the provider's restore process, including Auth
+records and their user IDs. Reconfigure the hostname, Auth redirects, SMTP, Edge
+secrets and schedules on the target. Verify account sign-in, roster counts and
+CSV export before opening access or retiring the old project.
+
+See [the README cost estimate](../README.md#hosting-costs--limitations) for the
+demo and ongoing club budget assumptions.

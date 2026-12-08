@@ -7,6 +7,7 @@ import { Switch } from '@/components/ui/switch'
 import { CheckCircle, Mail, Trophy, User } from 'lucide-react'
 import { useAuth } from '@/features/auth/useAuth'
 import { useEmailPreferences } from '@/features/volunteer/useEmailPreferences'
+import { supabase, isSupabaseConfigured } from '@/lib/supabase'
 
 export function ProfilePage() {
   const { profile, updateProfile } = useAuth()
@@ -17,6 +18,20 @@ export function ProfilePage() {
   const [saved, setSaved] = useState(false)
   const [saving, setSaving] = useState(false)
   const [saveError, setSaveError] = useState<string | null>(null)
+  const [badges, setBadges] = useState<{ badge: string }[]>([])
+  const [badgesError, setBadgesError] = useState(false)
+
+  useEffect(() => {
+    if (!profile?.id || !isSupabaseConfigured) return
+    let current = true
+    supabase.from('volunteer_training_badges').select('badge').eq('volunteer_id', profile.id).order('badge')
+      .then(({ data, error }) => {
+        if (!current) return
+        setBadges(data ?? [])
+        setBadgesError(Boolean(error))
+      })
+    return () => { current = false }
+  }, [profile?.id])
 
   // Local mirrors for the email preference controls
   const [masterLocal, setMasterLocal] = useState(masterEnabled)
@@ -89,6 +104,20 @@ export function ProfilePage() {
           </div>
         </CardContent>
       </Card>
+
+      {isSupabaseConfigured && (
+        <Card>
+          <CardHeader><CardTitle className="text-base">Verified training badges</CardTitle></CardHeader>
+          <CardContent>
+            {badgesError ? <p role="alert" className="text-sm text-error">Could not load your badges.</p>
+              : badges.length > 0 ? (
+                <ul className="list-disc pl-5 text-sm">
+                  {badges.map(({ badge }) => <li key={badge}>{badge}</li>)}
+                </ul>
+              ) : <p className="text-sm text-foreground-muted">A coordinator can verify training for restricted Duties.</p>}
+          </CardContent>
+        </Card>
+      )}
 
       {/* Email Policy & Settings */}
       <Card className="bg-surface border-border shadow-xs">

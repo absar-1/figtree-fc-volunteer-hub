@@ -1,4 +1,5 @@
 import React, { useMemo, useState, useCallback } from 'react'
+import { Link } from 'react-router'
 import { PageHeader } from '@/components/shared/PageHeader'
 import { Card } from '@/components/ui/card'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
@@ -11,29 +12,8 @@ import { useLocations } from '@/features/locations/useLocations'
 import { useAdminSeasons, useCategoryNames } from '@/features/coordinator/useAdminConfig'
 import { supabase, isSupabaseConfigured } from '@/lib/supabase'
 import { formatDate, utcToClubInput } from '@/lib/utils'
-import type { Opportunity } from '@/types'
+import type { Database } from '@/types/database'
 import { AlertCircle, Calendar } from 'lucide-react'
-
-const HOUR_LABELS: Record<number, string> = {
-  6: '6–8 AM',
-  7: '7–9 AM',
-  8: '8–10 AM',
-  9: '9–11 AM',
-  10: '10 AM–12 PM',
-  11: '11 AM–1 PM',
-  12: '12–2 PM',
-  13: '1–3 PM',
-  14: '2–4 PM',
-  15: '3–5 PM',
-  16: '4–6 PM',
-  17: '5–7 PM',
-  18: '6–8 PM',
-  19: '7–9 PM',
-}
-
-function hourLabel(h: number): string {
-  return HOUR_LABELS[h] || `${h}:00`
-}
 
 function gapBadge(cell: Pick<CoverageCell, 'remaining_gap'>) {
   if (cell.remaining_gap <= 0) {
@@ -58,17 +38,20 @@ function gapBadge(cell: Pick<CoverageCell, 'remaining_gap'>) {
 }
 
 interface DrillOpps {
+  slotAt: string
   title: string
   subtitle: string
-  opportunities: Opportunity[]
+  opportunities: Pick<Database['public']['Views']['opportunity_with_counts']['Row'],
+    'id' | 'title' | 'status' | 'required_volunteers' | 'maximum_volunteers' | 'filled_count' | 'remaining_places'>[]
   loading: boolean
+  error?: string
 }
 
 export function HeatmapPage() {
   const [seasonId, setSeasonId] = useState<string>('all')
   const [locationId, setLocationId] = useState<string>('all')
   const [category, setCategory] = useState<string>('all')
-  const [dateFrom, setDateFrom] = useState('')
+  const [dateFrom, setDateFrom] = useState(() => utcToClubInput(new Date().toISOString()).slice(0, 10))
   const [dateTo, setDateTo] = useState('')
   const [drill, setDrill] = useState<DrillOpps | null>(null)
 
@@ -95,17 +78,18 @@ export function HeatmapPage() {
     return Array.from(map.entries()).sort((a, b) => a[0].localeCompare(b[0]))
   }, [cells])
 
-  const hourSlots = useMemo(() => {
-    const set = new Set<number>()
-    cells.forEach((c) => set.add(c.hour_slot))
-    return Array.from(set).sort((a, b) => a - b)
+  const halfHours = useMemo(() => {
+    const set = new Set<string>()
+    cells.forEach((c) => set.add(c.slot_time))
+    return Array.from(set).sort((a, b) => a.localeCompare(b))
   }, [cells])
 
   const openDrilldown = useCallback(
     async (cell: CoverageCell) => {
       setDrill({
+        slotAt: cell.slot_at,
         title: 'Duties in this time slot',
-        subtitle: `${formatDate(cell.duty_date)} · ${hourLabel(cell.hour_slot)}`,
+        subtitle: `${formatDate(cell.duty_date)} · ${cell.slot_time}`,
         opportunities: [],
         loading: true,
       })
@@ -113,45 +97,20 @@ export function HeatmapPage() {
         setDrill((d) => (d ? { ...d, loading: false } : d))
         return
       }
-      const startH = cell.hour_slot
+      const slotEnd = new Date(Date.parse(cell.slot_at) + 30 * 60 * 1000).toISOString()
       let query = supabase
         .from('opportunity_with_counts')
-        .select('*')
+        .select('id,title,status,required_volunteers,maximum_volunteers,filled_count,remaining_places')
         .eq('type', 'duty')
         .in('status', ['open', 'full', 'completed'])
+        .lt('start_time', slotEnd).gt('end_time', cell.slot_at)
       if (category !== 'all') query = query.eq('category', category)
       if (locationId !== 'all') query = query.eq('location_id', locationId)
       if (seasonId !== 'all') query = query.eq('season_id', seasonId)
-      const { data } = await query
-      const mapped: Opportunity[] = (data as any[] || [])
-        .filter((d) => {
-          if (!d.start_time) return false
-          const localStart = utcToClubInput(d.start_time)
-          return localStart.slice(0, 10) === cell.duty_date && Number(localStart.slice(11, 13)) === startH
-        })
-        .map((d) => ({
-          id: d.id,
-          title: d.title,
-          description: d.description,
-          type: d.type,
-          category: d.category,
-          location_id: d.location_id,
-          location: d.location_id ? { id: d.location_id, name: d.location_name || 'Venue', is_active: true } : undefined,
-          required_volunteers: d.required_volunteers,
-          maximum_volunteers: d.maximum_volunteers,
-          start_time: d.start_time,
-          end_time: d.end_time,
-          status: d.status,
-          enable_waitlist: d.enable_waitlist,
-          created_by: d.created_by,
-          created_at: d.created_at,
-          updated_at: d.updated_at,
-          filled_count: Number(d.filled_count || 0),
-          remaining_places: Number(d.remaining_places || 0),
-          is_understaffed: Boolean(d.is_understaffed),
-          is_full: Boolean(d.is_full),
-        }))
-      setDrill((d) => (d ? { ...d, opportunities: mapped, loading: false } : d))
+      const { data, error } = await query
+      setDrill((d) => d?.slotAt === cell.slot_at
+        ? { ...d, opportunities: data ?? [], loading: false, error: error?.message }
+        : d)
     },
     [category, locationId, seasonId]
   )
@@ -162,7 +121,7 @@ export function HeatmapPage() {
     <div className="space-y-6">
       <PageHeader
         title="Coordinator Coverage Heatmap"
-        subtitle="Aggregated staffing coverage by date, time, category and venue — select a cell to see the underlying duties"
+        subtitle="Staffing for Duties that overlap each half-hour in Sydney time. Select a cell to inspect the roster."
         action={
           <RefreshButton onClick={refresh} />
         }
@@ -242,25 +201,33 @@ export function HeatmapPage() {
               <thead className="bg-surface-muted text-foreground-muted border-b border-border font-semibold uppercase tracking-wider text-[10px]">
                 <tr>
                   <th className="p-3 w-28">Date</th>
-                  {hourSlots.map((h) => <th key={h} className="p-3 text-center whitespace-nowrap">{hourLabel(h)}</th>)}
+                  {halfHours.map((h) => <th key={h} className="p-3 text-center whitespace-nowrap">{h}</th>)}
                 </tr>
               </thead>
               <tbody className="divide-y divide-border">
                 {byDate.map(([date, dayCells]) => (
                   <tr key={date} className="hover:bg-surface-hover transition-colors">
                     <td className="p-3 font-semibold text-foreground whitespace-nowrap">{formatDate(date)}</td>
-                    {hourSlots.map((h) => {
-                      const matchingCells = dayCells.filter((cell) => cell.hour_slot === h)
-                      const [first] = matchingCells
+                    {halfHours.map((h) => {
+                      const intervals = dayCells.filter((cell) => cell.slot_time === h)
+                      const distinctStarts = [...new Set(intervals.map((cell) => cell.slot_at))]
                       return (
                         <td key={h} className="p-2 text-center">
-                          {first ? (
-                            <button type="button" onClick={() => openDrilldown(first)} className="cursor-pointer hover:opacity-80 transition-opacity" title="View duties">
-                              {gapBadge({ remaining_gap: matchingCells.reduce((total, cell) => total + cell.remaining_gap, 0) })}
-                            </button>
-                          ) : (
+                          {distinctStarts.length === 0 ? (
                             <span className="text-[10px] text-foreground-subtle">—</span>
-                          )}
+                          ) : distinctStarts.map((slotAt, index) => {
+                            const matching = intervals.filter((cell) => cell.slot_at === slotAt)
+                            return (
+                              <button key={slotAt} type="button" onClick={() => openDrilldown(matching[0])}
+                                className="block mx-auto p-1 cursor-pointer hover:opacity-80" title="View duties">
+                                {distinctStarts.length > 1 && <span className="block text-[10px]">{index === 0 ? 'First occurrence' : 'Second occurrence'}</span>}
+                                {gapBadge({ remaining_gap: matching.reduce((total, cell) => total + cell.remaining_gap, 0) })}
+                                <span className="block whitespace-nowrap text-[10px] text-foreground-muted mt-1">
+                                  {matching.reduce((total, cell) => total + cell.staffing_count, 0)} staffed / {matching.reduce((total, cell) => total + cell.required_count, 0)} needed
+                                </span>
+                              </button>
+                            )
+                          })}
                         </td>
                       )
                     })}
@@ -282,6 +249,8 @@ export function HeatmapPage() {
             </DialogHeader>
             {drill.loading ? (
               <CardSkeleton />
+            ) : drill.error ? (
+              <p role="alert" className="text-xs text-error">Could not load the roster.</p>
             ) : drill.opportunities.length === 0 ? (
               <p className="text-xs text-foreground-muted">No individual duties matched this cell.</p>
             ) : (
@@ -289,7 +258,7 @@ export function HeatmapPage() {
                 {drill.opportunities.map((o) => (
                   <li key={o.id} className="p-3 rounded-lg bg-surface-hover border border-border text-xs">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="font-semibold text-foreground">{o.title}</span>
+                      <Link className="font-semibold text-foreground underline" to={`/coordinator/opportunities/${o.id}`}>{o.title}</Link>
                       {o.status === 'completed'
                         ? <span className="text-foreground-muted">Completed</span>
                         : gapBadge({ remaining_gap: Math.max(0, o.required_volunteers - o.filled_count) })}

@@ -9,8 +9,9 @@ export interface TemplateInput {
   type: 'job' | 'duty'
   category: string
   location_id: string
-  season_id?: string
+  season_id?: string | null
   weekday: number
+  flexible_coverage?: boolean
   start_time?: string | null
   end_time?: string | null
   due_time?: string | null
@@ -40,6 +41,7 @@ function mapRow(d: any): RecurringTemplate {
     location: d.location_id ? { id: d.location_id, name: d.location_name || 'Venue', is_active: true } : undefined,
     season_id: d.season_id,
     weekday: d.weekday,
+    flexible_coverage: d.flexible_coverage,
     start_time: d.start_time,
     end_time: d.end_time,
     due_time: d.due_time,
@@ -84,7 +86,15 @@ export function useTemplates() {
     if (input.valid_until < input.valid_from) {
       return { success: false, error: 'Valid-until date must be on or after valid-from date.' }
     }
-    const payload = { ...input, created_by: id ? undefined : profile?.id ?? null, updated_at: new Date().toISOString() }
+    const flexibleCoverage = input.type === 'duty' && Boolean(input.flexible_coverage)
+    const halfHour = /^(?:[01]\d|2[0-3]):(?:00|30)(?::00)?$/
+    if (flexibleCoverage && (!halfHour.test(input.start_time ?? '') || !halfHour.test(input.end_time ?? ''))) {
+      return { success: false, error: 'Flexible coverage needs start and end times on half-hour boundaries.' }
+    }
+    const payload = {
+      ...input, flexible_coverage: flexibleCoverage,
+      created_by: id ? undefined : profile?.id ?? null, updated_at: new Date().toISOString(),
+    }
     if (id) {
       const { error: err } = await (supabase.from('recurring_templates') as any).update(payload).eq('id', id)
       if (err) return { success: false, error: err.message }

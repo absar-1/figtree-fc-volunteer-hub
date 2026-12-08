@@ -48,6 +48,8 @@ export interface Opportunity {
   cancellation_deadline?: string
   enable_waitlist: boolean
   requires_approval?: boolean
+  required_badge?: string | null
+  coverage_group_id?: string | null
   template_id?: string
   template_date?: string
   created_by: string
@@ -87,6 +89,7 @@ export interface RecurringTemplate {
   location?: Location
   season_id?: string
   weekday: number
+  flexible_coverage?: boolean
   start_time?: string
   end_time?: string
   due_time?: string

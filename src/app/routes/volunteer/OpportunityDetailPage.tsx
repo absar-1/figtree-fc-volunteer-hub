@@ -3,6 +3,7 @@ import { useParams, Link, useNavigate } from 'react-router';
 import { useOpportunity } from '@/features/opportunities/useOpportunity';
 import { useClaims } from '@/features/claims/useClaims';
 import { useAuth } from '@/features/auth/useAuth';
+import { CoverageBooking } from '@/features/volunteer/CoverageBooking';
 import { StatusBadge } from '@/components/shared/StatusBadge';
 import { CapacityIndicator } from '@/components/shared/CapacityIndicator';
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
@@ -299,9 +300,9 @@ export function OpportunityDetailPage() {
                   {claimLoading ? 'Processing...' : 'Cancel My Commitment'}
                 </Button>
               </div>
-            ) : isPast ? (
+            ) : opportunity.coverage_group_id ? null : isPast ? (
               <Button variant="secondary" className="w-full cursor-not-allowed" disabled>
-                This shift has already ended
+                Sign-ups for this opportunity have closed
               </Button>
             ) : isFull || (canUseWaitlist && hasWaitlistEntry) ? (
               canUseWaitlist ? (
@@ -378,8 +379,24 @@ export function OpportunityDetailPage() {
         </CardContent>
       </Card>
 
+      {opportunity.coverage_group_id && user && (
+        <CoverageBooking
+          key={opportunity.coverage_group_id}
+          groupId={opportunity.coverage_group_id}
+          volunteerId={user.id}
+          onBooked={() => {
+            setNotice('Coverage booked. Your half-hours are listed in My Shifts.');
+            refresh();
+          }}
+        />
+      )}
+
       {opportunity.requires_approval && (
-        <p className="text-sm text-foreground-muted">This Duty requires coordinator approval. Contact a coordinator to confirm your eligibility.</p>
+        <p className="text-sm text-foreground-muted">
+          {opportunity.required_badge
+            ? `This Duty accepts the ${opportunity.required_badge} badge or individual coordinator approval.`
+            : 'This Duty requires coordinator approval. Contact a coordinator to confirm your eligibility.'}
+        </p>
       )}
       <ConfirmDialog
         open={showConfirm}
