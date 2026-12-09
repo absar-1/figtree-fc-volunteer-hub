@@ -63,43 +63,43 @@ export function SignInPage({ coordinator = false }: { coordinator?: boolean }) {
   }
 
   return (
-    <main className="grid min-h-dvh place-items-center bg-background px-4 py-6 sm:py-10">
-      <div className="w-full max-w-md space-y-5">
+    <main className="grid min-h-dvh place-items-center bg-background px-4 py-4 sm:py-6 [@media(max-height:640px)]:py-2">
+      <div className="w-full max-w-md space-y-4 [@media(max-height:640px)]:space-y-2.5">
         <header className="space-y-2 text-center">
-          <Logo className="mx-auto size-16" alt="" />
+          <Logo className="mx-auto size-14 [@media(max-height:640px)]:size-10" alt="" />
           <div>
-            <p className="font-display text-2xl font-bold leading-none tracking-wider text-brand-deep">
+            <p className="font-display text-xl font-bold sm:text-2xl leading-none tracking-wider text-brand-deep">
               FIGTREE FOOTBALL CLUB
             </p>
             <p className="mt-1 text-sm text-foreground-muted">Volunteer Hub</p>
           </div>
         </header>
 
-        <Card className="gap-0 rounded-2xl border-border bg-surface py-0 shadow-sm">
-          <CardHeader className="gap-0 p-5 pb-0 sm:p-7 sm:pb-0">
-            <nav aria-label="Choose sign-in portal" className="mx-auto grid w-full max-w-64 grid-cols-2 gap-1 rounded-lg bg-surface-muted p-1">
+        <Card className="rounded-2xl border-border bg-surface shadow-sm">
+          <CardHeader className="space-y-0 gap-0 px-5 pt-4 pb-0 sm:px-7 [@media(max-height:640px)]:pt-2.5">
+            <nav aria-label="Choose sign-in portal" className="mx-auto grid w-full max-w-52 grid-cols-2 gap-0.5 rounded-lg border border-border-muted bg-surface-muted p-0.5">
               <Link to="/auth/sign-in" aria-current={!coordinator ? 'page' : undefined}
                 className="signin-portal-link">
-                <UserRound className="size-3.5 shrink-0" aria-hidden="true" />
+                <UserRound className="size-3 shrink-0" aria-hidden="true" />
                 Volunteer
               </Link>
               <Link to="/auth/coordinator/sign-in" aria-current={coordinator ? 'page' : undefined}
                 className="signin-portal-link">
-                <ShieldCheck className="size-3.5 shrink-0" aria-hidden="true" />
+                <ShieldCheck className="size-3 shrink-0" aria-hidden="true" />
                 Coordinator
               </Link>
             </nav>
-            <h1 className="mt-5 text-2xl font-bold tracking-tight text-brand-deep">
+            <h1 className="mt-3 text-[1.375rem] font-bold leading-tight tracking-tight text-brand-deep sm:text-2xl">
               {coordinator ? 'Coordinator sign in' : 'Volunteer sign in'}
             </h1>
-            <CardDescription className="mt-1.5 text-sm leading-relaxed">
-              {coordinator ? 'For club coordinators and administrators.' : 'Find volunteer opportunities and manage your shifts.'}
+            <CardDescription className="mt-1 text-sm leading-snug">
+              {coordinator ? 'For club coordinators and administrators.' : 'Find opportunities and manage your shifts.'}
             </CardDescription>
           </CardHeader>
 
-          <CardContent className="p-5 pt-5 sm:p-7 sm:pt-5">
+          <CardContent className="px-5 py-4 sm:px-7 [@media(max-height:640px)]:py-2.5">
             {error && (
-              <p role="alert" className="mb-4 rounded-lg border border-error-border bg-error-bg p-3 text-sm text-error">
+              <p role="alert" className="mb-3 rounded-md border border-error-border bg-error-bg px-3 py-2 text-sm leading-snug text-error">
                 {error}
               </p>
             )}
@@ -117,26 +117,26 @@ export function SignInPage({ coordinator = false }: { coordinator?: boolean }) {
                 </Button>
               </div>
             ) : (
-              <form onSubmit={handlePasswordLogin} className="space-y-4">
-                <div className="space-y-1.5">
-                  <label htmlFor="sign-in-email" className="block text-sm font-semibold">Email address</label>
+              <form onSubmit={handlePasswordLogin} className="space-y-3 [@media(max-height:640px)]:space-y-2">
+                <div className="space-y-1">
+                  <label htmlFor="sign-in-email" className="block text-[13px] font-semibold leading-5 text-brand-deep">Email address</label>
                   <Input id="sign-in-email" name="email" type="email" value={email}
                     onChange={(e) => setEmail(e.target.value)} placeholder="name@example.com"
-                    autoComplete="username" required className="h-11 rounded-lg" />
+                    autoComplete="username" required className="h-10 rounded-lg" />
                 </div>
-                <div className="space-y-1.5">
-                  <label htmlFor="sign-in-password" className="block text-sm font-semibold">Password</label>
+                <div className="space-y-1">
+                  <label htmlFor="sign-in-password" className="block text-[13px] font-semibold leading-5 text-brand-deep">Password</label>
                   <Input id="sign-in-password" name="password" type="password" value={password}
                     onChange={(e) => setPassword(e.target.value)} placeholder="Enter your password"
-                    autoComplete="current-password" required className="h-11 rounded-lg" />
+                    autoComplete="current-password" required className="h-10 rounded-lg" />
                 </div>
-                <div className="space-y-2.5 pt-1">
-                  <Button type="submit" loading={pending === 'password'} disabled={pending !== null} className="h-11 w-full rounded-lg font-semibold">
+                <div className="space-y-2">
+                  <Button type="submit" loading={pending === 'password'} disabled={pending !== null} className="h-10 w-full rounded-lg font-semibold">
                     {pending !== 'password' && <Lock aria-hidden="true" />}
                     {pending === 'password' ? 'Signing in…' : 'Sign in'}
                   </Button>
                   <Button type="button" variant="outline" loading={pending === 'link'} disabled={pending !== null}
-                    onClick={handleMagicLink} className="h-11 w-full rounded-lg font-semibold">
+                    onClick={handleMagicLink} className="h-10 w-full rounded-lg font-semibold">
                     {pending !== 'link' && <Mail aria-hidden="true" />}
                     {pending === 'link' ? 'Sending link…' : 'Email me a sign-in link'}
                   </Button>
@@ -145,7 +145,7 @@ export function SignInPage({ coordinator = false }: { coordinator?: boolean }) {
             )}
           </CardContent>
           {!coordinator && !sent && (
-            <div className="border-t border-border px-5 py-4 text-center text-sm text-foreground-muted">
+            <div className="rounded-b-2xl border-t border-border-muted bg-surface-hover px-5 py-3 text-center text-[13px] leading-5 text-foreground-muted [@media(max-height:640px)]:py-2">
               New to the hub?{' '}
               <Link to="/auth/sign-up" className="font-semibold text-brand-primary underline underline-offset-4">Create an account</Link>
             </div>
