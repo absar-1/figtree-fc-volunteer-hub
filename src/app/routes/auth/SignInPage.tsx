@@ -5,7 +5,6 @@ import { Input } from '@/components/ui/input'
 import { Mail, CheckCircle2, Lock, ShieldCheck, UserRound } from 'lucide-react'
 import { Link, useNavigate, useLocation } from 'react-router'
 import { useAuth } from '@/features/auth/useAuth'
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog'
 import { Logo } from '@/components/shared/Logo'
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
@@ -16,7 +15,6 @@ export function SignInPage({ coordinator = false }: { coordinator?: boolean }) {
   const [sent, setSent] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [pending, setPending] = useState<'password' | 'link' | null>(null)
-  const [showSignUp, setShowSignUp] = useState(false)
 
   const { signInWithOtp, signInWithPassword } = useAuth()
   const navigate = useNavigate()
@@ -42,11 +40,8 @@ export function SignInPage({ coordinator = false }: { coordinator?: boolean }) {
     const res = await signInWithPassword(email.trim(), password)
     setPending(null)
 
-    if (res.error && coordinator) {
-      setError('Sign-in failed. Check your details or contact your club administrator.')
-    } else if (res.error) {
-      // Supabase returns the same error for unknown email and wrong password.
-      setShowSignUp(true)
+    if (res.error) {
+      setError('We couldn’t sign you in. Check your details and try again.')
     } else {
       navigate(from, { replace: true })
     }
@@ -61,24 +56,17 @@ export function SignInPage({ coordinator = false }: { coordinator?: boolean }) {
     setPending(null)
 
     if (res.error) {
-      const msg = res.error.message.toLowerCase()
-      if (coordinator) {
-        setError('The sign-in link could not be sent. Check your email address or contact your club administrator.')
-      } else if (msg.includes('not found') || msg.includes('not allowed') || msg.includes('signup')) {
-        setShowSignUp(true)
-      } else {
-        setError(res.error.message)
-      }
+      setError('We couldn’t send a sign-in link. Check your email address and try again.')
     } else {
       setSent(true)
     }
   }
 
   return (
-    <main className="grid min-h-screen items-start justify-items-center bg-background px-4 py-6 sm:items-center sm:py-10">
+    <main className="grid min-h-dvh place-items-center bg-background px-4 py-6 sm:py-10">
       <div className="w-full max-w-md space-y-5">
-        <header className="flex items-center justify-center gap-3">
-          <Logo className="size-14" alt="" />
+        <header className="space-y-2 text-center">
+          <Logo className="mx-auto size-16" alt="" />
           <div>
             <p className="font-display text-2xl font-bold leading-none tracking-wider text-brand-deep">
               FIGTREE FOOTBALL CLUB
@@ -89,15 +77,15 @@ export function SignInPage({ coordinator = false }: { coordinator?: boolean }) {
 
         <Card className="gap-0 rounded-2xl border-border bg-surface py-0 shadow-sm">
           <CardHeader className="gap-0 p-5 pb-0 sm:p-7 sm:pb-0">
-            <nav aria-label="Choose sign-in portal" className="grid grid-cols-2 gap-1 rounded-xl bg-surface-muted p-1">
+            <nav aria-label="Choose sign-in portal" className="mx-auto grid w-full max-w-64 grid-cols-2 gap-1 rounded-lg bg-surface-muted p-1">
               <Link to="/auth/sign-in" aria-current={!coordinator ? 'page' : undefined}
                 className="signin-portal-link">
-                <UserRound className="size-4 shrink-0" aria-hidden="true" />
+                <UserRound className="size-3.5 shrink-0" aria-hidden="true" />
                 Volunteer
               </Link>
               <Link to="/auth/coordinator/sign-in" aria-current={coordinator ? 'page' : undefined}
                 className="signin-portal-link">
-                <ShieldCheck className="size-4 shrink-0" aria-hidden="true" />
+                <ShieldCheck className="size-3.5 shrink-0" aria-hidden="true" />
                 Coordinator
               </Link>
             </nav>
@@ -117,11 +105,12 @@ export function SignInPage({ coordinator = false }: { coordinator?: boolean }) {
             )}
 
             {sent ? (
-              <div className="space-y-4">
-                <div role="status" className="rounded-lg border border-success-border bg-success-bg p-4 text-sm">
-                  <CheckCircle2 className="mb-2 size-5 text-success" aria-hidden="true" />
-                  <p className="font-semibold">Check your inbox</p>
-                  <p className="mt-1 text-foreground-muted">We sent a secure sign-in link to <strong className="break-all">{email}</strong>.</p>
+              <div className="space-y-4 text-center">
+                <div role="status" className="space-y-2 rounded-lg border border-success-border bg-success-bg p-4 text-sm">
+                  <CheckCircle2 className="mx-auto size-6 text-success" aria-hidden="true" />
+                  <p className="font-semibold text-green-800">Sign-in link sent</p>
+                  <p className="leading-relaxed text-foreground-muted">Check your inbox and open the link to continue.</p>
+                  <p className="break-words font-semibold">{email.trim()}</p>
                 </div>
                 <Button variant="outline" onClick={() => setSent(false)} className="w-full">
                   Use a different sign-in method
@@ -164,26 +153,6 @@ export function SignInPage({ coordinator = false }: { coordinator?: boolean }) {
         </Card>
       </div>
 
-      <Dialog open={showSignUp} onOpenChange={setShowSignUp}>
-        <DialogContent className="sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle>Couldn’t sign in</DialogTitle>
-            <DialogDescription className="text-sm text-foreground leading-relaxed">
-              No account exists for <strong>{email}</strong>, or the password is incorrect.
-              <br />
-              Try signing in with a magic link, or create an account if you're new.
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setShowSignUp(false)} className="cursor-pointer">
-              Try Again
-            </Button>
-            <Button onClick={() => navigate('/auth/sign-up')} className="cursor-pointer">
-              Create Account
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
     </main>
   )
 }

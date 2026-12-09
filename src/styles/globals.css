@@ -125,7 +125,7 @@ textarea,
 }
 
 .signin-portal-link {
-  @apply flex min-h-11 min-w-0 items-center justify-center gap-1.5 rounded-lg px-2 text-sm font-semibold text-brand-primary transition-colors hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-brand-primary;
+  @apply flex min-h-10 min-w-0 items-center justify-center gap-1.5 rounded-md px-2 text-xs font-semibold text-brand-primary transition-colors hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-brand-primary;
 }
 
 .signin-portal-link[aria-current="page"] {
