@@ -11,6 +11,7 @@ interface AuthContextType {
   role: UserRole
   isLoading: boolean
   isConfigured: boolean
+  sessionExpired: boolean
   signInWithOtp: (email: string, fullName?: string, shouldCreateUser?: boolean, returnTo?: string) => Promise<{ error: Error | null }>
   signInWithPassword: (email: string, password: string) => Promise<{ error: Error | null }>
   signUp: (email: string, password: string, fullName: string) => Promise<{ error: Error | null; status: 'confirmation' | 'signed-in' | 'existing' }>
@@ -30,7 +31,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null)
   const [profile, setProfile] = useState<Profile | null>(null)
   const [isLoading, setIsLoading] = useState(true)
+  const [sessionExpired, setSessionExpired] = useState(false)
   const activeUser = useRef<string | undefined>(undefined)
+  const activeSession = useRef<Session | null>(null)
+  const signingOut = useRef(false)
   const profileRequest = useRef(0)
 
   const fetchProfile = useCallback(async (userId: string) => {
@@ -81,26 +85,57 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
 
     // Supabase emits INITIAL_SESSION as well as later auth changes.
-    let refreshTimer: number | undefined
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+    let profileTimer: number | undefined
+    let expiryTimer: number | undefined
+    const applySession = (session: Session | null) => {
+      activeSession.current = session
       const userId = session?.user.id
       const accountChanged = userId !== activeUser.current
       activeUser.current = userId
       setSession(session)
       setUser(session?.user ?? null)
-      window.clearTimeout(refreshTimer)
+      window.clearTimeout(profileTimer)
       if (userId) {
         if (accountChanged) setIsLoading(true)
         // Release the auth callback before making another Supabase request.
-        refreshTimer = window.setTimeout(() => void fetchProfile(userId), 0)
+        profileTimer = window.setTimeout(() => void fetchProfile(userId), 0)
       } else {
         setProfile(null)
         setIsLoading(false)
       }
+    }
+    const checkExpiry = () => {
+      window.clearTimeout(expiryTimer)
+      const expiresAt = activeSession.current?.expires_at
+      if (!expiresAt) return
+      const remaining = expiresAt * 1000 - Date.now()
+      if (remaining > 0) {
+        expiryTimer = window.setTimeout(checkExpiry, Math.min(remaining, 2_147_483_647))
+        return
+      }
+      setSessionExpired(true)
+      applySession(null)
+      void supabase.auth.signOut({ scope: 'local' }).catch(console.error)
+    }
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+      if (session) {
+        setSessionExpired(false)
+      } else if (event === 'SIGNED_OUT' && activeSession.current && !signingOut.current) {
+        setSessionExpired(true)
+      }
+      applySession(session)
+      window.clearTimeout(expiryTimer)
+      // Run outside the auth callback so local sign-out can acquire the auth lock.
+      if (session) expiryTimer = window.setTimeout(checkExpiry, 0)
     })
+    window.addEventListener('focus', checkExpiry)
+    document.addEventListener('visibilitychange', checkExpiry)
 
     return () => {
-      window.clearTimeout(refreshTimer)
+      window.clearTimeout(profileTimer)
+      window.clearTimeout(expiryTimer)
+      window.removeEventListener('focus', checkExpiry)
+      document.removeEventListener('visibilitychange', checkExpiry)
       subscription.unsubscribe()
     }
   }, [demoRole, fetchProfile])
@@ -189,7 +224,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const signOut = async () => {
     if (isSupabaseConfigured) {
-      await supabase.auth.signOut()
+      signingOut.current = true
+      try {
+        await supabase.auth.signOut()
+      } finally {
+        signingOut.current = false
+      }
     }
     setSession(null)
     setUser(null)
@@ -254,6 +294,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         role,
         isLoading,
         isConfigured: isSupabaseConfigured,
+        sessionExpired,
         signInWithOtp,
         signInWithPassword,
         signUp,

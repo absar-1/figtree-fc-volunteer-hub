@@ -11,7 +11,7 @@ interface RoleGuardProps {
 }
 
 export function RoleGuard({ children, allowedRoles, redirectTo }: RoleGuardProps) {
-  const { role, isLoading, session, isConfigured } = useAuth()
+  const { role, isLoading, session, isConfigured, sessionExpired } = useAuth()
   const location = useLocation()
 
   if (isLoading) {
@@ -27,7 +27,7 @@ export function RoleGuard({ children, allowedRoles, redirectTo }: RoleGuardProps
     const signInPath = location.pathname.startsWith('/coordinator')
       ? '/auth/coordinator/sign-in'
       : '/auth/sign-in'
-    return <Navigate to={signInPath} state={{ from: location }} replace />
+    return <Navigate to={signInPath} state={{ from: location, sessionExpired }} replace />
   }
 
   // Enforce role-based access

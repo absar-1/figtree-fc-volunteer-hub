@@ -98,6 +98,11 @@ export function SignInPage({ coordinator = false }: { coordinator?: boolean }) {
           </CardHeader>
 
           <CardContent className="px-5 py-4 sm:px-7 [@media(max-height:640px)]:py-2.5">
+            {location.state?.sessionExpired && !sent && (
+              <p role="status" className="mb-3 rounded-md border border-border bg-surface-muted px-3 py-2 text-sm">
+                Your session has ended. Please sign in again to continue.
+              </p>
+            )}
             {error && (
               <p role="alert" className="mb-3 rounded-md border border-error-border bg-error-bg px-3 py-2 text-sm leading-snug text-error">
                 {error}
