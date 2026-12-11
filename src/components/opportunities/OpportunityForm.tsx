@@ -39,7 +39,8 @@ export function OpportunityForm({ initial, locations, categories, submitting, on
   const [title, setTitle] = useState(initial?.title ?? '')
   const [description, setDescription] = useState(initial?.description ?? '')
   const [category, setCategory] = useState(initial?.category ?? categories[0] ?? '')
-  const [locationId, setLocationId] = useState(initial?.location_id ?? locations[0]?.id ?? '')
+  const [selectedLocationId, setLocationId] = useState(initial?.location_id ?? '')
+  const locationId = selectedLocationId || locations[0]?.id || ''
   const [required, setRequired] = useState(String(initial?.required_volunteers ?? 1))
   const [maximum, setMaximum] = useState(String(initial?.maximum_volunteers ?? 1))
   
@@ -97,7 +98,9 @@ export function OpportunityForm({ initial, locations, categories, submitting, on
 
     if (!title.trim()) return setError('Please enter a title.')
     if (!category) return setError('Please select a category.')
-    if (!locationId) return setError('Please select a location.')
+    if (!locationId || (!locations.some((location) => location.id === locationId) && locationId !== initial?.location_id)) {
+      return setError('Please select an active location.')
+    }
     if (!Number.isFinite(req) || req < 1) return setError('Required volunteers must be at least 1.')
     if (!Number.isFinite(max) || max < req) return setError('Maximum volunteers must be greater than or equal to required.')
 
@@ -138,7 +141,7 @@ export function OpportunityForm({ initial, locations, categories, submitting, on
   return (
     <form onSubmit={handleSubmit} className="space-y-4 max-w-2xl">
       {error && (
-        <div className="p-3 bg-error-bg border border-error-border rounded-lg text-error text-xs font-medium flex items-center gap-2">
+        <div role="alert" className="p-3 bg-error-bg border border-error-border rounded-lg text-error text-xs font-medium flex items-center gap-2">
           <AlertCircle className="w-4 h-4 shrink-0" />
           <span>{error}</span>
         </div>
@@ -222,6 +225,7 @@ export function OpportunityForm({ initial, locations, categories, submitting, on
             <div className="space-y-3">
               <DateTimeField
                 label="Start"
+                halfHoursOnly={flexibleCoverage}
                 disabled={Boolean(initial?.coverage_group_id)}
                 dateValue={startDate}
                 timeValue={startTime}
@@ -231,6 +235,7 @@ export function OpportunityForm({ initial, locations, categories, submitting, on
               />
               <DateTimeField
                 label="End"
+                halfHoursOnly={flexibleCoverage}
                 disabled={Boolean(initial?.coverage_group_id)}
                 dateValue={endDate}
                 timeValue={endTime}

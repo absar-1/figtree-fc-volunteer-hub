@@ -4,8 +4,9 @@ import type { Location } from '@/types'
 import { sampleLocations } from '@/lib/sample-data'
 
 export function useLocations() {
-  const [locations, setLocations] = useState<Location[]>(sampleLocations)
+  const [locations, setLocations] = useState<Location[]>(isSupabaseConfigured ? [] : sampleLocations)
   const [loading, setLoading] = useState(true)
+  const [error, setError] = useState(false)
 
   useEffect(() => {
     if (!isSupabaseConfigured) {
@@ -19,6 +20,7 @@ export function useLocations() {
       .eq('is_active', true)
       .order('name')
       .then(({ data, error }) => {
+        if (error) setError(true)
         if (!error && data) {
           setLocations(data as Location[])
         }
@@ -26,5 +28,5 @@ export function useLocations() {
       })
   }, [])
 
-  return { locations, loading }
+  return { locations, loading, error }
 }

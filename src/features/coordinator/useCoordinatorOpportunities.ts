@@ -100,11 +100,11 @@ export function useCoordinatorOpportunities() {
     fetch()
   }, [fetch])
 
-  const create = async (input: OpportunityInput, coverageGroupId?: string): Promise<{ success: boolean; id?: string; error?: string }> => {
+  const create = async (input: OpportunityInput, attemptId: string, flexible = false): Promise<{ success: boolean; id?: string; error?: string }> => {
     if (!isSupabaseConfigured) return { success: false, error: 'Database not configured.' }
     const payload = { ...input, created_by: profile?.id ?? null }
-    let rows = [payload]
-    if (coverageGroupId) {
+    let rows: (typeof payload & { id?: string; coverage_group_id?: string })[] = [{ ...payload, id: attemptId }]
+    if (flexible) {
       const start = Date.parse(input.start_time ?? '')
       const end = Date.parse(input.end_time ?? '')
       const halfHour = 30 * 60 * 1000
@@ -115,7 +115,7 @@ export function useCoordinatorOpportunities() {
       }
       rows = Array.from({ length: slotCount }, (_, index) => ({
         ...payload,
-        coverage_group_id: coverageGroupId,
+        coverage_group_id: attemptId,
         enable_waitlist: false,
         start_time: new Date(start + index * halfHour).toISOString(),
         end_time: new Date(start + (index + 1) * halfHour).toISOString(),
@@ -124,14 +124,19 @@ export function useCoordinatorOpportunities() {
     const { data, error: err } = await (supabase.from('opportunities') as any)
       .insert(rows)
       .select('id,start_time')
-    if (err?.code === '23505' && coverageGroupId) {
-      const { data: existing } = await supabase.from('opportunity_with_counts')
-        .select('id').eq('coverage_group_id', coverageGroupId).order('start_time').limit(1)
-      const first = (existing as { id: string }[] | null)?.[0]
-      if (first) return { success: true, id: first.id }
+    if (err && (!err.code || err.code === '23505')) {
+      // A dropped response can hide a successful insert. The same form retry
+      // uses the same ID, so it cannot publish a second opportunity or window.
+      const lookup = supabase.from('opportunity_with_counts').select('id')
+        .eq(flexible ? 'coverage_group_id' : 'id', attemptId).order('start_time')
+      const { data: existing } = await lookup
+      const saved = existing as { id: string }[] | null
+      if (saved?.length === rows.length && saved[0]) return { success: true, id: saved[0].id }
+      if (!err.code) {
+        return { success: false, error: 'Could not confirm publishing. Check your connection and try again. Retrying this form won’t create a duplicate.' }
+      }
     }
     if (err) return { success: false, error: err.message }
-    await fetch()
     const first = (data as { id: string; start_time: string }[]).sort((a, b) =>
       (a.start_time ?? '').localeCompare(b.start_time ?? '')
     )[0]
