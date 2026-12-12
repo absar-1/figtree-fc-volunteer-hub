@@ -18,7 +18,6 @@ import {
   ShieldCheck,
 } from 'lucide-react'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
-import { Button } from '@/components/ui/button'
 import { useAuth } from '@/features/auth/useAuth'
 import { getInitials } from '@/lib/utils'
 
@@ -167,14 +166,7 @@ export function CoordinatorShell() {
             </div>
           </div>
 
-          <div className="flex shrink-0 items-center gap-2 sm:gap-3">
-            <Button asChild variant="outline" size="sm" className="h-10 px-2.5 text-xs sm:h-8">
-              <Link to="/volunteer" aria-label="Switch to Volunteer View">
-                <ArrowLeftRight aria-hidden="true" className="size-3.5" />
-                <span className="hidden sm:inline">Volunteer View</span>
-              </Link>
-            </Button>
-
+          <div className="shrink-0">
             <AccountMenu name={userName} email={userEmail} role={role} onSignOut={handleSignOut}>
               <AccountMenuLink to="/volunteer">
                 <ArrowLeftRight aria-hidden="true" /> Switch to Volunteer View
