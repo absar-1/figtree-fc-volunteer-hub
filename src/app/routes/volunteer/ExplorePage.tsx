@@ -21,6 +21,7 @@ import type { Opportunity } from '@/types'
 import { Compass, Sparkles, RefreshCw, Search, ChevronDown } from 'lucide-react'
 import { Link } from 'react-router'
 import { RefreshButton } from '@/components/shared/RefreshButton'
+import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 
 export function ExplorePage() {
   const [search, setSearch] = useState('')
@@ -170,25 +171,54 @@ export function ExplorePage() {
               />
             </div>
 
-            {/* Location Filter */}
-            <FilterChips
-              label="Ground / Venue"
-              options={[
-                { value: 'all', label: 'All Grounds' },
-                ...locations.map((l) => ({ value: l.id, label: l.name })),
-              ]}
-              selected={[selectedLocation]}
-              singleSelect
-              onChange={(sel) => setSelectedLocation(sel[0] || 'all')}
-            />
+            <div className="grid gap-3 sm:grid-cols-2">
+              <label className="min-w-0 space-y-1.5">
+                <span className="block text-xs font-semibold text-foreground">Ground / Venue</span>
+                <span className="relative block">
+                  <select
+                    value={selectedLocation}
+                    onChange={(event) => setSelectedLocation(event.target.value)}
+                    className="field-control h-11 w-full min-w-0 appearance-none truncate rounded-md border border-border bg-surface pl-3 pr-9 text-sm text-foreground"
+                  >
+                    <option value="all">All grounds</option>
+                    {locations.map((venue) => <option key={venue.id} value={venue.id}>{venue.name}</option>)}
+                  </select>
+                  <ChevronDown aria-hidden="true" className="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 text-foreground-muted" />
+                </span>
+              </label>
 
-            {/* Category Filter */}
-            <FilterChips
-              label="Categories"
-              options={CATEGORIES.map((cat) => ({ value: cat, label: cat }))}
-              selected={selectedCategories}
-              onChange={setSelectedCategories}
-            />
+              <div className="min-w-0 space-y-1.5">
+                <span id="category-filter-label" className="block text-xs font-semibold text-foreground">Categories</span>
+                <DropdownMenu>
+                  <DropdownMenuTrigger
+                    type="button"
+                    aria-labelledby="category-filter-label category-filter-value"
+                    className="field-control flex h-11 w-full items-center justify-between gap-2 rounded-md border border-border bg-surface px-3 text-sm text-foreground"
+                  >
+                    <span id="category-filter-value" className="truncate">
+                      {selectedCategories.length === 0 ? 'All categories' : selectedCategories.length === 1
+                        ? selectedCategories[0] : `${selectedCategories.length} selected`}
+                    </span>
+                    <ChevronDown aria-hidden="true" className="size-4 shrink-0 text-foreground-muted" />
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="start" collisionPadding={12} className="max-h-[min(20rem,var(--radix-dropdown-menu-content-available-height))] w-[var(--radix-dropdown-menu-trigger-width)] overflow-y-auto overscroll-contain">
+                    <DropdownMenuItem onSelect={() => setSelectedCategories([])}>All categories</DropdownMenuItem>
+                    <DropdownMenuSeparator />
+                    {CATEGORIES.map((category) => (
+                      <DropdownMenuCheckboxItem
+                        key={category}
+                        checked={selectedCategories.includes(category)}
+                        onSelect={(event) => event.preventDefault()}
+                        onCheckedChange={(checked) => setSelectedCategories((current) =>
+                          checked ? [...current, category] : current.filter((item) => item !== category))}
+                      >
+                        {category}
+                      </DropdownMenuCheckboxItem>
+                    ))}
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              </div>
+            </div>
 
             {/* Date Range Filter */}
             <fieldset className="min-w-0 space-y-2 rounded-lg border border-border p-3 sm:max-w-md">
