@@ -1,3 +1,4 @@
+import { ErrorDialog } from '@/components/shared/ErrorDialog'
 import React, { useState } from 'react';
 import { PageHeader } from '@/components/shared/PageHeader';
 import { Card } from '@/components/ui/card';
@@ -9,7 +10,7 @@ import { FootballLoader } from '@/components/shared/FootballLoader';
 import { EmptyState } from '@/components/shared/EmptyState';
 import { useAdminSeasons } from '@/features/coordinator/useAdminConfig';
 import type { Season } from '@/types';
-import { Plus, Calendar, CheckCircle, AlertCircle, X } from 'lucide-react';
+import { Plus, Calendar, CheckCircle, X } from 'lucide-react';
 
 const STATUSES: Season['status'][] = ['upcoming', 'active', 'archived'];
 
@@ -72,11 +73,7 @@ export function SeasonsPage() {
           <CheckCircle className="w-4 h-4" /> {toast}
         </div>
       )}
-      {error && (
-        <div className="p-3 bg-error-bg border border-error-border rounded-lg text-error text-xs font-medium flex items-center gap-2">
-          <AlertCircle className="w-4 h-4" /> {error}
-        </div>
-      )}
+      <ErrorDialog message={error ? "Could not load seasons." : null} />
 
       {editing && (
         <Card className="bg-surface border-border shadow-xs">
@@ -108,7 +105,7 @@ export function SeasonsPage() {
                 <Input type="date" aria-label="End Date" value={form.end_date} onChange={(e) => setForm({ ...form, end_date: e.target.value })} className="text-xs" />
               </div>
             </div>
-            {formError && <p role="alert" className="text-xs text-error">{formError}</p>}
+            <ErrorDialog message={formError} onDismiss={() => setFormError(null)} />
             <div className="flex justify-end gap-2">
               <Button variant="outline" size="sm" className="text-xs h-8" onClick={() => setEditing(null)}>Cancel</Button>
               <Button size="sm" className="bg-brand-primary text-white text-xs h-8" loading={saving} onClick={handleSave}>

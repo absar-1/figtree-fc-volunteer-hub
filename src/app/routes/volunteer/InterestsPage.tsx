@@ -1,3 +1,4 @@
+import { ErrorDialog } from '@/components/shared/ErrorDialog'
 import React, { useState, useEffect } from 'react';
 import { FootballLoader } from '@/components/shared/FootballLoader';
 import { PageHeader } from '@/components/shared/PageHeader';
@@ -62,7 +63,7 @@ export function InterestsPage() {
       setTimeout(() => setSavedNotice(false), 4000);
     } else {
       setErrorMessage(res.error || 'Failed to save preferences.');
-      setTimeout(() => setErrorMessage(null), 6000);
+
     }
   };
 
@@ -80,12 +81,7 @@ export function InterestsPage() {
         </div>
       )}
 
-      {errorMessage && (
-        <div className="p-3 bg-error-bg border border-error-border rounded-lg text-error text-xs sm:text-sm font-medium flex items-center gap-2">
-          <AlertCircle className="w-4 h-4 shrink-0" />
-          <span>{errorMessage}</span>
-        </div>
-      )}
+      <ErrorDialog message={errorMessage} onDismiss={() => setErrorMessage(null)} />
 
       <Card className="bg-surface border-border shadow-xs">
         <CardHeader className="p-5 pb-3 space-y-1">

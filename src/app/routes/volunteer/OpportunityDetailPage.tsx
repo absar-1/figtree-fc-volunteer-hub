@@ -9,7 +9,7 @@ import { CapacityIndicator } from '@/components/shared/CapacityIndicator';
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
 import { BoldText } from '@/components/shared/BoldText'
 import { NoticeDialog } from '@/components/shared/NoticeDialog';
-import { EmptyState } from '@/components/shared/EmptyState';
+import { ErrorDialog } from '@/components/shared/ErrorDialog';
 import { FootballLoader } from '@/components/shared/FootballLoader';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -22,7 +22,6 @@ import {
   ArrowLeft,
   Check,
   Info,
-  AlertCircle,
   Users,
   Clock3,
 } from 'lucide-react';
@@ -70,16 +69,8 @@ export function OpportunityDetailPage() {
             <ArrowLeft className="w-4 h-4 mr-1" /> Back to opportunities
           </Link>
         </Button>
-        <EmptyState
-          icon={AlertCircle}
-          title="Opportunity Not Found"
-          description={error || "The shift or task you are looking for does not exist or may have been removed."}
-          action={
-            <Button asChild variant="default" className="bg-brand-primary text-white text-xs">
-              <Link to="/volunteer">Explore Available Shifts</Link>
-            </Button>
-          }
-        />
+        <ErrorDialog message={error ? 'Could not load the opportunity.' : 'This opportunity does not exist or may have been removed.'}
+          retry={error ? refresh : undefined} />
       </div>
     );
   }

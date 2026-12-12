@@ -19,6 +19,7 @@ interface NoticeDialogProps {
   message: React.ReactNode
   variant?: NoticeVariant
   buttonLabel?: string
+  retry?: () => void
 }
 
 const CONFIG: Record<NoticeVariant, { icon: typeof CheckCircle; ring: string; iconColor: string; defaultTitle: string }> = {
@@ -34,12 +35,25 @@ export function NoticeDialog({
   message,
   variant = 'success',
   buttonLabel = 'Got it',
+  retry,
 }: NoticeDialogProps) {
   const cfg = CONFIG[variant]
   const Icon = cfg.icon
+  const previousFocus = React.useRef<HTMLElement | null>(null)
   return (
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent
+        className="sm:max-w-md"
+        onOpenAutoFocus={() => {
+          previousFocus.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
+        }}
+        onCloseAutoFocus={(event) => {
+          if (previousFocus.current?.isConnected) {
+            event.preventDefault()
+            previousFocus.current.focus()
+          }
+        }}
+      >
         <DialogHeader className="space-y-3">
           <div className="flex items-center gap-3">
             <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full border ${cfg.ring}`}>
@@ -47,14 +61,19 @@ export function NoticeDialog({
             </div>
             <DialogTitle className="text-base">{title || cfg.defaultTitle}</DialogTitle>
           </div>
-          <DialogDescription className="text-sm text-foreground leading-relaxed">
+          <DialogDescription className="whitespace-pre-line break-words text-sm text-foreground leading-relaxed">
             {message}
           </DialogDescription>
         </DialogHeader>
         <DialogFooter>
-          <Button onClick={onClose} className="w-full sm:w-auto cursor-pointer">
+          <Button type="button" onClick={onClose} className="w-full sm:w-auto cursor-pointer">
             {buttonLabel}
           </Button>
+          {retry && (
+            <Button type="button" variant="outline" onClick={() => { onClose(); retry() }}>
+              Try again
+            </Button>
+          )}
         </DialogFooter>
       </DialogContent>
     </Dialog>

@@ -1,3 +1,4 @@
+import { ErrorDialog } from '@/components/shared/ErrorDialog'
 import React, { useEffect, useState } from 'react';
 import { PageHeader } from '@/components/shared/PageHeader';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
@@ -91,11 +92,7 @@ export function DashboardPage() {
         }
       />
 
-      {error && (
-        <div className="p-3 bg-error-bg border border-error-border rounded-lg text-error text-xs font-medium">
-          Could not load live data: {error}
-        </div>
-      )}
+      <ErrorDialog message={error ? "Could not load the dashboard." : null} />
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
         <Card className="bg-surface border-border shadow-xs">

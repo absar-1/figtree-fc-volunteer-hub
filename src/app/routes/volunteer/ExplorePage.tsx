@@ -1,3 +1,4 @@
+import { ErrorDialog } from '@/components/shared/ErrorDialog'
 import React, { useState, useMemo } from 'react'
 import { PageHeader } from '@/components/shared/PageHeader'
 import { SearchBar } from '@/components/shared/SearchBar'
@@ -17,7 +18,7 @@ import { CATEGORIES } from '@/lib/constants'
 import { selectSuggestions, activeDutyWindows } from '@/lib/business-rules'
 import { formatDate } from '@/lib/utils'
 import type { Opportunity } from '@/types'
-import { Compass, Sparkles, AlertCircle, RefreshCw, Search, ChevronDown } from 'lucide-react'
+import { Compass, Sparkles, RefreshCw, Search, ChevronDown } from 'lucide-react'
 import { Link } from 'react-router'
 import { RefreshButton } from '@/components/shared/RefreshButton'
 
@@ -106,15 +107,7 @@ export function ExplorePage() {
         }
       />
 
-      {error && (
-        <div className="p-3 bg-error-bg border border-error-border rounded-lg text-error text-xs sm:text-sm font-medium flex items-center justify-between gap-2 shadow-xs">
-          <span className="flex items-center gap-2">
-            <AlertCircle className="w-4 h-4 shrink-0" />
-            <span>Could not load opportunities: {error}</span>
-          </span>
-          <RefreshButton onClick={refreshOpps} variant="ghost" size="sm" className="shrink-0" aria-label="Retry loading opportunities" />
-        </div>
-      )}
+      <ErrorDialog message={error ? "Could not load opportunities." : null} retry={refreshOpps} />
 
       {/* Search and Filters */}
       <div className="bg-surface border border-border rounded-xl shadow-xs overflow-hidden">

@@ -1,3 +1,4 @@
+import { ErrorDialog } from '@/components/shared/ErrorDialog'
 import React, { useEffect, useState } from 'react'
 import { FootballLoader } from '@/components/shared/FootballLoader'
 import { Link } from 'react-router'
@@ -83,7 +84,7 @@ export function CoverageBooking({ groupId, volunteerId, onBooked }: {
         <p className="text-sm text-foreground-muted">
           Pick a start and end time from adjacent half-hours with places left. Times are Sydney local.
         </p>
-        {error && <p role="alert" className="text-sm text-error">{error}</p>}
+        <ErrorDialog message={error} onDismiss={() => setError('')} />
         {loading ? <FootballLoader label="Checking coverage…" className="py-4" />
           : claimable.length === 0 ? <p className="text-sm">There are no more times available to book.</p>
             : (

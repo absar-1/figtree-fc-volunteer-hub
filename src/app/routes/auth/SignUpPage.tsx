@@ -1,3 +1,4 @@
+import { ErrorDialog } from '@/components/shared/ErrorDialog'
 import React, { useState } from 'react'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -26,11 +27,12 @@ export function SignUpPage() {
     setError(null)
 
     if (!fullName.trim()) return setError('Please enter your full name.')
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) return setError('Please enter a valid email address.')
     if (password.length < 8) return setError('Password must be at least 8 characters.')
     if (password !== confirm) return setError('Passwords do not match.')
 
     setLoading(true)
-    const res = await signUp(email, password, fullName.trim())
+    const res = await signUp(email.trim(), password, fullName.trim())
     setLoading(false)
 
     if (res.error) {
@@ -67,11 +69,7 @@ export function SignUpPage() {
           </CardHeader>
 
           <CardContent className="p-6 pt-2 space-y-4">
-            {error && (
-              <div className="p-3 bg-error-bg border border-error-border rounded-lg text-error text-xs font-medium">
-                {error}
-              </div>
-            )}
+            <ErrorDialog message={error} title="Check your sign-up details" onDismiss={() => setError(null)} />
 
             {done ? (
               <div className="space-y-4 text-center">
@@ -92,7 +90,7 @@ export function SignUpPage() {
                 </div>
               </div>
             ) : (
-              <form onSubmit={handleSubmit} className="space-y-3">
+              <form noValidate onSubmit={handleSubmit} className="space-y-3">
                 <div className="space-y-1">
                   <label className="text-xs font-medium text-foreground-muted">Full Name</label>
                   <Input

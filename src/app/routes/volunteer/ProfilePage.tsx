@@ -13,6 +13,7 @@ import { useAuth } from '@/features/auth/useAuth'
 import { useEmailPreferences } from '@/features/volunteer/useEmailPreferences'
 import { supabase, isSupabaseConfigured } from '@/lib/supabase'
 import { FootballLoader } from '@/components/shared/FootballLoader'
+import { ErrorDialog } from '@/components/shared/ErrorDialog'
 
 export function ProfilePage() {
   const { profile, updateProfile } = useAuth()
@@ -71,7 +72,11 @@ export function ProfilePage() {
           <span>Profile preferences saved successfully.</span>
         </div>
       )}
-      {saveError && <p role="alert" className="text-sm text-error">{saveError}</p>}
+      <ErrorDialog message={saveError} onDismiss={() => setSaveError(null)} />
+      <ErrorDialog message={saveError ? null : [
+        recognition?.error && 'Could not load your achievements.',
+        badgesError && 'Could not load your badges.',
+      ].filter(Boolean).join('\n')} />
 
       <Card>
         <CardHeader>
@@ -81,7 +86,7 @@ export function ProfilePage() {
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-3">
-          {recognition?.error ? <p role="alert" className="text-sm text-error">Could not load your achievements.</p>
+          {recognition?.error ? null
             : recognition?.data ? (
               <>
                 <VolunteerBadge sessions={recognition.data.completed_sessions} />
@@ -142,7 +147,7 @@ export function ProfilePage() {
         <Card>
           <CardHeader><CardTitle className="text-base">Verified training badges</CardTitle></CardHeader>
           <CardContent>
-            {badgesError ? <p role="alert" className="text-sm text-error">Could not load your badges.</p>
+            {badgesError ? null
               : badges === null ? <FootballLoader label="Loading training badges…" className="py-4" />
               : badges.length > 0 ? (
                 <ul className="list-disc pl-5 text-sm">

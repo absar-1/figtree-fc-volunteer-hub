@@ -1,3 +1,4 @@
+import { ErrorDialog } from '@/components/shared/ErrorDialog'
 import React, { useRef, useState } from 'react'
 import { useNavigate, Link } from 'react-router'
 import { PageHeader } from '@/components/shared/PageHeader'
@@ -8,7 +9,7 @@ import { useCoordinatorOpportunities, type OpportunityInput } from '@/features/c
 import { useLocations } from '@/features/locations/useLocations'
 import { useCategoryNames } from '@/features/coordinator/useAdminConfig'
 import { CATEGORIES } from '@/lib/constants'
-import { ArrowLeft, AlertCircle } from 'lucide-react'
+import { ArrowLeft } from 'lucide-react'
 
 export function OpportunityCreatePage() {
   const navigate = useNavigate()
@@ -49,16 +50,12 @@ export function OpportunityCreatePage() {
         </Link>
       </Button>
       <PageHeader title="Create Opportunity" subtitle="Publish a new match-day Duty or fixed Job" />
-      {error && (
-        <div role="alert" className="p-3 bg-error-bg border border-error-border rounded-lg text-error text-xs font-medium flex items-center gap-2">
-          <AlertCircle className="w-4 h-4" /> {error}
-        </div>
-      )}
+      <ErrorDialog message={error} title="Could not publish opportunity" onDismiss={() => setError(null)} />
       {loadingLocations ? <FootballLoader label="Loading locations…" /> : locationError || locations.length === 0 ? (
-        <div role="alert" className="space-y-2 text-sm text-error">
-          <p>{locationError ? 'Could not load locations.' : 'Add or activate a location before creating an opportunity.'}</p>
-          {locationError && <Button variant="outline" size="sm" onClick={() => window.location.reload()}>Try again</Button>}
-        </div>
+        <ErrorDialog
+          message={locationError ? 'Could not load locations.' : 'Add or activate a location before creating an opportunity.'}
+          retry={locationError ? () => window.location.reload() : undefined}
+        />
       ) : <OpportunityForm
         allowFlexibleCoverage
         locations={locations}

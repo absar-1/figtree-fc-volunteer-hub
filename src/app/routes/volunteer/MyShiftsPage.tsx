@@ -1,3 +1,4 @@
+import { ErrorDialog } from '@/components/shared/ErrorDialog'
 import React, { useState } from 'react';
 import { PageHeader } from '@/components/shared/PageHeader';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -14,7 +15,7 @@ import { useMyShifts } from '@/features/volunteer/useMyShifts';
 import { useClaims } from '@/features/claims/useClaims';
 import { formatDate, formatTimeRange } from '@/lib/utils';
 import type { Claim } from '@/types';
-import { Calendar, Clock, MapPin, CheckCircle, AlertCircle } from 'lucide-react';
+import { Calendar, Clock, MapPin, CheckCircle } from 'lucide-react';
 import { Link } from 'react-router';
 
 export function MyShiftsPage() {
@@ -44,7 +45,7 @@ export function MyShiftsPage() {
       setTimeout(() => setNotice(null), 5000);
     } else {
       setErrorMessage(res.error || 'Failed to withdraw from commitment.');
-      setTimeout(() => setErrorMessage(null), 7000);
+
     }
     setCancellingClaim(null);
   };
@@ -66,22 +67,9 @@ export function MyShiftsPage() {
         </div>
       )}
 
-      {errorMessage && (
-        <div className="p-3 bg-error-bg border border-error-border rounded-lg text-error text-xs sm:text-sm font-medium flex items-center gap-2">
-          <AlertCircle className="w-4 h-4 shrink-0" />
-          <span>{errorMessage}</span>
-        </div>
-      )}
+      <ErrorDialog message={errorMessage} onDismiss={() => setErrorMessage(null)} />
 
-      {error && (
-        <div className="p-3 bg-error-bg border border-error-border rounded-lg text-error text-xs sm:text-sm font-medium flex items-center justify-between gap-2">
-          <span className="flex items-center gap-2">
-            <AlertCircle className="w-4 h-4 shrink-0" />
-            <span>Could not load your shifts: {error}</span>
-          </span>
-          <RefreshButton onClick={refresh} variant="ghost" size="sm" className="shrink-0" aria-label="Retry loading shifts" />
-        </div>
-      )}
+      <ErrorDialog message={error ? "Could not load your shifts." : null} retry={refresh} />
 
       {loading ? (
         <FootballLoader />

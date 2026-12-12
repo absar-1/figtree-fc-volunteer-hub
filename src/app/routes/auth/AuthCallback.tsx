@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react'
 import { FootballLoader } from '@/components/shared/FootballLoader'
-import { Link, useNavigate, useSearchParams } from 'react-router'
+import { ErrorDialog } from '@/components/shared/ErrorDialog'
+import { useNavigate, useSearchParams } from 'react-router'
 import { supabase } from '@/lib/supabase'
 
 export function AuthCallback() {
@@ -36,13 +37,8 @@ export function AuthCallback() {
   return (
     <div className="min-h-screen bg-background flex flex-col items-center justify-center p-4">
       {error ? (
-        <div className="max-w-md p-6 bg-surface border border-error-border rounded-xl text-center space-y-3">
-          <p className="text-sm font-semibold text-error">Authentication Error</p>
-          <p className="text-xs text-foreground-muted">{error}</p>
-          <Link to={signIn} state={{ from: { pathname: destination } }} className="text-xs text-brand-primary font-semibold hover:underline block pt-2">
-            Return to sign in
-          </Link>
-        </div>
+        <ErrorDialog message={error} title="Sign-in link expired or invalid" buttonLabel="Return to sign in"
+          onDismiss={() => navigate(signIn, { replace: true, state: { from: { pathname: destination } } })} />
       ) : (
         <div className="flex flex-col items-center space-y-3">
           <FootballLoader label="Validating your session…" />

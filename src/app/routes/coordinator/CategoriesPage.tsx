@@ -1,3 +1,4 @@
+import { ErrorDialog } from '@/components/shared/ErrorDialog'
 import React, { useState } from 'react';
 import { PageHeader } from '@/components/shared/PageHeader';
 import { Card } from '@/components/ui/card';
@@ -8,7 +9,7 @@ import { FootballLoader } from '@/components/shared/FootballLoader';
 import { EmptyState } from '@/components/shared/EmptyState';
 import { useAdminCategories } from '@/features/coordinator/useAdminConfig';
 import type { CategoryRow } from '@/features/coordinator/useAdminConfig';
-import { Plus, Tag, CheckCircle, AlertCircle, X } from 'lucide-react';
+import { Plus, Tag, CheckCircle, X } from 'lucide-react';
 
 export function CategoriesPage() {
   const { categories, loading, error, canEdit, save } = useAdminCategories();
@@ -66,11 +67,7 @@ export function CategoriesPage() {
           <CheckCircle className="w-4 h-4" /> {toast}
         </div>
       )}
-      {error && (
-        <div className="p-3 bg-error-bg border border-error-border rounded-lg text-error text-xs font-medium flex items-center gap-2">
-          <AlertCircle className="w-4 h-4" /> {error}
-        </div>
-      )}
+      <ErrorDialog message={error ? "Could not load categories." : null} />
 
       {editing && (
         <Card className="bg-surface border-border shadow-xs">
@@ -79,7 +76,7 @@ export function CategoriesPage() {
               <h3 className="text-sm font-semibold">{editing === 'new' ? 'Add Category' : 'Edit Category'}</h3>
               <button onClick={() => setEditing(null)} className="text-foreground-muted hover:text-foreground cursor-pointer"><X className="w-4 h-4" /></button>
             </div>
-            {formError && <p className="text-xs text-error">{formError}</p>}
+            <ErrorDialog message={formError} onDismiss={() => setFormError(null)} />
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div className="space-y-1">
                 <span className="text-xs font-medium text-foreground-muted">Name</span>

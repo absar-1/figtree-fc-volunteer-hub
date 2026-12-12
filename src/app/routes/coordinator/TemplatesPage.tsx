@@ -1,3 +1,4 @@
+import { ErrorDialog } from '@/components/shared/ErrorDialog'
 import React, { useState } from 'react'
 import { PageHeader } from '@/components/shared/PageHeader'
 import { Card } from '@/components/ui/card'
@@ -13,7 +14,7 @@ import { useTemplates, type TemplateInput, type PreviewInstance } from '@/featur
 import { useLocations } from '@/features/locations/useLocations'
 import { useAdminSeasons, useCategoryNames } from '@/features/coordinator/useAdminConfig'
 import { formatDate } from '@/lib/utils'
-import { Plus, Repeat, Calendar, CheckCircle, AlertCircle, X, Eye } from 'lucide-react'
+import { Plus, Repeat, Calendar, CheckCircle, X, Eye } from 'lucide-react'
 
 const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
 
@@ -162,12 +163,7 @@ export function TemplatesPage() {
           <CheckCircle className="w-4 h-4 shrink-0" /><span>{toast}</span>
         </div>
       )}
-      {error && (
-        <div className="p-3 bg-error-bg border border-error-border rounded-lg text-error text-xs sm:text-sm font-medium flex items-center justify-between gap-2">
-          <span className="flex items-center gap-2"><AlertCircle className="w-4 h-4 shrink-0" /><span>Could not load templates: {error}</span></span>
-          <RefreshButton onClick={refresh} variant="ghost" size="sm" className="shrink-0" aria-label="Retry loading templates" />
-        </div>
-      )}
+      <ErrorDialog message={error ? "Could not load recurring templates." : null} retry={refresh} />
 
       {loading ? (
         <FootballLoader />
@@ -215,11 +211,7 @@ export function TemplatesPage() {
               <button type="button" onClick={() => setEditing(null)} aria-label="Close" className="dialog-close-btn inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-foreground-muted hover:bg-surface-muted hover:text-foreground cursor-pointer"><X className="w-4 h-4" /></button>
             </div>
 
-            {formError && (
-              <div role="alert" className="p-2.5 bg-error-bg border border-error-border rounded text-error text-xs flex items-center gap-2">
-                <AlertCircle className="w-4 h-4 shrink-0" /><span>{formError}</span>
-              </div>
-            )}
+            <ErrorDialog message={formError} title="Check the template details" onDismiss={() => setFormError(null)} />
 
             <div className="space-y-1">
               <span className="text-xs font-medium text-foreground-muted">Title</span>
@@ -351,7 +343,7 @@ export function TemplatesPage() {
               </div>
             </div>
 
-            {previewError && <p role="alert" className="text-xs text-error">{previewError}</p>}
+            <ErrorDialog message={previewError} onDismiss={() => setPreviewError(null)} />
 
             <Button variant="outline" size="sm" onClick={runPreview} loading={pending === 'preview'} disabled={pending !== null} className="w-full text-xs cursor-pointer">
               {pending !== 'preview' && <Eye className="w-3.5 h-3.5 mr-1.5" />} {pending === 'preview' ? 'Working...' : 'Preview Instances'}

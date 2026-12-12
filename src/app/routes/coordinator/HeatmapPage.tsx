@@ -1,3 +1,4 @@
+import { ErrorDialog } from '@/components/shared/ErrorDialog'
 import React, { useMemo, useState, useCallback } from 'react'
 import { Link } from 'react-router'
 import { PageHeader } from '@/components/shared/PageHeader'
@@ -13,7 +14,7 @@ import { useAdminSeasons, useCategoryNames } from '@/features/coordinator/useAdm
 import { supabase, isSupabaseConfigured } from '@/lib/supabase'
 import { formatDate, utcToClubInput } from '@/lib/utils'
 import type { Database } from '@/types/database'
-import { AlertCircle, Calendar } from 'lucide-react'
+import { Calendar } from 'lucide-react'
 
 function gapBadge(cell: Pick<CoverageCell, 'remaining_gap'>) {
   if (cell.remaining_gap <= 0) {
@@ -183,12 +184,7 @@ export function HeatmapPage() {
         )}
       </div>
 
-      {error && (
-        <div className="p-3 bg-error-bg border border-error-border rounded-lg text-error text-xs sm:text-sm font-medium flex items-center justify-between gap-2">
-          <span className="flex items-center gap-2"><AlertCircle className="w-4 h-4 shrink-0" /><span>Could not load coverage: {error}</span></span>
-          <RefreshButton onClick={refresh} variant="ghost" size="sm" className="shrink-0" aria-label="Retry loading coverage" />
-        </div>
-      )}
+      <ErrorDialog message={error ? "Could not load coverage." : null} retry={refresh} />
 
       {loading ? (
         <FootballLoader />
@@ -250,7 +246,10 @@ export function HeatmapPage() {
             {drill.loading ? (
               <FootballLoader />
             ) : drill.error ? (
-              <p role="alert" className="text-xs text-error">Could not load the roster.</p>
+              <ErrorDialog message="Could not load the roster." retry={() => {
+                const cell = cells.find((item) => item.slot_at === drill.slotAt)
+                if (cell) void openDrilldown(cell)
+              }} />
             ) : drill.opportunities.length === 0 ? (
               <p className="text-xs text-foreground-muted">No individual duties matched this cell.</p>
             ) : (

@@ -1,3 +1,4 @@
+import { ErrorDialog } from '@/components/shared/ErrorDialog'
 import React, { useEffect, useState } from 'react'
 import { Search } from 'lucide-react'
 import { PageHeader } from '@/components/shared/PageHeader'
@@ -102,11 +103,12 @@ export function StaffAccessPage() {
             }}>Show staff</Button>}
           </form>
 
-          {feedback && <p role={feedback.error ? 'alert' : 'status'} className={feedback.error ? 'text-sm text-error' : 'text-sm text-success'}>{feedback.text}</p>}
+          {feedback?.error ? <ErrorDialog message={feedback.text} onDismiss={() => setFeedback(null)} /> :
+            feedback && <p role="status" className="text-sm text-success">{feedback.text}</p>}
           <Card className="p-4">
             {loading ? <FootballLoader label="Loading accounts…" /> : loadError ? (
               <div className="space-y-2">
-                <p role="alert" className="text-sm text-error">Could not load accounts. {loadError}</p>
+                <ErrorDialog message="Could not load accounts." retry={() => setQuery({ ...query })} />
                 <Button variant="outline" onClick={() => setQuery({ ...query })}>Retry</Button>
               </div>
             ) : rows.length === 0 ? (

@@ -10,7 +10,6 @@ interface DateTimeFieldProps {
   disabled?: boolean
   required?: boolean
   halfHoursOnly?: boolean
-  describedBy?: string
 }
 
 const halfHours = Array.from({ length: 48 }, (_, index) => {
@@ -18,7 +17,7 @@ const halfHours = Array.from({ length: 48 }, (_, index) => {
   return `${hour}:${index % 2 ? '30' : '00'}`
 })
 
-export function DateTimeField({ label, dateValue, timeValue, onDateChange, onTimeChange, disabled, required, halfHoursOnly, describedBy }: DateTimeFieldProps) {
+export function DateTimeField({ label, dateValue, timeValue, onDateChange, onTimeChange, disabled, required, halfHoursOnly }: DateTimeFieldProps) {
   return (
     <div className="space-y-1">
       <span className="text-xs font-medium text-foreground-muted block">{label}</span>
@@ -28,7 +27,6 @@ export function DateTimeField({ label, dateValue, timeValue, onDateChange, onTim
             type="date"
             value={dateValue}
             aria-label={`${label} date`}
-            aria-describedby={describedBy}
             onChange={(e) => onDateChange(e.target.value)}
             disabled={disabled}
             required={required}
@@ -40,7 +38,6 @@ export function DateTimeField({ label, dateValue, timeValue, onDateChange, onTim
             <select
               value={halfHours.includes(timeValue) ? timeValue : ''}
               aria-label={`${label} time`}
-              aria-describedby={describedBy}
               onChange={(event) => onTimeChange(event.target.value)}
               disabled={disabled}
               required={required}
@@ -53,7 +50,6 @@ export function DateTimeField({ label, dateValue, timeValue, onDateChange, onTim
             type="time"
             value={timeValue}
             aria-label={`${label} time`}
-            aria-describedby={describedBy}
             onChange={(e) => onTimeChange(e.target.value)}
             disabled={disabled}
             required={required}

@@ -1,3 +1,4 @@
+import { ErrorDialog } from '@/components/shared/ErrorDialog'
 import React, { useState } from 'react';
 import { PageHeader } from '@/components/shared/PageHeader';
 import { SearchBar } from '@/components/shared/SearchBar';
@@ -9,7 +10,7 @@ import { useCoordinatorVolunteers } from '@/features/coordinator/useCoordinatorV
 import { Users } from 'lucide-react';
 
 export function VolunteerListPage() {
-  const { volunteers, loading, error } = useCoordinatorVolunteers();
+  const { volunteers, loading, error, refresh } = useCoordinatorVolunteers();
   const [search, setSearch] = useState('');
 
   const filtered = volunteers.filter((v) =>
@@ -24,11 +25,7 @@ export function VolunteerListPage() {
         subtitle="Registered club volunteers, self-declared interests and recognition settings"
       />
 
-      {error && (
-        <div className="p-3 bg-error-bg border border-error-border rounded-lg text-error text-xs font-medium">
-          Could not load volunteers: {error}
-        </div>
-      )}
+      <ErrorDialog message={error ? "Could not load volunteers." : null} retry={refresh} />
 
       <div className="bg-surface p-4 rounded-xl border border-border shadow-xs">
         <SearchBar value={search} onChange={setSearch} placeholder="Search volunteers by name or email..." />

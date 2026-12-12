@@ -1,3 +1,4 @@
+import { ErrorDialog } from '@/components/shared/ErrorDialog'
 import React, { useCallback, useEffect, useState } from 'react'
 import { Trophy } from 'lucide-react'
 import { PageHeader } from '@/components/shared/PageHeader'
@@ -50,7 +51,7 @@ export function RecognitionPage() {
         subtitle="Awarded on the first day of each month to every volunteer tied for the most completed sessions in the previous month."
         action={<RefreshButton onClick={refresh} />} />
       {loading ? <FootballLoader label="Loading monthly awards…" /> : error ? (
-        <p role="alert" className="text-sm text-error">{error}</p>
+        <ErrorDialog message={error} retry={refresh} />
       ) : awards.length === 0 ? (
         <EmptyState icon={Trophy} title="No monthly awards yet"
           description="Recipients appear here after the first scheduled award." />

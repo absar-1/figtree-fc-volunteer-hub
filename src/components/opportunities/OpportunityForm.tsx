@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useRef, useId } from 'react'
+import React, { useState, useEffect, useMemo } from 'react'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -6,7 +6,7 @@ import { Switch } from '@/components/ui/switch'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import type { Opportunity, Location } from '@/types'
 import type { OpportunityInput } from '@/features/coordinator/useCoordinatorOpportunities'
-import { AlertCircle } from 'lucide-react'
+import { ErrorDialog } from '@/components/shared/ErrorDialog'
 import { clubWallClockToUtc, utcToClubInput } from '@/lib/utils'
 import { DateTimeField } from '@/components/shared/DateTimeField'
 
@@ -58,13 +58,6 @@ export function OpportunityForm({ initial, locations, categories, submitting, on
   const [requiresApproval, setRequiresApproval] = useState(initial?.requires_approval ?? false)
   const [requiredBadge, setRequiredBadge] = useState(initial?.required_badge ?? '')
   const [error, setError] = useState<string | null>(null)
-  const [scheduleError, setScheduleError] = useState<string | null>(null)
-  const scheduleErrorRef = useRef<HTMLParagraphElement>(null)
-  const scheduleErrorId = useId()
-
-  useEffect(() => {
-    if (scheduleError) scheduleErrorRef.current?.focus()
-  }, [scheduleError])
 
   // Re-derive combined ISO strings for submission
   const startDateTime = useMemo(() => combineDateTime(startDate, startTime), [startDate, startTime])
@@ -99,7 +92,6 @@ export function OpportunityForm({ initial, locations, categories, submitting, on
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault()
     setError(null)
-    setScheduleError(null)
 
     const req = Number(required)
     const max = Number(maximum)
@@ -118,28 +110,28 @@ export function OpportunityForm({ initial, locations, categories, submitting, on
     const estimatedMinutes = estimated.trim() ? Number(estimated) : null
 
     if (type === 'duty' && !initial?.coverage_group_id) {
-      if (!startUtc || !endUtc) return setScheduleError('Choose a start and end date and time.')
+      if (!startUtc || !endUtc) return setError('Choose a start and end date and time.')
       if (utcToClubInput(startUtc.toISOString()) !== startDateTime ||
           utcToClubInput(endUtc.toISOString()) !== endDateTime) {
-        return setScheduleError('Choose a valid Sydney date and time for both the start and end.')
+        return setError('Choose a valid Sydney date and time for both the start and end.')
       }
-      if (endUtc <= startUtc) return setScheduleError('End time must be after the start time.')
+      if (endUtc <= startUtc) return setError('End time must be after the start time.')
       if (flexibleCoverage && (![startTime, endTime].every((time) => /:(00|30)$/.test(time)))) {
-        return setScheduleError('Choose start and end times on the hour or half-hour.')
+        return setError('Choose start and end times on the hour or half-hour.')
       }
       if (flexibleCoverage && startUtc.getTime() <= Date.now()) {
-        return setScheduleError('Choose a future start time for flexible coverage.')
+        return setError('Choose a future start time for flexible coverage.')
       }
       if (flexibleCoverage && endUtc.getTime() - startUtc.getTime() > 86_400_000) {
-        return setScheduleError('A flexible coverage window can be up to 24 hours long.')
+        return setError('A flexible coverage window can be up to 24 hours long.')
       }
     }
     if (type === 'job') {
       if (!dueUtc || utcToClubInput(dueUtc.toISOString()) !== dueDateTime) {
-        return setScheduleError('Choose a valid Sydney due date and time.')
+        return setError('Choose a valid Sydney due date and time.')
       }
       if (estimatedMinutes !== null && (!Number.isInteger(estimatedMinutes) || estimatedMinutes < 1)) {
-        return setScheduleError('Enter estimated minutes as a whole number of at least 1.')
+        return setError('Enter estimated minutes as a whole number of at least 1.')
       }
     }
 
@@ -164,13 +156,8 @@ export function OpportunityForm({ initial, locations, categories, submitting, on
   }
 
   return (
-    <form noValidate onSubmit={handleSubmit} onChange={() => setScheduleError(null)} className="space-y-4 max-w-2xl">
-      {error && (
-        <div role="alert" className="p-3 bg-error-bg border border-error-border rounded-lg text-error text-xs font-medium flex items-center gap-2">
-          <AlertCircle className="w-4 h-4 shrink-0" />
-          <span>{error}</span>
-        </div>
-      )}
+    <form noValidate onSubmit={handleSubmit} className="space-y-4 max-w-2xl">
+      <ErrorDialog message={error} title="Check the opportunity details" onDismiss={() => setError(null)} />
 
       <Card className="bg-surface border-border shadow-xs">
         <CardHeader className="p-5 pb-2">
@@ -260,7 +247,6 @@ export function OpportunityForm({ initial, locations, categories, submitting, on
               />
               <DateTimeField
                 label="End"
-                describedBy={scheduleError ? scheduleErrorId : undefined}
                 halfHoursOnly={flexibleCoverage}
                 disabled={Boolean(initial?.coverage_group_id)}
                 dateValue={endDate}
@@ -274,7 +260,6 @@ export function OpportunityForm({ initial, locations, categories, submitting, on
             <div className="space-y-3">
               <DateTimeField
                 label="Due Date"
-                describedBy={scheduleError ? scheduleErrorId : undefined}
                 dateValue={dueDate}
                 timeValue={dueTime}
                 onDateChange={setDueDate}
@@ -286,12 +271,6 @@ export function OpportunityForm({ initial, locations, categories, submitting, on
                 <Input type="number" min={1} value={estimated} onChange={(e) => setEstimated(e.target.value)} className="text-xs h-9" />
               </div>
             </div>
-          )}
-          {scheduleError && (
-            <p ref={scheduleErrorRef} id={scheduleErrorId} role="alert" tabIndex={-1}
-              className="scroll-m-24 rounded-md border border-error-border bg-error-bg p-2.5 text-xs font-medium text-error">
-              {scheduleError}
-            </p>
           )}
 
           <div className="grid grid-cols-2 gap-3">

@@ -1,3 +1,4 @@
+import { ErrorDialog } from '@/components/shared/ErrorDialog'
 import React, { useState, useMemo } from 'react';
 import { PageHeader } from '@/components/shared/PageHeader';
 import { SearchBar } from '@/components/shared/SearchBar';
@@ -15,7 +16,7 @@ import { Plus, Download, ArrowRight, ClipboardList } from 'lucide-react';
 import { Link } from 'react-router';
 
 export function OpportunityListPage() {
-  const { opportunities, loading, error } = useCoordinatorOpportunities();
+  const { opportunities, loading, error, refresh } = useCoordinatorOpportunities();
   const [search, setSearch] = useState('');
   const [selectedStatus, setSelectedStatus] = useState<string[]>([]);
   const [selectedType, setSelectedType] = useState<string[]>([]);
@@ -76,11 +77,7 @@ export function OpportunityListPage() {
         }
       />
 
-      {error && (
-        <div className="p-3 bg-error-bg border border-error-border rounded-lg text-error text-xs font-medium">
-          Could not load opportunities: {error}
-        </div>
-      )}
+      <ErrorDialog message={error ? "Could not load opportunities." : null} retry={refresh} />
 
       <div className="bg-surface p-4 rounded-xl border border-border shadow-xs space-y-3">
         <SearchBar value={search} onChange={setSearch} placeholder="Filter by title, duty or category..." />

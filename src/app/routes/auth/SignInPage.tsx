@@ -1,3 +1,4 @@
+import { ErrorDialog } from '@/components/shared/ErrorDialog'
 import React, { useState } from 'react'
 import { Card, CardContent, CardHeader, CardDescription } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -103,11 +104,7 @@ export function SignInPage({ coordinator = false }: { coordinator?: boolean }) {
                 Your session has ended. Please sign in again to continue.
               </p>
             )}
-            {error && (
-              <p role="alert" className="mb-3 rounded-md border border-error-border bg-error-bg px-3 py-2 text-sm leading-snug text-error">
-                {error}
-              </p>
-            )}
+            <ErrorDialog message={error} title="Sign-in problem" onDismiss={() => setError(null)} />
 
             {sent ? (
               <div className="space-y-4 text-center">
@@ -122,7 +119,7 @@ export function SignInPage({ coordinator = false }: { coordinator?: boolean }) {
                 </Button>
               </div>
             ) : (
-              <form onSubmit={handlePasswordLogin} className="space-y-3 [@media(max-height:640px)]:space-y-2">
+              <form noValidate onSubmit={handlePasswordLogin} className="space-y-3 [@media(max-height:640px)]:space-y-2">
                 <div className="space-y-1">
                   <label htmlFor="sign-in-email" className="block text-[13px] font-semibold leading-5 text-brand-deep">Email address</label>
                   <Input id="sign-in-email" name="email" type="email" value={email}

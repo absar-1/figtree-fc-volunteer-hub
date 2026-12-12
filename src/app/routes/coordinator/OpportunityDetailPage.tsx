@@ -1,3 +1,4 @@
+import { ErrorDialog } from '@/components/shared/ErrorDialog'
 import React, { useState } from 'react';
 import { useParams, Link } from 'react-router';
 import { PageHeader } from '@/components/shared/PageHeader';
@@ -8,18 +9,17 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { FootballLoader } from '@/components/shared/FootballLoader';
-import { EmptyState } from '@/components/shared/EmptyState';
 import { useCoordinatorOpportunities } from '@/features/coordinator/useCoordinatorOpportunities';
 import { useRoster } from '@/features/coordinator/useRoster';
 import { supabase, isSupabaseConfigured } from '@/lib/supabase';
 import { formatDate, formatTimeRange } from '@/lib/utils';
 import { buildCsv } from '@/lib/business-rules';
-import { ArrowLeft, UserX, CheckCircle, AlertCircle, Pencil, XCircle, CheckCheck } from 'lucide-react';
+import { ArrowLeft, UserX, CheckCircle, Pencil, XCircle, CheckCheck } from 'lucide-react';
 import { useEffect } from 'react';
 
 export function CoordinatorOpportunityDetailPage() {
   const { id } = useParams<{ id: string }>();
-  const { opportunities, loading, setStatus, refresh: refreshOpportunity } = useCoordinatorOpportunities();
+  const { opportunities, loading, error: loadError, setStatus, refresh: refreshOpportunity } = useCoordinatorOpportunities();
   const { claims, loading: rosterLoading, error: rosterError, removeClaim, refresh: refreshRoster } = useRoster(id);
   const opportunity = opportunities.find((o) => o.id === id);
 
@@ -64,7 +64,8 @@ export function CoordinatorOpportunityDetailPage() {
         <Button asChild variant="ghost" size="sm" className="text-xs -ml-2 text-foreground-muted">
           <Link to="/coordinator/opportunities"><ArrowLeft className="w-4 h-4 mr-1" /> Back to opportunities</Link>
         </Button>
-        <EmptyState icon={AlertCircle} title="Opportunity Not Found" description="This opportunity does not exist or may have been removed." />
+        <ErrorDialog message={loadError ? 'Could not load the opportunity.' : 'This opportunity does not exist or may have been removed.'}
+          retry={loadError ? refreshOpportunity : undefined} />
       </div>
     );
   }
@@ -100,7 +101,7 @@ export function CoordinatorOpportunityDetailPage() {
       setTimeout(() => setToast(null), 4000);
     } else {
       setErrorMessage(res.error || 'Failed to remove volunteer.');
-      setTimeout(() => setErrorMessage(null), 6000);
+
     }
     setRemoveClaimId(null);
   };
@@ -116,7 +117,7 @@ export function CoordinatorOpportunityDetailPage() {
       setTimeout(() => setToast(null), 4000);
     } else {
       setErrorMessage(res.error || 'Failed to update status.');
-      setTimeout(() => setErrorMessage(null), 6000);
+
     }
     setConfirmAction(null);
   };
@@ -207,12 +208,7 @@ export function CoordinatorOpportunityDetailPage() {
           <span>{toast}</span>
         </div>
       )}
-      {errorMessage && (
-        <div className="p-3 bg-error-bg border border-error-border rounded-lg text-error text-xs sm:text-sm font-medium flex items-center gap-2">
-          <AlertCircle className="w-4 h-4 shrink-0" />
-          <span>{errorMessage}</span>
-        </div>
-      )}
+      <ErrorDialog message={errorMessage} onDismiss={() => setErrorMessage(null)} />
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <Card className="bg-surface border-border shadow-xs md:col-span-2">
@@ -319,7 +315,7 @@ export function CoordinatorOpportunityDetailPage() {
           {rosterLoading ? (
             <div className="p-4"><FootballLoader /></div>
           ) : rosterError ? (
-            <div className="p-6 text-center text-xs text-error">Could not load roster: {rosterError}</div>
+            <ErrorDialog message="Could not load the roster." retry={refreshRoster} />
           ) : activeClaims.length === 0 ? (
             <div className="p-8 text-center text-xs text-foreground-muted">No volunteers have claimed this position yet.</div>
           ) : (
