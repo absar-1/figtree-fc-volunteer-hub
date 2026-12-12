@@ -124,7 +124,7 @@ export function CoordinatorShell() {
         </div>
 
         <div className="p-3 border-t border-white/10 shrink-0">
-          <div className="flex items-center justify-between px-2 py-1.5">
+          <div className="px-2 py-1.5">
             <div className="flex items-center gap-2.5 min-w-0">
               <Avatar className="w-7 h-7 border border-white/20 shrink-0">
                 <AvatarFallback className="bg-brand-light text-white text-[10px]">
@@ -136,9 +136,6 @@ export function CoordinatorShell() {
                 <p className="text-[10px] text-white/50 capitalize truncate">{role}</p>
               </div>
             </div>
-            <Link to="/volunteer" title="Switch to Volunteer View" className="text-white/60 hover:text-white p-1 shrink-0">
-              <ArrowLeftRight className="w-4 h-4" />
-            </Link>
           </div>
         </div>
       </aside>
