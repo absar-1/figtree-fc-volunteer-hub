@@ -391,7 +391,7 @@ export interface Database {
           required_badge: string | null
         }
       }
-      coverage_half_hours: {
+      coverage_hour_slots: {
         Row: {
           duty_date: string
           slot_time: string

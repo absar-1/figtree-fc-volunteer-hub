@@ -82,7 +82,7 @@ export function CoverageBooking({ groupId, volunteerId, onBooked }: {
       <CardHeader><CardTitle className="text-base">Choose your coverage time</CardTitle></CardHeader>
       <CardContent className="space-y-3">
         <p className="text-sm text-foreground-muted">
-          Pick a start and end time from adjacent half-hours with places left. Times are Sydney local.
+          Pick a start and end time from consecutive slots with places left. Times are Sydney local.
         </p>
         <ErrorDialog message={error} onDismiss={() => setError('')} />
         {loading ? <FootballLoader label="Checking coverage…" className="py-4" />
@@ -115,7 +115,7 @@ export function CoverageBooking({ groupId, volunteerId, onBooked }: {
                 </Button>
               </form>
             )}
-        <Link className="text-sm underline" to="/volunteer/my-shifts">Manage booked half-hours in My Shifts</Link>
+        <Link className="text-sm underline" to="/volunteer/my-shifts">Manage booked slots in My Shifts</Link>
       </CardContent>
     </Card>
   )

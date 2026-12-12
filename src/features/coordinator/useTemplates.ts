@@ -100,9 +100,9 @@ export function useTemplates() {
       return { success: false, error: 'Valid-until date must be on or after valid-from date.' }
     }
     const flexibleCoverage = input.type === 'duty' && Boolean(input.flexible_coverage)
-    const halfHour = /^(?:[01]\d|2[0-3]):(?:00|30)(?::00)?$/
-    if (flexibleCoverage && (!halfHour.test(input.start_time ?? '') || !halfHour.test(input.end_time ?? ''))) {
-      return { success: false, error: 'Flexible coverage needs start and end times on half-hour boundaries.' }
+    const wholeHour = /^(?:[01]\d|2[0-3]):00(?::00)?$/
+    if (flexibleCoverage && (!wholeHour.test(input.start_time ?? '') || !wholeHour.test(input.end_time ?? ''))) {
+      return { success: false, error: 'Flexible coverage needs start and end times on the hour.' }
     }
     const payload = {
       ...input, title: input.title.trim(), flexible_coverage: flexibleCoverage,

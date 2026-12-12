@@ -3,7 +3,7 @@ import { supabase, isSupabaseConfigured } from '@/lib/supabase'
 
 import type { Database } from '@/types/database'
 
-export type CoverageCell = Database['public']['Views']['coverage_half_hours']['Row']
+export type CoverageCell = Database['public']['Views']['coverage_hour_slots']['Row']
 
 export interface CoverageFilters {
   seasonId?: string
@@ -29,7 +29,7 @@ export function useCoverage(filters?: CoverageFilters) {
     }
 
     try {
-      let query = supabase.from('coverage_half_hours').select('*')
+      let query = supabase.from('coverage_hour_slots').select('*')
       if (filters?.seasonId) query = query.eq('season_id', filters.seasonId)
       if (filters?.locationId && filters.locationId !== 'all') query = query.eq('location_id', filters.locationId)
       if (filters?.category) query = query.eq('category', filters.category)

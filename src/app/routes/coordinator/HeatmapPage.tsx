@@ -79,7 +79,7 @@ export function HeatmapPage() {
     return Array.from(map.entries()).sort((a, b) => a[0].localeCompare(b[0]))
   }, [cells])
 
-  const halfHours = useMemo(() => {
+  const hours = useMemo(() => {
     const set = new Set<string>()
     cells.forEach((c) => set.add(c.slot_time))
     return Array.from(set).sort((a, b) => a.localeCompare(b))
@@ -98,7 +98,7 @@ export function HeatmapPage() {
         setDrill((d) => (d ? { ...d, loading: false } : d))
         return
       }
-      const slotEnd = new Date(Date.parse(cell.slot_at) + 30 * 60 * 1000).toISOString()
+      const slotEnd = new Date(Date.parse(cell.slot_at) + 60 * 60 * 1000).toISOString()
       let query = supabase
         .from('opportunity_with_counts')
         .select('id,title,status,required_volunteers,maximum_volunteers,filled_count,remaining_places')
@@ -122,7 +122,7 @@ export function HeatmapPage() {
     <div className="space-y-6">
       <PageHeader
         title="Coordinator Coverage Heatmap"
-        subtitle="Staffing for Duties that overlap each half-hour in Sydney time. Select a cell to inspect the roster."
+        subtitle="Staffing for duties that overlap each hour in Sydney time. Select a cell to inspect the roster."
         action={
           <RefreshButton onClick={refresh} />
         }
@@ -197,14 +197,14 @@ export function HeatmapPage() {
               <thead className="bg-surface-muted text-foreground-muted border-b border-border font-semibold uppercase tracking-wider text-[10px]">
                 <tr>
                   <th className="p-3 w-28">Date</th>
-                  {halfHours.map((h) => <th key={h} className="p-3 text-center whitespace-nowrap">{h}</th>)}
+                  {hours.map((h) => <th key={h} className="p-3 text-center whitespace-nowrap">{h}</th>)}
                 </tr>
               </thead>
               <tbody className="divide-y divide-border">
                 {byDate.map(([date, dayCells]) => (
                   <tr key={date} className="hover:bg-surface-hover transition-colors">
                     <td className="p-3 font-semibold text-foreground whitespace-nowrap">{formatDate(date)}</td>
-                    {halfHours.map((h) => {
+                    {hours.map((h) => {
                       const intervals = dayCells.filter((cell) => cell.slot_time === h)
                       const distinctStarts = [...new Set(intervals.map((cell) => cell.slot_at))]
                       return (

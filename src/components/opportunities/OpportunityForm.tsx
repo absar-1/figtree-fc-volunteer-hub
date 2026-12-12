@@ -116,8 +116,8 @@ export function OpportunityForm({ initial, locations, categories, submitting, on
         return setError('Choose a valid Sydney date and time for both the start and end.')
       }
       if (endUtc <= startUtc) return setError('End time must be after the start time.')
-      if (flexibleCoverage && (![startTime, endTime].every((time) => /:(00|30)$/.test(time)))) {
-        return setError('Choose start and end times on the hour or half-hour.')
+      if (flexibleCoverage && (![startTime, endTime].every((time) => /:00$/.test(time)))) {
+        return setError('Choose start and end times on the hour.')
       }
       if (flexibleCoverage && startUtc.getTime() <= Date.now()) {
         return setError('Choose a future start time for flexible coverage.')
@@ -237,7 +237,7 @@ export function OpportunityForm({ initial, locations, categories, submitting, on
             <div className="space-y-3">
               <DateTimeField
                 label="Start"
-                halfHoursOnly={flexibleCoverage}
+                wholeHoursOnly={flexibleCoverage}
                 disabled={Boolean(initial?.coverage_group_id)}
                 dateValue={startDate}
                 timeValue={startTime}
@@ -247,7 +247,7 @@ export function OpportunityForm({ initial, locations, categories, submitting, on
               />
               <DateTimeField
                 label="End"
-                halfHoursOnly={flexibleCoverage}
+                wholeHoursOnly={flexibleCoverage}
                 disabled={Boolean(initial?.coverage_group_id)}
                 dateValue={endDate}
                 timeValue={endTime}
@@ -275,11 +275,11 @@ export function OpportunityForm({ initial, locations, categories, submitting, on
 
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1">
-              <Label className="text-xs font-medium text-foreground-muted">{flexibleCoverage && type === 'duty' ? 'Required per half-hour' : 'Required Volunteers'}</Label>
+              <Label className="text-xs font-medium text-foreground-muted">{flexibleCoverage && type === 'duty' ? 'Required per hour' : 'Required Volunteers'}</Label>
               <Input type="number" min={1} value={required} onChange={(e) => setRequired(e.target.value)} className="text-xs" />
             </div>
             <div className="space-y-1">
-              <Label className="text-xs font-medium text-foreground-muted">{flexibleCoverage && type === 'duty' ? 'Maximum per half-hour' : 'Maximum Volunteers'}</Label>
+              <Label className="text-xs font-medium text-foreground-muted">{flexibleCoverage && type === 'duty' ? 'Maximum per hour' : 'Maximum Volunteers'}</Label>
               <Input type="number" min={1} value={maximum} onChange={(e) => setMaximum(e.target.value)} className="text-xs" />
             </div>
           </div>
@@ -287,7 +287,7 @@ export function OpportunityForm({ initial, locations, categories, submitting, on
           {type === 'duty' && allowFlexibleCoverage && <div className="flex items-center justify-between p-3 bg-surface-hover rounded-lg border border-border-muted">
             <div className="pr-4">
               <span className="text-xs font-semibold text-foreground block">Flexible match-day coverage</span>
-              <span className="text-[11px] text-foreground-muted">Use half-hour boundaries. Volunteers choose a start and end time. Staffing limits apply to each half-hour.</span>
+              <span className="text-[11px] text-foreground-muted">Start and end on the hour. Volunteers can book one or more consecutive one-hour slots.</span>
             </div>
             <Switch aria-label="Flexible match-day coverage" checked={flexibleCoverage} onCheckedChange={setFlexibleCoverage} />
           </div>}

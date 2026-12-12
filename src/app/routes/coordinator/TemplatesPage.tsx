@@ -187,7 +187,7 @@ export function TemplatesPage() {
                     Every {WEEKDAYS[tpl.weekday]} · {tpl.type === 'duty' ? `${tpl.start_time?.slice(0, 5)}–${tpl.end_time?.slice(0, 5)}` : `Due ${tpl.due_time?.slice(0, 5) || '17:00'}`}
                   </p>
                   <p>Location: {tpl.location?.name || '—'}</p>
-                  <p>{tpl.required_volunteers} required (max {tpl.maximum_volunteers}){tpl.flexible_coverage ? ' per half-hour' : ''}</p>
+                  <p>{tpl.required_volunteers} required (max {tpl.maximum_volunteers}){tpl.flexible_coverage ? ' per hour' : ''}</p>
                   <p>Valid: {formatDate(tpl.valid_from)} – {formatDate(tpl.valid_until)}</p>
                 </div>
                 <div className="flex gap-2 pt-1 border-t border-border">
@@ -269,7 +269,7 @@ export function TemplatesPage() {
 
             {editing.type === 'duty' && (
               <div className="flex items-center justify-between gap-3">
-                <span className="text-xs">Let volunteers choose coverage in half-hours</span>
+                <span className="text-xs">Let volunteers book one-hour slots</span>
                 <Switch aria-label="Flexible match-day coverage" checked={editing.flexible_coverage ?? false}
                   onCheckedChange={(checked) => setEditing({ ...editing, flexible_coverage: checked })} />
               </div>
@@ -288,7 +288,7 @@ export function TemplatesPage() {
             )}
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1">
-                <span className="text-xs font-medium text-foreground-muted">{editing.flexible_coverage && editing.type === 'duty' ? 'Required per half-hour' : 'Required'}</span>
+                <span className="text-xs font-medium text-foreground-muted">{editing.flexible_coverage && editing.type === 'duty' ? 'Required per hour' : 'Required'}</span>
                 <Input type="number" min={1} value={editing.required_volunteers} onChange={(e) => setEditing({ ...editing, required_volunteers: Number(e.target.value) })} className="text-xs" />
               </div>
               <div className="space-y-1">

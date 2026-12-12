@@ -18,7 +18,7 @@ more people onto the sideline on match day.
 - Browse, search and filter opportunities (type, category, location, availability, date range).
 - Job vs Duty presentation with correct due-date / time-window display.
 - Atomic claim / unclaim with server-enforced capacity, duplicate and Duty-overlap rules.
-- Flexible match-day coverage. Choose a start and end time from consecutive half-hours, with capacity enforced for every half-hour.
+- Flexible match-day coverage. Book one or more consecutive one-hour slots, with capacity enforced for each slot.
 - "Suggested For You" — preference-based recommendations (not verified qualifications).
 - My Shifts (upcoming / completed / withdrawn) and self-declared interests.
 - Profile and account-menu badges for completed volunteering sessions.
@@ -29,7 +29,7 @@ more people onto the sideline on match day.
 - Dashboard with understaffed gaps and recent activity.
 - Create / edit / cancel / complete opportunities with full validation.
 - Roster view and server-validated claim removal.
-- Half-hour coverage heatmap with staffing counts, gaps, filters and roster drilldown.
+- Hourly coverage heatmap with staffing counts, gaps, filters and roster drilldown.
 - Recurring Duty templates with preview and idempotent generation, including flexible coverage.
 - Volunteer of the Month award history, including joint recipients when counts tie.
 - CSV export (quote-escaped, formula-injection safe).
@@ -118,6 +118,7 @@ Migrations live in `supabase/migrations/` and MUST be applied in order:
 12. `00012_club_locations.sql` — club fields, Harry Graham Park marshalling zones and corrected venue labels.
 13. `00013_staff_access.sql` — admin-only account search, audited role changes and last-admin protection.
 14. `00014_volunteer_recognition.sql` — replaces the leaderboard with session-based badges and scheduled monthly awards.
+15. `00015_hourly_coverage.sql` — switches new flexible coverage and reporting to one-hour slots and preserves existing half-hour bookings.
 
 ```bash
 npx supabase db push        # apply migrations to the linked project
@@ -201,7 +202,7 @@ after a week. [Cloudflare Pages](https://www.cloudflare.com/products/pages/) · 
   An open app refreshes its displayed role on focus or within 30 seconds while visible.
 - **Configuration**: Admins manage locations, seasons and categories; coordinators view.
 - **Recognition**: Silver at 1 completed session, Gold at 5, Platinum at 10.
-  A completed Job or Duty counts as one session. Half-hours within the same
+  A completed Job or Duty counts as one session. Slots within the same
   flexible coverage window count once per volunteer. On the first day of the
   month after 2 am Sydney time, the scheduled job awards the previous month’s
   leaders, records every tie and queues one email per recipient.
@@ -219,7 +220,9 @@ after a week. [Cloudflare Pages](https://www.cloudflare.com/products/pages/) · 
 
 ## Known Limitations
 
-- Flexible coverage uses open sign-up and individual half-hour withdrawals in My Shifts.
+- Flexible coverage uses open sign-up and individual slot withdrawals in My Shifts.
+  Existing half-hour slots remain bookable. Recurring templates with half-hour
+  start or end times must be edited to whole hours before generating new dates.
   Restricted approval and waitlists are available on ordinary fixed Duties.
 - Coordinators can use separate configurable categories and locations for Club Marshal,
   Team Marshal and Match Day Supervisor Duties. Weekly team allocation is manual.

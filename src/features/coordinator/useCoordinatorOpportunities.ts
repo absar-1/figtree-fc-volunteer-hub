@@ -115,18 +115,18 @@ export function useCoordinatorOpportunities() {
     if (flexible) {
       const start = Date.parse(input.start_time ?? '')
       const end = Date.parse(input.end_time ?? '')
-      const halfHour = 30 * 60 * 1000
-      const slotCount = (end - start) / halfHour
-      if (input.type !== 'duty' || start <= Date.now() || start % halfHour !== 0 ||
-          !Number.isInteger(slotCount) || slotCount < 1 || slotCount > 48) {
-        return { success: false, error: 'Choose future half-hour boundaries and a window of up to 24 hours.' }
+      const hour = 60 * 60 * 1000
+      const slotCount = (end - start) / hour
+      if (input.type !== 'duty' || start <= Date.now() || start % hour !== 0 ||
+          !Number.isInteger(slotCount) || slotCount < 1 || slotCount > 24) {
+        return { success: false, error: 'Choose a future start and end time on the hour, up to 24 hours apart.' }
       }
       rows = Array.from({ length: slotCount }, (_, index) => ({
         ...payload,
         coverage_group_id: attemptId,
         enable_waitlist: false,
-        start_time: new Date(start + index * halfHour).toISOString(),
-        end_time: new Date(start + (index + 1) * halfHour).toISOString(),
+        start_time: new Date(start + index * hour).toISOString(),
+        end_time: new Date(start + (index + 1) * hour).toISOString(),
       }))
     }
     const { data, error: err } = await (supabase.from('opportunities') as any)

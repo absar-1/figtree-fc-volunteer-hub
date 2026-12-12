@@ -21,8 +21,8 @@ BEGIN
         INSERT INTO public.opportunities (title, type, category, start_time, end_time,
             status, required_volunteers, maximum_volunteers, coverage_group_id)
         VALUES ('Coverage fixture', 'duty', 'Marshalling',
-            '2020-01-20 08:00+11'::timestamptz + i * interval '30 minutes',
-            '2020-01-20 08:30+11'::timestamptz + i * interval '30 minutes',
+            '2020-01-20 08:00+11'::timestamptz + i * interval '1 hour',
+            '2020-01-20 09:00+11'::timestamptz + i * interval '1 hour',
             'completed', 2, 2, v_group) RETURNING id INTO v_slot;
         INSERT INTO public.claims (opportunity_id, volunteer_id, status) VALUES
             (v_slot, v_first, 'completed'), (v_slot, v_second, 'completed'), (v_slot, v_third, 'cancelled');
@@ -37,7 +37,7 @@ BEGIN
 
     PERFORM set_config('request.jwt.claim.sub', v_first::text, true);
     IF (public.my_volunteer_recognition()->>'completed_sessions')::int <> 1 THEN
-        RAISE EXCEPTION 'A two-half-hour shift must count as one session';
+        RAISE EXCEPTION 'Two slots in a single coverage window must count as one session';
     END IF;
     BEGIN
         PERFORM * FROM public.list_monthly_volunteers();

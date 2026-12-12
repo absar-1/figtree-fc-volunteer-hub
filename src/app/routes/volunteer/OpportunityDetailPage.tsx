@@ -376,7 +376,7 @@ export function OpportunityDetailPage() {
           groupId={opportunity.coverage_group_id}
           volunteerId={user.id}
           onBooked={() => {
-            setNotice('Coverage booked. Your half-hours are listed in My Shifts.');
+            setNotice('Coverage booked. Your booked slots are listed in My Shifts.');
             refresh();
           }}
         />

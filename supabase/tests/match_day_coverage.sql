@@ -4,8 +4,8 @@ BEGIN;
 CREATE TEMP TABLE coverage_fixture AS
 SELECT gen_random_uuid() AS first_volunteer, gen_random_uuid() AS second_volunteer,
        gen_random_uuid() AS coordinator, gen_random_uuid() AS group_id,
-       gen_random_uuid() AS venue_id, gen_random_uuid() AS fixed_id,
-       date_bin(interval '30 minutes', now() + interval '7 days', '2000-01-01 00:00+00'::timestamptz) AS start_at;
+       gen_random_uuid() AS legacy_group_id, gen_random_uuid() AS venue_id, gen_random_uuid() AS fixed_id,
+       date_bin(interval '1 hour', now() + interval '7 days', '2000-01-01 00:00+00'::timestamptz) AS start_at;
 
 INSERT INTO auth.users(id, email, raw_user_meta_data)
 SELECT first_volunteer, first_volunteer || '@example.test', '{"full_name":"First volunteer"}'::jsonb FROM coverage_fixture
@@ -19,13 +19,22 @@ INSERT INTO public.locations(id, name) SELECT venue_id, 'Coverage fixture' FROM 
 INSERT INTO public.opportunities
     (title, type, category, location_id, coverage_group_id, start_time, end_time, required_volunteers, maximum_volunteers)
 SELECT 'Club Marshal', 'duty', 'Marshalling', venue_id, group_id,
-       start_at + n * interval '30 minutes', start_at + (n+1) * interval '30 minutes', 1, 1
+       start_at + n * interval '1 hour', start_at + (n+1) * interval '1 hour', 1, 1
 FROM coverage_fixture CROSS JOIN generate_series(0, 2) n;
 
 INSERT INTO public.opportunities
     (id, title, type, category, location_id, start_time, end_time, required_volunteers, maximum_volunteers)
 SELECT fixed_id, 'Fixed Duty', 'duty', 'Marshalling', venue_id, start_at + interval '15 minutes',
-       start_at + interval '45 minutes', 2, 2 FROM coverage_fixture;
+       start_at + interval '90 minutes', 2, 2 FROM coverage_fixture;
+
+-- Simulate a half-hour slot that was published before 00015.
+ALTER TABLE public.opportunities DISABLE TRIGGER require_hourly_coverage_slot;
+INSERT INTO public.opportunities
+    (title, type, category, location_id, coverage_group_id, start_time, end_time, required_volunteers, maximum_volunteers)
+SELECT 'Legacy Marshal', 'duty', 'Marshalling', venue_id, legacy_group_id,
+       start_at + interval '8 hours 30 minutes', start_at + interval '9 hours', 1, 1
+FROM coverage_fixture;
+ALTER TABLE public.opportunities ENABLE TRIGGER require_hourly_coverage_slot;
 
 DO $$
 DECLARE
@@ -40,15 +49,25 @@ DECLARE
 BEGIN
     SELECT * INTO f FROM coverage_fixture;
     IF has_function_privilege('anon', 'public.claim_coverage_window(uuid,timestamptz,timestamptz)', 'EXECUTE')
-       OR has_table_privilege('anon', 'public.coverage_half_hours', 'SELECT') THEN
+       OR has_table_privilege('anon', 'public.coverage_hour_slots', 'SELECT') THEN
         RAISE EXCEPTION 'Unexpected anonymous access';
     END IF;
 
+    BEGIN
+        INSERT INTO public.opportunities
+            (title, type, category, location_id, coverage_group_id, start_time, end_time, required_volunteers, maximum_volunteers)
+        VALUES ('Invalid new half-hour', 'duty', 'Marshalling', f.venue_id, gen_random_uuid(),
+                f.start_at, f.start_at + interval '30 minutes', 1, 1);
+        RAISE EXCEPTION 'A new half-hour slot was accepted';
+    EXCEPTION WHEN check_violation THEN
+        NULL;
+    END;
+
     PERFORM set_config('request.jwt.claim.sub', f.first_volunteer::text, true);
-    IF EXISTS (SELECT 1 FROM public.coverage_half_hours WHERE location_id = f.venue_id) THEN
+    IF EXISTS (SELECT 1 FROM public.coverage_hour_slots WHERE location_id = f.venue_id) THEN
         RAISE EXCEPTION 'Volunteer can see staff coverage view';
     END IF;
-    outcome := public.claim_coverage_window(f.group_id, f.start_at + interval '30 minutes', f.start_at + interval '90 minutes');
+    outcome := public.claim_coverage_window(f.group_id, f.start_at + interval '1 hour', f.start_at + interval '3 hours');
     IF NOT (outcome->>'success')::boolean THEN RAISE EXCEPTION 'Booking failed: %', outcome; END IF;
     IF (SELECT count(*) FROM public.claims WHERE volunteer_id = f.first_volunteer AND status = 'active') <> 2 THEN
         RAISE EXCEPTION 'Expected two reserved slots';
@@ -60,24 +79,30 @@ BEGIN
     IF (outcome->>'success')::boolean THEN RAISE EXCEPTION 'An overlapping fixed Duty was accepted'; END IF;
 
     PERFORM set_config('request.jwt.claim.sub', f.second_volunteer::text, true);
-    outcome := public.claim_coverage_window(f.group_id, f.start_at, f.start_at + interval '60 minutes');
+    outcome := public.claim_coverage_window(f.group_id, f.start_at, f.start_at + interval '2 hours');
     IF (outcome->>'success')::boolean OR EXISTS (SELECT 1 FROM public.claims WHERE volunteer_id = f.second_volunteer) THEN
         RAISE EXCEPTION 'A booking was partially accepted across a full slot';
     END IF;
-    outcome := public.claim_coverage_window(f.group_id, f.start_at, f.start_at + interval '30 minutes');
+    outcome := public.claim_coverage_window(f.group_id, f.start_at, f.start_at + interval '1 hour');
     IF NOT (outcome->>'success')::boolean THEN RAISE EXCEPTION 'An adjacent window was rejected: %', outcome; END IF;
     SELECT c.id INTO first_slot FROM public.claims c WHERE c.volunteer_id = f.second_volunteer AND c.status = 'active';
     outcome := public.unclaim_opportunity(first_slot);
     IF NOT (outcome->>'success')::boolean THEN RAISE EXCEPTION 'Slot withdrawal failed: %', outcome; END IF;
 
     PERFORM set_config('request.jwt.claim.sub', f.coordinator::text, true);
-    IF (SELECT count(*) FROM public.coverage_half_hours WHERE location_id = f.venue_id) <> 3
-       OR (SELECT staffing_count FROM public.coverage_half_hours WHERE location_id = f.venue_id AND slot_at = f.start_at) <> 0
-       OR (SELECT staffing_count FROM public.coverage_half_hours WHERE location_id = f.venue_id AND slot_at = f.start_at + interval '30 minutes') <> 1
-       OR (SELECT staffing_count FROM public.coverage_half_hours WHERE location_id = f.venue_id AND slot_at = f.start_at + interval '60 minutes') <> 1 THEN
+    IF (SELECT count(*) FROM public.coverage_hour_slots WHERE location_id = f.venue_id AND slot_at < f.start_at + interval '3 hours') <> 3
+       OR (SELECT staffing_count FROM public.coverage_hour_slots WHERE location_id = f.venue_id AND slot_at = f.start_at) <> 0
+       OR (SELECT staffing_count FROM public.coverage_hour_slots WHERE location_id = f.venue_id AND slot_at = f.start_at + interval '1 hour') <> 1
+       OR (SELECT staffing_count FROM public.coverage_hour_slots WHERE location_id = f.venue_id AND slot_at = f.start_at + interval '2 hours') <> 1 THEN
         RAISE EXCEPTION 'Coverage did not reflect the exact withdrawn slot';
     END IF;
 
+    PERFORM set_config('request.jwt.claim.sub', f.second_volunteer::text, true);
+    outcome := public.claim_coverage_window(f.legacy_group_id,
+        f.start_at + interval '8 hours 30 minutes', f.start_at + interval '9 hours');
+    IF NOT (outcome->>'success')::boolean THEN RAISE EXCEPTION 'Legacy booking failed: %', outcome; END IF;
+
+    PERFORM set_config('request.jwt.claim.sub', f.coordinator::text, true);
     club_date := (f.start_at AT TIME ZONE 'Australia/Sydney')::date + 7;
     INSERT INTO public.recurring_templates (
         title, type, category, location_id, weekday, start_time, end_time, flexible_coverage,
@@ -91,7 +116,7 @@ BEGIN
         SELECT count(*) FROM public.opportunities WHERE coverage_group_id = (
             SELECT coverage_group_id FROM public.opportunities WHERE template_id = recurring_id
         )
-    ) <> 10 THEN RAISE EXCEPTION 'Expected ten half-hours for the recurring date: %', outcome; END IF;
+    ) <> 5 THEN RAISE EXCEPTION 'Expected five one-hour slots for the recurring date: %', outcome; END IF;
     outcome := public.generate_from_template(recurring_id, club_date, club_date);
     IF (outcome->>'skipped_count')::int IS DISTINCT FROM 1 THEN
         RAISE EXCEPTION 'Recurring coverage duplicated a previously published date: %', outcome;
