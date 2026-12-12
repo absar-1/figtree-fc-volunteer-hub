@@ -33,7 +33,7 @@ export function FilterChips({ options, selected, onChange, label, singleSelect =
 
   return (
     <div className="flex flex-col gap-1.5">
-      {label && <span className="text-xs font-semibold text-foreground-muted uppercase tracking-wider">{label}</span>}
+      {label && <span className="text-xs font-semibold text-foreground">{label}</span>}
       <div className="flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-none">
         {options.map((opt) => {
           const isSelected = selected.includes(opt.value);
@@ -41,6 +41,7 @@ export function FilterChips({ options, selected, onChange, label, singleSelect =
             <button
               key={opt.value}
               type="button"
+              aria-pressed={isSelected}
               onClick={() => toggle(opt.value)}
               className={cn(
                 'px-3 py-1 text-xs font-medium rounded-full border transition-colors whitespace-nowrap cursor-pointer',

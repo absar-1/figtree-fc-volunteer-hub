@@ -2,6 +2,7 @@ import React, { lazy, Suspense } from 'react'
 import { FootballLoader } from '@/components/shared/FootballLoader'
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router'
 import { AuthProvider } from '@/features/auth/AuthContext'
+import { useAuth } from '@/features/auth/useAuth'
 import { RoleGuard } from '@/features/auth/RoleGuard'
 
 // Layouts
@@ -36,6 +37,13 @@ const SignUpPage = lazy(() => import('@/app/routes/auth/SignUpPage').then((modul
 const AuthCallback = lazy(() => import('@/app/routes/auth/AuthCallback').then((module) => ({ default: module.AuthCallback })))
 const UnauthorizedPage = lazy(() => import('@/app/routes/auth/UnauthorizedPage').then((module) => ({ default: module.UnauthorizedPage })))
 const UnsubscribePage = lazy(() => import('@/app/routes/auth/UnsubscribePage').then((module) => ({ default: module.UnsubscribePage })))
+
+function PortalHome() {
+  const { isConfigured, isLoading, session, role } = useAuth()
+  if (isLoading) return <FootballLoader label="Opening your portal…" className="min-h-screen" />
+  if (isConfigured && !session) return <Navigate to="/auth/sign-in" replace />
+  return <Navigate to={role === 'volunteer' ? '/volunteer' : '/coordinator'} replace />
+}
 
 export function App() {
   return (
@@ -98,9 +106,8 @@ export function App() {
               } />
             </Route>
 
-            {/* Root redirect to volunteer portal */}
-            <Route path="/" element={<Navigate to="/volunteer" replace />} />
-            <Route path="*" element={<Navigate to="/volunteer" replace />} />
+            <Route path="/" element={<PortalHome />} />
+            <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </Suspense>
       </BrowserRouter>

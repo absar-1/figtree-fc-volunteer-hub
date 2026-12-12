@@ -10,6 +10,7 @@ export interface OpportunityFilters {
   categories?: string[]
   locationId?: string
   availability?: string[]
+  flexible?: boolean
   dateFrom?: string
   dateTo?: string
 }
@@ -117,6 +118,7 @@ export function useOpportunities(filters?: OpportunityFilters) {
     if (filters.types && filters.types.length > 0 && !filters.types.includes(opp.type)) {
       return false
     }
+    if (filters.flexible !== undefined && Boolean(opp.coverage_group_id) !== filters.flexible) return false
 
     // Category filter
     if (filters.categories && filters.categories.length > 0 && !filters.categories.includes(opp.category)) {

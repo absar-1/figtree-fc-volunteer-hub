@@ -21,7 +21,8 @@ export function SignInPage({ coordinator = false }: { coordinator?: boolean }) {
   const navigate = useNavigate()
   const location = useLocation()
 
-  const from = location.state?.from?.pathname || (coordinator ? '/coordinator' : '/volunteer')
+  const requested = location.state?.from?.pathname
+  const from = requested && requested !== '/volunteer' ? requested : '/'
 
   const validEmail = () => {
     if (!EMAIL_RE.test(email.trim())) {

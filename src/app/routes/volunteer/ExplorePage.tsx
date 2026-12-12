@@ -28,11 +28,13 @@ export function ExplorePage() {
   const [selectedCategories, setSelectedCategories] = useState<string[]>([])
   const [selectedLocation, setSelectedLocation] = useState<string>('all')
   const [availabilityFilter, setAvailabilityFilter] = useState<string[]>([])
+  const [schedule, setSchedule] = useState<string[]>([])
   const [dateFrom, setDateFrom] = useState<string>('')
   const [dateTo, setDateTo] = useState<string>('')
   const [filtersOpen, setFiltersOpen] = useState(false)
   const [confirmOpp, setConfirmOpp] = useState<Opportunity | null>(null)
   const [dialog, setDialog] = useState<{ variant: 'success' | 'error' | 'info'; message: string } | null>(null)
+  const flexible = schedule.length ? schedule[0] === 'flexible' : undefined
   const setToastMessage = (msg: string | null) => { if (msg) setDialog({ variant: 'success', message: msg }) }
   const setErrorMessage = (msg: string | null) => { if (msg) setDialog({ variant: 'error', message: msg }) }
 
@@ -54,6 +56,7 @@ export function ExplorePage() {
     categories: selectedCategories,
     locationId: selectedLocation,
     availability: availabilityFilter,
+    flexible,
     dateFrom: dateFrom || undefined,
     dateTo: dateTo || undefined,
   })
@@ -70,12 +73,13 @@ export function ExplorePage() {
   const suggestedOpportunities = useMemo(() => {
     if (!userInterests || userInterests.length === 0) return []
     return selectSuggestions({
-      opportunities: allOpportunities,
+      opportunities: allOpportunities.filter((opportunity) =>
+        flexible === undefined || Boolean(opportunity.coverage_group_id) === flexible),
       interests: userInterests,
       claimedIds: claimedOpportunityIds,
       dutyWindows: activeDutyWindows(activeClaims),
     })
-  }, [allOpportunities, userInterests, claimedOpportunityIds, activeClaims])
+  }, [allOpportunities, userInterests, claimedOpportunityIds, activeClaims, flexible])
 
   const handleClaimInitiate = (opp: Opportunity) => {
     setErrorMessage(null)
@@ -116,6 +120,7 @@ export function ExplorePage() {
           onClick={() => setFiltersOpen(!filtersOpen)}
           className="w-full px-4 py-3 flex items-center justify-between text-left bg-surface hover:bg-surface-hover transition-colors cursor-pointer"
           aria-expanded={filtersOpen}
+          aria-controls="opportunity-filters"
         >
           <span className="flex items-center gap-2 font-semibold text-sm text-foreground">
             <Search className="w-5 h-5 text-foreground-muted" />
@@ -124,15 +129,15 @@ export function ExplorePage() {
           <ChevronDown className={`w-5 h-5 text-foreground-muted transition-transform duration-200 ${filtersOpen ? 'rotate-180' : ''}`} />
         </button>
 
-        <div className={`overflow-hidden transition-all duration-300 ease-in-out ${filtersOpen ? 'max-h-[600px] opacity-100' : 'max-h-0 opacity-0'}`}>
-          <div className="p-4 space-y-3 border-t border-border">
+        <div id="opportunity-filters" hidden={!filtersOpen}>
+          <div className="space-y-4 border-t border-border p-3 sm:p-4">
             <SearchBar
               value={search}
               onChange={setSearch}
               placeholder="Search by role title, keyword or category..."
             />
 
-            <div className="flex flex-col sm:flex-row gap-3 pt-1">
+            <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
               <FilterChips
                 label="Type"
                 options={[
@@ -151,6 +156,17 @@ export function ExplorePage() {
                 ]}
                 selected={availabilityFilter}
                 onChange={setAvailabilityFilter}
+              />
+
+              <FilterChips
+                label="Schedule"
+                options={[
+                  { value: 'flexible', label: 'Flexible coverage' },
+                  { value: 'fixed', label: 'Fixed schedule' },
+                ]}
+                selected={schedule}
+                singleSelect
+                onChange={setSchedule}
               />
             </div>
 
@@ -175,38 +191,41 @@ export function ExplorePage() {
             />
 
             {/* Date Range Filter */}
-            <div className="flex flex-col gap-1.5">
-              <span className="text-xs font-semibold text-foreground-muted uppercase tracking-wider">Date Range</span>
-              <div className="flex flex-col sm:flex-row items-start sm:items-center gap-2">
-                <input
-                  type="date"
-                  value={dateFrom}
-                  onChange={(e) => setDateFrom(e.target.value)}
-                  aria-label="From date"
-                  className="h-9 px-3 text-xs rounded-md border border-border bg-surface text-foreground field-control"
-                />
-                <span className="text-xs text-foreground-muted hidden sm:inline">to</span>
-                <input
-                  type="date"
-                  value={dateTo}
-                  onChange={(e) => setDateTo(e.target.value)}
-                  aria-label="To date"
-                  className="h-9 px-3 text-xs rounded-md border border-border bg-surface text-foreground field-control"
-                />
-                {(dateFrom || dateTo) && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setDateFrom('')
-                      setDateTo('')
-                    }}
-                    className="text-xs text-brand-primary hover:underline font-medium cursor-pointer h-9 flex items-center"
-                  >
-                    Clear dates
-                  </button>
-                )}
+            <fieldset className="min-w-0 space-y-2 rounded-lg border border-border p-3 sm:max-w-md">
+              <legend className="px-1 text-xs font-semibold text-foreground">Date range</legend>
+              <div className="grid grid-cols-2 gap-2 sm:gap-3">
+                <label className="min-w-0 space-y-1 text-xs font-medium text-foreground-muted">
+                  <span>From</span>
+                  <input
+                    type="date"
+                    value={dateFrom}
+                    onChange={(event) => setDateFrom(event.target.value)}
+                    className="field-control block h-10 w-full min-w-0 rounded-md border border-border bg-surface px-1.5 text-xs text-foreground sm:px-3"
+                  />
+                </label>
+                <label className="min-w-0 space-y-1 text-xs font-medium text-foreground-muted">
+                  <span>To</span>
+                  <input
+                    type="date"
+                    value={dateTo}
+                    onChange={(event) => setDateTo(event.target.value)}
+                    className="field-control block h-10 w-full min-w-0 rounded-md border border-border bg-surface px-1.5 text-xs text-foreground sm:px-3"
+                  />
+                </label>
               </div>
-            </div>
+              {(dateFrom || dateTo) && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setDateFrom('')
+                    setDateTo('')
+                  }}
+                  className="min-h-8 cursor-pointer text-xs font-medium text-brand-primary hover:underline"
+                >
+                  Clear dates
+                </button>
+              )}
+            </fieldset>
           </div>
         </div>
       </div>

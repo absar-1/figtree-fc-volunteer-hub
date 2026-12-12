@@ -9,7 +9,7 @@ export function AuthCallback() {
   const navigate = useNavigate()
   const [params] = useSearchParams()
   const next = params.get('next')
-  const destination = next && /^\/(volunteer|coordinator)(\/|$)/.test(next) ? next : '/volunteer'
+  const destination = next && next !== '/volunteer' && /^\/(volunteer|coordinator)(\/|$)/.test(next) ? next : '/'
   const signIn = destination.startsWith('/coordinator') ? '/auth/coordinator/sign-in' : '/auth/sign-in'
 
   useEffect(() => {
