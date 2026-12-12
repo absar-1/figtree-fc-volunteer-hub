@@ -147,27 +147,31 @@ export function CoordinatorShell() {
       {/* Main Body */}
       <div className="flex-1 flex flex-col min-w-0">
         {/* Top Navbar */}
-        <header className="sticky top-0 z-30 bg-surface border-b border-border h-14 flex items-center justify-between px-4 sm:px-6 shadow-xs">
-          <div className="flex items-center gap-3">
+        <header className="sticky top-0 z-30 flex min-h-14 items-center justify-between gap-2 border-b border-border bg-surface px-3 shadow-xs sm:px-6">
+          <div className="flex min-w-0 items-center gap-1.5 sm:gap-3">
             <button
+              type="button"
+              aria-label="Open coordinator navigation"
+              aria-expanded={mobileMenuOpen}
+              aria-controls={mobileMenuOpen ? 'coordinator-navigation' : undefined}
               onClick={() => setMobileMenuOpen(true)}
-              className="lg:hidden p-1.5 rounded-md text-foreground-muted hover:text-foreground hover:bg-surface-hover cursor-pointer"
+              className="grid size-10 shrink-0 cursor-pointer place-items-center rounded-md text-foreground-muted hover:bg-surface-hover hover:text-foreground lg:hidden"
             >
               <Menu className="w-5 h-5" />
             </button>
-            <div className="lg:hidden flex items-center gap-2">
-                  <Logo className="w-9 h-9" />
-              <span className="font-display font-bold text-lg text-brand-deep tracking-wider uppercase">
+            <div className="flex min-w-0 items-center gap-2 lg:hidden">
+              <Logo className="size-9 shrink-0" />
+              <span className="truncate font-display text-base font-bold uppercase tracking-wider text-brand-deep sm:text-lg">
                 FIGTREE FC
               </span>
             </div>
           </div>
 
-          <div className="flex items-center gap-3">
-            <Button asChild variant="outline" size="sm" className="text-xs h-8">
-              <Link to="/volunteer">
-                <ArrowLeftRight className="w-3.5 h-3.5 mr-1.5" />
-                Volunteer View
+          <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+            <Button asChild variant="outline" size="sm" className="h-10 px-2.5 text-xs sm:h-8">
+              <Link to="/volunteer" aria-label="Switch to Volunteer View">
+                <ArrowLeftRight aria-hidden="true" className="size-3.5" />
+                <span className="hidden sm:inline">Volunteer View</span>
               </Link>
             </Button>
 
@@ -183,7 +187,7 @@ export function CoordinatorShell() {
         {mobileMenuOpen && (
           <div className="lg:hidden fixed inset-0 z-50 flex">
             <div className="fixed inset-0 bg-black/60" onClick={() => setMobileMenuOpen(false)} />
-            <div className="relative w-64 max-w-[80vw] bg-brand-deep text-white p-4 flex flex-col z-10 shadow-xl">
+            <nav id="coordinator-navigation" aria-label="Coordinator navigation" className="relative z-10 flex w-64 max-w-[80vw] flex-col bg-brand-deep p-4 text-white shadow-xl">
               <div className="flex items-center justify-between pb-4 border-b border-white/10 mb-4">
                 <div className="flex items-center gap-2">
               <Logo className="w-9 h-9" />
@@ -191,7 +195,7 @@ export function CoordinatorShell() {
                     Figtree FC
                   </span>
                 </div>
-                <button onClick={() => setMobileMenuOpen(false)} className="text-white/70 hover:text-white p-1 cursor-pointer">
+                <button type="button" aria-label="Close coordinator navigation" onClick={() => setMobileMenuOpen(false)} className="text-white/70 hover:text-white p-1 cursor-pointer">
                   <X className="w-5 h-5" />
                 </button>
               </div>
@@ -199,7 +203,7 @@ export function CoordinatorShell() {
               <div className="coordinator-nav-scroll min-h-0 flex-1 overflow-x-hidden overflow-y-auto">
                 {renderNavLinks(() => setMobileMenuOpen(false))}
               </div>
-            </div>
+            </nav>
           </div>
         )}
 

@@ -33,10 +33,9 @@ export function VolunteerShell() {
     <div className="min-h-screen bg-background flex flex-col font-sans">
       {/* Top Header */}
       <header className="sticky top-0 z-40 bg-surface border-b border-border shadow-xs">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between">
-          <div className="flex items-center gap-6">
-            <Link to="/volunteer" className="flex items-center gap-2">
-              <Logo className="w-11 h-11" />
+        <div className="mx-auto flex min-h-14 max-w-7xl flex-wrap items-center justify-between gap-x-3 px-4 sm:px-6 lg:flex-nowrap">
+            <Link to="/volunteer" className="flex h-14 min-w-0 items-center gap-2 lg:shrink-0">
+              <Logo className="size-10 shrink-0 lg:size-11" />
               <div>
                 <span className="font-display font-bold text-xl text-brand-deep tracking-wider uppercase block leading-none">
                   FIGTREE FC
@@ -47,30 +46,28 @@ export function VolunteerShell() {
               </div>
             </Link>
 
-            {/* Desktop Navigation */}
-            <nav className="hidden md:flex items-center gap-1 ml-4">
+            <nav aria-label="Volunteer navigation" className="order-last hidden min-w-0 basis-full grid-cols-4 gap-1 border-t border-border py-1.5 md:grid lg:order-none lg:mr-auto lg:ml-2 lg:flex lg:basis-auto lg:border-0 lg:py-0">
               {navItems.map((item) => (
                 <NavLink
                   key={item.to}
                   to={item.to}
                   end={item.end}
                   className={({ isActive }) =>
-                    `flex items-center gap-2 px-3 py-1.5 text-xs font-semibold rounded-md transition-colors ${
+                    `flex min-h-9 items-center justify-center gap-2 whitespace-nowrap rounded-md px-2 text-xs font-semibold transition-colors lg:px-3 ${
                       isActive
                         ? 'bg-brand-primary text-white shadow-xs'
                         : 'text-foreground-muted hover:text-foreground hover:bg-surface-hover'
                     }`
                   }
                 >
-                  <item.icon className="w-4 h-4" />
+                  <item.icon className="size-4 shrink-0" aria-hidden="true" />
                   <span>{item.label}</span>
                 </NavLink>
               ))}
             </nav>
-          </div>
 
           {/* Right Header items */}
-          <div className="flex items-center gap-3">
+          <div className="flex shrink-0 items-center gap-2 sm:gap-3">
             {isElevated ? (
               <Button asChild variant="outline" size="sm" className="hidden sm:inline-flex text-xs h-8 border-border">
                 <Link to="/coordinator">
@@ -105,7 +102,7 @@ export function VolunteerShell() {
       </main>
 
       {/* Mobile Bottom Navigation */}
-      <nav className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-surface border-t border-border min-h-[4rem] pb-[env(safe-area-inset-bottom)] px-2 flex items-center justify-around shadow-lg">
+      <nav aria-label="Volunteer navigation" className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-surface border-t border-border min-h-[4rem] pb-[env(safe-area-inset-bottom)] px-2 flex items-center justify-around shadow-lg">
         {navItems.map((item) => (
           <NavLink
             key={item.to}

@@ -42,7 +42,7 @@ export function AccountMenu({ name, email, role, sessions, onSignOut, children }
           <Avatar className="size-7 shrink-0">
             <AvatarFallback className="bg-brand-primary text-[11px] font-semibold text-white">{initials}</AvatarFallback>
           </Avatar>
-          <span className="hidden max-w-36 truncate text-xs font-semibold sm:inline">{name}</span>
+          <span className="hidden max-w-28 truncate text-xs font-semibold lg:inline xl:max-w-36">{name}</span>
           <ChevronDown className="size-3.5 shrink-0 text-foreground-muted" aria-hidden="true" />
         </button>
       </DropdownMenuTrigger>
