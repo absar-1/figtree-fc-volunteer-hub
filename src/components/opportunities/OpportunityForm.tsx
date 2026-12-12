@@ -156,14 +156,14 @@ export function OpportunityForm({ initial, locations, categories, submitting, on
   }
 
   return (
-    <form noValidate onSubmit={handleSubmit} className="space-y-4 max-w-2xl">
+    <form noValidate onSubmit={handleSubmit} className="grid w-full min-w-0 gap-4 xl:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] xl:items-start">
       <ErrorDialog message={error} title="Check the opportunity details" onDismiss={() => setError(null)} />
 
-      <Card className="bg-surface border-border shadow-xs">
-        <CardHeader className="p-5 pb-2">
-          <CardTitle className="text-sm font-semibold">Opportunity Type</CardTitle>
+      <Card className="min-w-0 border-border bg-surface shadow-xs xl:col-span-2">
+        <CardHeader className="p-4 pb-3 sm:p-6 sm:pb-3">
+          <CardTitle className="text-base font-semibold">Opportunity Type</CardTitle>
         </CardHeader>
-        <CardContent className="p-5 pt-0">
+        <CardContent className="p-4 pt-0 sm:p-6 sm:pt-0">
           <div className="grid grid-cols-2 gap-3">
             {(['duty', 'job'] as const).map((t) => (
               <button
@@ -186,39 +186,40 @@ export function OpportunityForm({ initial, locations, categories, submitting, on
         </CardContent>
       </Card>
 
-      <Card className="bg-surface border-border shadow-xs">
-        <CardHeader className="p-5 pb-2">
-          <CardTitle className="text-sm font-semibold">Details</CardTitle>
+      <Card className="min-w-0 border-border bg-surface shadow-xs">
+        <CardHeader className="p-4 pb-3 sm:p-6 sm:pb-3">
+          <CardTitle className="text-base font-semibold">Details</CardTitle>
         </CardHeader>
-        <CardContent className="p-5 pt-0 space-y-3">
+        <CardContent className="space-y-4 p-4 pt-0 sm:p-6 sm:pt-0">
           <div className="space-y-1">
             <Label className="text-xs font-medium text-foreground-muted">Title</Label>
-            <Input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. Saturday Morning Marshalling" className="text-xs" />
+            <Input aria-label="Title" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. Saturday Morning Marshalling" className="h-11" />
           </div>
           <div className="space-y-1">
             <Label className="text-xs font-medium text-foreground-muted">Description</Label>
             <textarea
+              aria-label="Description"
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              rows={3}
+              rows={4}
               placeholder="What does the volunteer need to do?"
-              className="w-full rounded-md border border-border bg-surface px-3 py-2 text-xs field-control"
+              className="field-control block w-full resize-y rounded-md border border-border bg-surface px-3 py-2 text-sm"
             />
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div className="space-y-1">
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div className="min-w-0 space-y-1">
               <Label className="text-xs font-medium text-foreground-muted">Category</Label>
               <Select value={category} onValueChange={setCategory}>
-                <SelectTrigger className="h-9 text-xs"><SelectValue placeholder="Select category" /></SelectTrigger>
+                <SelectTrigger aria-label="Category" className="h-11"><SelectValue placeholder="Select category" /></SelectTrigger>
                 <SelectContent>
                   {categories.map((c) => <SelectItem key={c} value={c} className="text-xs">{c}</SelectItem>)}
                 </SelectContent>
               </Select>
             </div>
-            <div className="space-y-1">
+            <div className="min-w-0 space-y-1">
               <Label className="text-xs font-medium text-foreground-muted">Location</Label>
               <Select value={locationId} onValueChange={setLocationId}>
-                <SelectTrigger className="h-9 text-xs"><SelectValue placeholder="Select location" /></SelectTrigger>
+                <SelectTrigger aria-label="Location" className="h-11"><SelectValue placeholder="Select location" /></SelectTrigger>
                 <SelectContent>
                   {locations.map((l) => <SelectItem key={l.id} value={l.id} className="text-xs">{l.name}</SelectItem>)}
                 </SelectContent>
@@ -228,11 +229,11 @@ export function OpportunityForm({ initial, locations, categories, submitting, on
         </CardContent>
       </Card>
 
-      <Card className="bg-surface border-border shadow-xs">
-        <CardHeader className="p-5 pb-2">
-          <CardTitle className="text-sm font-semibold">Scheduling & Capacity</CardTitle>
+      <Card className="min-w-0 border-border bg-surface shadow-xs">
+        <CardHeader className="p-4 pb-3 sm:p-6 sm:pb-3">
+          <CardTitle className="text-base font-semibold">Scheduling & Capacity</CardTitle>
         </CardHeader>
-        <CardContent className="p-5 pt-0 space-y-3">
+        <CardContent className="space-y-4 p-4 pt-0 sm:p-6 sm:pt-0">
           {type === 'duty' ? (
             <div className="space-y-3">
               <DateTimeField
@@ -316,9 +317,9 @@ export function OpportunityForm({ initial, locations, categories, submitting, on
         </CardContent>
       </Card>
 
-      <div className="flex justify-end gap-2">
-        <Button type="button" variant="outline" size="sm" onClick={onCancel} className="text-xs h-9">Cancel</Button>
-        <Button type="submit" loading={submitting} className="bg-brand-primary hover:bg-brand-light text-white text-xs h-9 font-semibold">
+      <div className="flex flex-wrap justify-end gap-2 border-t border-border pt-4 xl:col-span-2">
+        <Button type="button" variant="outline" onClick={onCancel} className="h-11 flex-1 sm:flex-none">Cancel</Button>
+        <Button type="submit" loading={submitting} className="h-11 flex-1 font-semibold sm:flex-none">
           {submitting ? 'Saving...' : initial ? 'Save Changes' : 'Create Opportunity'}
         </Button>
       </div>

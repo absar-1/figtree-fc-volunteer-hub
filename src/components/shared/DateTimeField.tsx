@@ -27,7 +27,7 @@ export function DateTimeField({ label, dateValue, timeValue, onDateChange, onTim
             onChange={(e) => onDateChange(e.target.value)}
             disabled={disabled}
             required={required}
-            className="h-9 text-xs"
+            className="h-11 text-sm"
           />
         </div>
         <div className="w-full sm:w-36 flex-1 min-w-0">
@@ -38,7 +38,7 @@ export function DateTimeField({ label, dateValue, timeValue, onDateChange, onTim
               onChange={(event) => onTimeChange(event.target.value)}
               disabled={disabled}
               required={required}
-              className="field-control h-9 w-full rounded-md border border-border bg-surface px-3 text-xs"
+              className="field-control h-11 w-full min-w-0 rounded-md border border-border bg-surface px-3 text-sm"
             >
               <option value="">Select time</option>
               {wholeHours.map((time) => <option key={time} value={time}>{time}</option>)}
@@ -50,7 +50,7 @@ export function DateTimeField({ label, dateValue, timeValue, onDateChange, onTim
             onChange={(e) => onTimeChange(e.target.value)}
             disabled={disabled}
             required={required}
-            className="h-9 text-xs"
+            className="h-11 text-sm"
           />}
         </div>
       </div>

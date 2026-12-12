@@ -1,12 +1,13 @@
 import { ErrorDialog } from '@/components/shared/ErrorDialog'
 import React, { useEffect, useState } from 'react'
-import { Search } from 'lucide-react'
+import { Check, ChevronDown, ClipboardList, Search, ShieldCheck, UserRound } from 'lucide-react'
 import { PageHeader } from '@/components/shared/PageHeader'
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog'
 import { FootballLoader } from '@/components/shared/FootballLoader'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { useAuth } from '@/features/auth/useAuth'
 import { supabase } from '@/lib/supabase'
 import type { UserRole } from '@/types'
@@ -24,6 +25,8 @@ const roleLabels: Record<UserRole, string> = {
   coordinator: 'Coordinator',
   admin: 'Administrator',
 }
+const roleIcons = { volunteer: UserRound, coordinator: ClipboardList, admin: ShieldCheck }
+const roles = Object.keys(roleLabels) as UserRole[]
 const PAGE_SIZE = 25
 
 export function StaffAccessPage() {
@@ -83,29 +86,33 @@ export function StaffAccessPage() {
         <p className="text-sm text-foreground-muted">Connect the club database to manage staff access.</p>
       ) : (
         <>
-          <p className="text-sm text-foreground-muted">
-            To add staff, ask them to sign up and verify their email, then search for their account below.
-          </p>
-          <form className="flex flex-wrap items-end gap-2" onSubmit={(event) => {
-            event.preventDefault()
-            setFeedback(null)
-            setQuery({ search: input.trim(), page: 0 })
-          }}>
-            <label className="w-full max-w-md space-y-1 text-sm">
-              <span>Name or email</span>
-              <Input value={input} onChange={(event) => setInput(event.target.value)} maxLength={160} />
-            </label>
-            <Button type="submit" variant="outline"><Search aria-hidden="true" /> Search</Button>
-            {query.search && <Button type="button" variant="ghost" onClick={() => {
-              setInput('')
+          <Card className="space-y-3 p-4 sm:p-5">
+            <p className="text-sm text-foreground-muted">
+              To add staff, ask them to sign up and verify their email, then search for their account below.
+            </p>
+            <form className="flex flex-col gap-3 sm:flex-row sm:items-end" onSubmit={(event) => {
+              event.preventDefault()
               setFeedback(null)
-              setQuery({ search: '', page: 0 })
-            }}>Show staff</Button>}
-          </form>
+              setQuery({ search: input.trim(), page: 0 })
+            }}>
+              <label className="min-w-0 space-y-1.5 text-sm font-medium sm:max-w-lg sm:flex-1">
+                <span className="block">Name or email</span>
+                <Input className="h-11" value={input} onChange={(event) => setInput(event.target.value)} maxLength={160} />
+              </label>
+              <div className="flex flex-wrap gap-2">
+                <Button type="submit" className="h-11 flex-1 sm:flex-none"><Search aria-hidden="true" /> Search</Button>
+                {query.search && <Button type="button" variant="outline" className="h-11 flex-1 sm:flex-none" onClick={() => {
+                  setInput('')
+                  setFeedback(null)
+                  setQuery({ search: '', page: 0 })
+                }}>Show staff</Button>}
+              </div>
+            </form>
+          </Card>
 
           {feedback?.error ? <ErrorDialog message={feedback.text} onDismiss={() => setFeedback(null)} /> :
             feedback && <p role="status" className="text-sm text-success">{feedback.text}</p>}
-          <Card className="p-4">
+          <Card className="min-w-0 p-4 sm:px-5">
             {loading ? <FootballLoader label="Loading accounts…" /> : loadError ? (
               <div className="space-y-2">
                 <ErrorDialog message="Could not load accounts." retry={() => setQuery({ ...query })} />
@@ -116,26 +123,44 @@ export function StaffAccessPage() {
             ) : (
               <ul className="divide-y divide-border">
                 {rows.slice(0, PAGE_SIZE).map((account) => (
-                  <li key={account.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
+                  <li key={account.id} className="grid min-w-0 gap-3 py-4 first:pt-0 last:pb-0 sm:grid-cols-[minmax(0,1fr)_12rem] sm:items-center sm:gap-5">
                     <div className="min-w-0 space-y-1">
-                      <p className="text-sm font-semibold">{account.full_name}{account.id === profile?.id && ' (you)'}</p>
-                      <p className="text-xs text-foreground-muted break-all">{account.email ?? 'No email'}{!account.email_verified && ' · Email unverified'}</p>
+                      <p className="break-words text-sm font-semibold text-brand-deep">{account.full_name}{account.id === profile?.id && ' (you)'}</p>
+                      <p className="break-words text-xs text-foreground-muted">{account.email ?? 'No email'}{!account.email_verified && ' · Email unverified'}</p>
                     </div>
-                    <label className="space-y-1 text-xs">
-                      <span>{saving === account.id ? 'Updating role…' : 'Current role'}</span>
-                      <select className="block rounded-md border border-border bg-surface p-2 text-sm"
-                        aria-label={`Role for ${account.full_name} (${account.email ?? 'no email'})`}
-                        disabled={saving !== null}
-                        value={account.role}
-                        onChange={(event) => setChange({ account, role: event.target.value as UserRole })}>
-                        {Object.entries(roleLabels).map(([role, label]) => (
-                          <option key={role} value={role}
-                            disabled={!account.email_verified && role !== 'volunteer' && account.role !== role}>
-                            {label}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
+                    <div className="min-w-0 space-y-1.5">
+                      <span className="block text-xs font-medium text-foreground-muted">{saving === account.id ? 'Updating role…' : 'Current role'}</span>
+                      <DropdownMenu>
+                        <DropdownMenuTrigger
+                          disabled={saving !== null}
+                          aria-label={`Role for ${account.full_name} (${account.email ?? 'no email'})`}
+                          className="field-control flex h-11 w-full items-center justify-between gap-2 rounded-md border border-brand-primary/25 bg-surface-muted px-3 text-sm font-medium text-brand-deep hover:bg-surface-hover disabled:opacity-50 data-[state=open]:border-brand-primary"
+                        >
+                          <span className="truncate">{roleLabels[account.role]}</span>
+                          <ChevronDown aria-hidden="true" className="size-4 shrink-0 text-brand-primary" />
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent
+                          align="start" collisionPadding={12}
+                          onCloseAutoFocus={(event) => { if (change) event.preventDefault() }}
+                          className="max-h-[var(--radix-dropdown-menu-content-available-height)] w-[var(--radix-dropdown-menu-trigger-width)] overflow-y-auto border-brand-primary/25"
+                        >
+                          {roles.map((role) => {
+                            const Icon = roleIcons[role]
+                            return <DropdownMenuItem
+                              key={role}
+                              aria-current={account.role === role || undefined}
+                              disabled={!account.email_verified && role !== 'volunteer' && account.role !== role}
+                              onSelect={() => { if (account.role !== role) setChange({ account, role }) }}
+                              className="min-h-10 gap-2 px-3 focus:bg-brand-primary/10 focus:text-brand-deep aria-[current=true]:font-semibold aria-[current=true]:text-brand-primary"
+                            >
+                              <Icon aria-hidden="true" className="size-4 shrink-0 text-brand-primary" />
+                              <span className="flex-1">{roleLabels[role]}</span>
+                              {account.role === role && <Check aria-hidden="true" className="size-4 shrink-0" />}
+                            </DropdownMenuItem>
+                          })}
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    </div>
                   </li>
                 ))}
               </ul>
