@@ -76,12 +76,25 @@ export function useTemplates() {
 
   const save = async (input: TemplateInput, id?: string): Promise<{ success: boolean; error?: string }> => {
     if (!isSupabaseConfigured) return { success: false, error: 'Database not configured.' }
-    // Server-side CHECK constraints enforce capacity + duty time validity.
-    if (input.maximum_volunteers < input.required_volunteers) {
-      return { success: false, error: 'Maximum volunteers must be ≥ required volunteers.' }
+    if (!input.title.trim()) return { success: false, error: 'Enter a template title.' }
+    if (!input.category) return { success: false, error: 'Choose a category.' }
+    if (!input.location_id) return { success: false, error: 'Choose a location.' }
+    if (!Number.isInteger(input.required_volunteers) || input.required_volunteers < 1) {
+      return { success: false, error: 'Enter a whole number of required volunteers, at least 1.' }
     }
-    if (input.type === 'duty' && (!input.start_time || !input.end_time || input.end_time <= input.start_time)) {
-      return { success: false, error: 'Duties require a valid start and end time (end after start).' }
+    if (!Number.isInteger(input.maximum_volunteers) || input.maximum_volunteers < input.required_volunteers) {
+      return { success: false, error: 'Maximum volunteers must be a whole number at least as large as the required number.' }
+    }
+    if (input.type === 'duty') {
+      if (!input.start_time || !input.end_time) {
+        return { success: false, error: 'Choose a start and end time for the duty.' }
+      }
+      if (input.end_time.padEnd(8, ':00') <= input.start_time.padEnd(8, ':00')) {
+        return { success: false, error: 'Choose an end time after the start time on the same day.' }
+      }
+    }
+    if (!input.valid_from || !input.valid_until) {
+      return { success: false, error: 'Choose both a Valid From and a Valid Until date.' }
     }
     if (input.valid_until < input.valid_from) {
       return { success: false, error: 'Valid-until date must be on or after valid-from date.' }
@@ -92,7 +105,8 @@ export function useTemplates() {
       return { success: false, error: 'Flexible coverage needs start and end times on half-hour boundaries.' }
     }
     const payload = {
-      ...input, flexible_coverage: flexibleCoverage,
+      ...input, title: input.title.trim(), flexible_coverage: flexibleCoverage,
+      due_time: input.type === 'job' ? input.due_time || '17:00' : null,
       created_by: id ? undefined : profile?.id ?? null, updated_at: new Date().toISOString(),
     }
     if (id) {

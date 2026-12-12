@@ -22,6 +22,14 @@ export interface OpportunityInput {
   required_badge?: string | null
 }
 
+function opportunitySaveError(error: { code: string; message: string }, fallback: string) {
+  if (error.code === '23514' && error.message.includes('opportunity_duty_times')) {
+    return 'Choose a duty end time after the start time.'
+  }
+  if (error.code === '42501') return 'You need coordinator or administrator access to save opportunities.'
+  return fallback
+}
+
 function mapRow(d: any): Opportunity {
   return {
     id: d.id,
@@ -136,7 +144,7 @@ export function useCoordinatorOpportunities() {
         return { success: false, error: 'Could not confirm publishing. Check your connection and try again. Retrying this form won’t create a duplicate.' }
       }
     }
-    if (err) return { success: false, error: err.message }
+    if (err) return { success: false, error: opportunitySaveError(err, 'Could not publish this opportunity. Please try again.') }
     const first = (data as { id: string; start_time: string }[]).sort((a, b) =>
       (a.start_time ?? '').localeCompare(b.start_time ?? '')
     )[0]
@@ -148,7 +156,7 @@ export function useCoordinatorOpportunities() {
     const { error: err } = await (supabase.from('opportunities') as any)
       .update({ ...input, updated_at: new Date().toISOString() })
       .eq('id', id)
-    if (err) return { success: false, error: err.message }
+    if (err) return { success: false, error: opportunitySaveError(err, 'Could not save this opportunity. Please try again.') }
     await fetch()
     return { success: true }
   }

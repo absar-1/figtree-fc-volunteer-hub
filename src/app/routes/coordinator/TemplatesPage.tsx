@@ -50,13 +50,11 @@ export function TemplatesPage() {
   const [previewFor, setPreviewFor] = useState<string | null>(null)
   const [previewRange, setPreviewRange] = useState({ start: '', end: '' })
   const [previewData, setPreviewData] = useState<PreviewInstance[] | null>(null)
+  const [previewError, setPreviewError] = useState<string | null>(null)
   const [pending, setPending] = useState<'preview' | 'generate' | null>(null)
 
   const [toast, setToast] = useState<string | null>(null)
-  const [toastError, setToastError] = useState<string | null>(null)
-
   const showToast = (msg: string) => { setToast(msg); setTimeout(() => setToast(null), 5000) }
-  const showError = (msg: string) => { setToastError(msg); setTimeout(() => setToastError(null), 6000) }
 
   const openCreate = () => {
     setEditId(undefined)
@@ -90,6 +88,7 @@ export function TemplatesPage() {
   const handleSave = async () => {
     if (!editing) return
     setSaving(true)
+    setFormError(null)
     const res = await save(editing, editId)
     setSaving(false)
     if (res.success) {
@@ -104,22 +103,33 @@ export function TemplatesPage() {
   const openPreview = (id: string) => {
     setPreviewFor(id)
     setPreviewData(null)
+    setPreviewError(null)
     const start = new Date().toISOString().slice(0, 10)
     const end = new Date(Date.now() + 60 * 864e5).toISOString().slice(0, 10)
     setPreviewRange({ start, end })
   }
 
+  const validatePreviewRange = () => {
+    const message = !previewRange.start || !previewRange.end
+      ? 'Choose both a Generate From and a Generate To date.'
+      : previewRange.end < previewRange.start
+        ? 'Generate To must be on or after Generate From.'
+        : null
+    setPreviewError(message)
+    return !message
+  }
+
   const runPreview = async () => {
-    if (!previewFor || !previewRange.start || !previewRange.end) return
+    if (!previewFor || !validatePreviewRange()) return
     setPending('preview')
     const res = await preview(previewFor, previewRange.start, previewRange.end)
     setPending(null)
     if (res.success) setPreviewData(res.instances || [])
-    else showError(res.error || 'Preview failed.')
+    else setPreviewError(res.error || 'Could not preview this date range. Please try again.')
   }
 
   const runGenerate = async () => {
-    if (!previewFor || !previewRange.start || !previewRange.end) return
+    if (!previewFor || !validatePreviewRange()) return
     setPending('generate')
     const res = await generate(previewFor, previewRange.start, previewRange.end)
     setPending(null)
@@ -128,7 +138,7 @@ export function TemplatesPage() {
       setPreviewFor(null)
       setPreviewData(null)
     } else {
-      showError(res.error || 'Generation failed.')
+      setPreviewError(res.error || 'Could not generate duties for this date range. Please try again.')
     }
   }
 
@@ -150,11 +160,6 @@ export function TemplatesPage() {
       {toast && (
         <div className="p-3 bg-success-bg border border-success-border rounded-lg text-success text-xs sm:text-sm font-medium flex items-center gap-2">
           <CheckCircle className="w-4 h-4 shrink-0" /><span>{toast}</span>
-        </div>
-      )}
-      {toastError && (
-        <div className="p-3 bg-error-bg border border-error-border rounded-lg text-error text-xs sm:text-sm font-medium flex items-center gap-2">
-          <AlertCircle className="w-4 h-4 shrink-0" /><span>{toastError}</span>
         </div>
       )}
       {error && (
@@ -211,7 +216,7 @@ export function TemplatesPage() {
             </div>
 
             {formError && (
-              <div className="p-2.5 bg-error-bg border border-error-border rounded text-error text-xs flex items-center gap-2">
+              <div role="alert" className="p-2.5 bg-error-bg border border-error-border rounded text-error text-xs flex items-center gap-2">
                 <AlertCircle className="w-4 h-4 shrink-0" /><span>{formError}</span>
               </div>
             )}
@@ -256,11 +261,11 @@ export function TemplatesPage() {
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1">
                   <span className="text-xs font-medium text-foreground-muted">Start Time</span>
-                  <Input type="time" value={editing.start_time || ''} onChange={(e) => setEditing({ ...editing, start_time: e.target.value })} className="text-xs" />
+                  <Input type="time" aria-label="Start Time" value={editing.start_time || ''} onChange={(e) => setEditing({ ...editing, start_time: e.target.value })} className="text-xs" />
                 </div>
                 <div className="space-y-1">
                   <span className="text-xs font-medium text-foreground-muted">End Time</span>
-                  <Input type="time" value={editing.end_time || ''} onChange={(e) => setEditing({ ...editing, end_time: e.target.value })} className="text-xs" />
+                  <Input type="time" aria-label="End Time" value={editing.end_time || ''} onChange={(e) => setEditing({ ...editing, end_time: e.target.value })} className="text-xs" />
                 </div>
               </div>
             ) : (
@@ -330,13 +335,23 @@ export function TemplatesPage() {
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1">
                 <span className="text-xs font-medium text-foreground-muted">Generate From</span>
-                <Input type="date" value={previewRange.start} onChange={(e) => setPreviewRange({ ...previewRange, start: e.target.value })} className="text-xs" />
+                <Input type="date" aria-label="Generate From" disabled={pending !== null} value={previewRange.start} onChange={(e) => {
+                  setPreviewRange({ ...previewRange, start: e.target.value })
+                  setPreviewData(null)
+                  setPreviewError(null)
+                }} className="text-xs" />
               </div>
               <div className="space-y-1">
                 <span className="text-xs font-medium text-foreground-muted">Generate To</span>
-                <Input type="date" value={previewRange.end} onChange={(e) => setPreviewRange({ ...previewRange, end: e.target.value })} className="text-xs" />
+                <Input type="date" aria-label="Generate To" disabled={pending !== null} value={previewRange.end} onChange={(e) => {
+                  setPreviewRange({ ...previewRange, end: e.target.value })
+                  setPreviewData(null)
+                  setPreviewError(null)
+                }} className="text-xs" />
               </div>
             </div>
+
+            {previewError && <p role="alert" className="text-xs text-error">{previewError}</p>}
 
             <Button variant="outline" size="sm" onClick={runPreview} loading={pending === 'preview'} disabled={pending !== null} className="w-full text-xs cursor-pointer">
               {pending !== 'preview' && <Eye className="w-3.5 h-3.5 mr-1.5" />} {pending === 'preview' ? 'Working...' : 'Preview Instances'}

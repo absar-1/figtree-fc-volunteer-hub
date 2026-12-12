@@ -36,6 +36,7 @@ export function SeasonsPage() {
   const handleSave = async () => {
     if (!form.name.trim()) return setFormError('Name is required.');
     if (!form.start_date || !form.end_date) return setFormError('Start and end dates are required.');
+    setFormError(null);
     setSaving(true);
     const payload = editing === 'new' ? form : { ...form, id: (editing as Season).id };
     const res = await save(payload);
@@ -84,7 +85,6 @@ export function SeasonsPage() {
               <h3 className="text-sm font-semibold">{editing === 'new' ? 'Add Season' : 'Edit Season'}</h3>
               <button onClick={() => setEditing(null)} className="text-foreground-muted hover:text-foreground cursor-pointer"><X className="w-4 h-4" /></button>
             </div>
-            {formError && <p className="text-xs text-error">{formError}</p>}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div className="space-y-1">
                 <span className="text-xs font-medium text-foreground-muted">Name</span>
@@ -101,13 +101,14 @@ export function SeasonsPage() {
               </div>
               <div className="space-y-1">
                 <span className="text-xs font-medium text-foreground-muted">Start Date</span>
-                <Input type="date" value={form.start_date} onChange={(e) => setForm({ ...form, start_date: e.target.value })} className="text-xs" />
+                <Input type="date" aria-label="Start Date" value={form.start_date} onChange={(e) => setForm({ ...form, start_date: e.target.value })} className="text-xs" />
               </div>
               <div className="space-y-1">
                 <span className="text-xs font-medium text-foreground-muted">End Date</span>
-                <Input type="date" value={form.end_date} onChange={(e) => setForm({ ...form, end_date: e.target.value })} className="text-xs" />
+                <Input type="date" aria-label="End Date" value={form.end_date} onChange={(e) => setForm({ ...form, end_date: e.target.value })} className="text-xs" />
               </div>
             </div>
+            {formError && <p role="alert" className="text-xs text-error">{formError}</p>}
             <div className="flex justify-end gap-2">
               <Button variant="outline" size="sm" className="text-xs h-8" onClick={() => setEditing(null)}>Cancel</Button>
               <Button size="sm" className="bg-brand-primary text-white text-xs h-8" loading={saving} onClick={handleSave}>

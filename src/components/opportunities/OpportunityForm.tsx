@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react'
+import React, { useState, useEffect, useMemo, useRef, useId } from 'react'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -58,6 +58,13 @@ export function OpportunityForm({ initial, locations, categories, submitting, on
   const [requiresApproval, setRequiresApproval] = useState(initial?.requires_approval ?? false)
   const [requiredBadge, setRequiredBadge] = useState(initial?.required_badge ?? '')
   const [error, setError] = useState<string | null>(null)
+  const [scheduleError, setScheduleError] = useState<string | null>(null)
+  const scheduleErrorRef = useRef<HTMLParagraphElement>(null)
+  const scheduleErrorId = useId()
+
+  useEffect(() => {
+    if (scheduleError) scheduleErrorRef.current?.focus()
+  }, [scheduleError])
 
   // Re-derive combined ISO strings for submission
   const startDateTime = useMemo(() => combineDateTime(startDate, startTime), [startDate, startTime])
@@ -92,6 +99,7 @@ export function OpportunityForm({ initial, locations, categories, submitting, on
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault()
     setError(null)
+    setScheduleError(null)
 
     const req = Number(required)
     const max = Number(maximum)
@@ -101,12 +109,39 @@ export function OpportunityForm({ initial, locations, categories, submitting, on
     if (!locationId || (!locations.some((location) => location.id === locationId) && locationId !== initial?.location_id)) {
       return setError('Please select an active location.')
     }
-    if (!Number.isFinite(req) || req < 1) return setError('Required volunteers must be at least 1.')
-    if (!Number.isFinite(max) || max < req) return setError('Maximum volunteers must be greater than or equal to required.')
+    if (!Number.isInteger(req) || req < 1) return setError('Enter a whole number of required volunteers, at least 1.')
+    if (!Number.isInteger(max) || max < req) return setError('Enter a whole number for maximum volunteers, at least as large as the required number.')
 
     const startUtc = type === 'duty' ? clubWallClockToUtc(startDateTime) : null
     const endUtc = type === 'duty' ? clubWallClockToUtc(endDateTime) : null
     const dueUtc = type === 'job' && dueDateTime ? clubWallClockToUtc(dueDateTime) : null
+    const estimatedMinutes = estimated.trim() ? Number(estimated) : null
+
+    if (type === 'duty' && !initial?.coverage_group_id) {
+      if (!startUtc || !endUtc) return setScheduleError('Choose a start and end date and time.')
+      if (utcToClubInput(startUtc.toISOString()) !== startDateTime ||
+          utcToClubInput(endUtc.toISOString()) !== endDateTime) {
+        return setScheduleError('Choose a valid Sydney date and time for both the start and end.')
+      }
+      if (endUtc <= startUtc) return setScheduleError('End time must be after the start time.')
+      if (flexibleCoverage && (![startTime, endTime].every((time) => /:(00|30)$/.test(time)))) {
+        return setScheduleError('Choose start and end times on the hour or half-hour.')
+      }
+      if (flexibleCoverage && startUtc.getTime() <= Date.now()) {
+        return setScheduleError('Choose a future start time for flexible coverage.')
+      }
+      if (flexibleCoverage && endUtc.getTime() - startUtc.getTime() > 86_400_000) {
+        return setScheduleError('A flexible coverage window can be up to 24 hours long.')
+      }
+    }
+    if (type === 'job') {
+      if (!dueUtc || utcToClubInput(dueUtc.toISOString()) !== dueDateTime) {
+        return setScheduleError('Choose a valid Sydney due date and time.')
+      }
+      if (estimatedMinutes !== null && (!Number.isInteger(estimatedMinutes) || estimatedMinutes < 1)) {
+        return setScheduleError('Enter estimated minutes as a whole number of at least 1.')
+      }
+    }
 
     const input: OpportunityInput = {
       title: title.trim(),
@@ -122,24 +157,14 @@ export function OpportunityForm({ initial, locations, categories, submitting, on
       due_date: dueUtc ? dueUtc.toISOString() : null,
       start_time: initial?.coverage_group_id ? initial.start_time : startUtc?.toISOString() ?? null,
       end_time: initial?.coverage_group_id ? initial.end_time : endUtc?.toISOString() ?? null,
-      estimated_minutes: type === 'job' ? Number(estimated) || null : null,
+      estimated_minutes: type === 'job' ? estimatedMinutes : null,
     }
-
-    if (type === 'duty' && !initial?.coverage_group_id) {
-      if (!startUtc || !endUtc) return setError('Duties require a start and end date/time.')
-      if (utcToClubInput(startUtc.toISOString()) !== startDateTime ||
-          utcToClubInput(endUtc.toISOString()) !== endDateTime) {
-        return setError('Choose times that exist in Sydney on those dates.')
-      }
-      if (endUtc <= startUtc) return setError('End time must be after start time.')
-    }
-    if (type === 'job' && !dueDateTime) return setError('Jobs require a due date/time.')
 
     onSubmit(input, type === 'duty' && flexibleCoverage)
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-4 max-w-2xl">
+    <form noValidate onSubmit={handleSubmit} onChange={() => setScheduleError(null)} className="space-y-4 max-w-2xl">
       {error && (
         <div role="alert" className="p-3 bg-error-bg border border-error-border rounded-lg text-error text-xs font-medium flex items-center gap-2">
           <AlertCircle className="w-4 h-4 shrink-0" />
@@ -235,6 +260,7 @@ export function OpportunityForm({ initial, locations, categories, submitting, on
               />
               <DateTimeField
                 label="End"
+                describedBy={scheduleError ? scheduleErrorId : undefined}
                 halfHoursOnly={flexibleCoverage}
                 disabled={Boolean(initial?.coverage_group_id)}
                 dateValue={endDate}
@@ -248,6 +274,7 @@ export function OpportunityForm({ initial, locations, categories, submitting, on
             <div className="space-y-3">
               <DateTimeField
                 label="Due Date"
+                describedBy={scheduleError ? scheduleErrorId : undefined}
                 dateValue={dueDate}
                 timeValue={dueTime}
                 onDateChange={setDueDate}
@@ -259,6 +286,12 @@ export function OpportunityForm({ initial, locations, categories, submitting, on
                 <Input type="number" min={1} value={estimated} onChange={(e) => setEstimated(e.target.value)} className="text-xs h-9" />
               </div>
             </div>
+          )}
+          {scheduleError && (
+            <p ref={scheduleErrorRef} id={scheduleErrorId} role="alert" tabIndex={-1}
+              className="scroll-m-24 rounded-md border border-error-border bg-error-bg p-2.5 text-xs font-medium text-error">
+              {scheduleError}
+            </p>
           )}
 
           <div className="grid grid-cols-2 gap-3">

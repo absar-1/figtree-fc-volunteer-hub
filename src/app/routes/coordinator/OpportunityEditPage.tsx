@@ -3,7 +3,7 @@ import { useNavigate, useParams, Link } from 'react-router'
 import { PageHeader } from '@/components/shared/PageHeader'
 import { Button } from '@/components/ui/button'
 import { OpportunityForm } from '@/components/opportunities/OpportunityForm'
-import { useCoordinatorOpportunities } from '@/features/coordinator/useCoordinatorOpportunities'
+import { useCoordinatorOpportunities, type OpportunityInput } from '@/features/coordinator/useCoordinatorOpportunities'
 import { useLocations } from '@/features/locations/useLocations'
 import { useCategoryNames } from '@/features/coordinator/useAdminConfig'
 import { CATEGORIES } from '@/lib/constants'
@@ -22,16 +22,18 @@ export function OpportunityEditPage() {
 
   const opportunity = opportunities.find((o) => o.id === id)
 
-  const handleSubmit = async (input: any) => {
+  const handleSubmit = async (input: OpportunityInput) => {
     if (!id) return
     setSubmitting(true)
     setError(null)
-    const res = await update(id, input)
-    setSubmitting(false)
-    if (res.success) {
-      navigate(`/coordinator/opportunities/${id}`)
-    } else {
-      setError(res.error || 'Failed to update opportunity.')
+    try {
+      const res = await update(id, input)
+      if (res.success) navigate(`/coordinator/opportunities/${id}`)
+      else setError(res.error || 'Could not save this opportunity. Please try again.')
+    } catch {
+      setError('Could not save this opportunity. Please try again.')
+    } finally {
+      setSubmitting(false)
     }
   }
 
@@ -61,7 +63,7 @@ export function OpportunityEditPage() {
       </Button>
       <PageHeader title="Edit Opportunity" subtitle={opportunity.title} />
       {error && (
-        <div className="p-3 bg-error-bg border border-error-border rounded-lg text-error text-xs font-medium flex items-center gap-2">
+        <div role="alert" className="p-3 bg-error-bg border border-error-border rounded-lg text-error text-xs font-medium flex items-center gap-2">
           <AlertCircle className="w-4 h-4" /> {error}
         </div>
       )}
