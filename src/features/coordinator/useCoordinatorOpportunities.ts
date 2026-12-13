@@ -20,9 +20,15 @@ export interface OpportunityInput {
   enable_waitlist: boolean
   requires_approval?: boolean
   required_badge?: string | null
+  priority_team?: string | null
+  team_match_start?: string | null
+  team_match_end?: string | null
 }
 
 function opportunitySaveError(error: { code: string; message: string }, fallback: string) {
+  if (error.code === '23514' && error.message.includes('opportunity_team_schedule')) {
+    return 'Check the priority team and schedule the Duty outside its match time.'
+  }
   if (error.code === '23514' && error.message.includes('opportunity_duty_times')) {
     return 'Choose a duty end time after the start time.'
   }
@@ -52,6 +58,9 @@ function mapRow(d: any): Opportunity {
     requires_approval: d.requires_approval,
     required_badge: d.required_badge,
     coverage_group_id: d.coverage_group_id,
+    priority_team: d.priority_team,
+    team_match_start: d.team_match_start,
+    team_match_end: d.team_match_end,
     template_id: d.template_id,
     template_date: d.template_date,
     created_by: d.created_by,

@@ -170,6 +170,21 @@ BEGIN
     PERFORM set_config('request.jwt.claim.sub', f.first_volunteer::text, true);
     outcome := public.claim_opportunity(training_duty);
     IF (outcome->>'success')::boolean THEN RAISE EXCEPTION 'Revoked badge allowed a future claim'; END IF;
+
+    UPDATE public.opportunities SET priority_team = 'U10 Black',
+        team_match_start = f.start_at + interval '4 hours',
+        team_match_end = f.start_at + interval '5 hours'
+    WHERE id = training_duty;
+    IF NOT EXISTS (SELECT 1 FROM public.opportunity_with_counts WHERE id = training_duty AND priority_team = 'U10 Black') THEN
+        RAISE EXCEPTION 'Priority team was not exposed to the opportunity listing';
+    END IF;
+    BEGIN
+        UPDATE public.opportunities SET team_match_start = f.start_at + interval '3 hours 30 minutes'
+        WHERE id = training_duty;
+        RAISE EXCEPTION 'Team match overlapped the allocated Duty';
+    EXCEPTION WHEN check_violation THEN
+        NULL;
+    END;
 END;
 $$;
 ROLLBACK;

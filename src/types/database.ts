@@ -200,6 +200,7 @@ export interface Database {
       }
       claims: {
         Row: {
+          attendance: 'attended' | 'no_show' | 'legacy_credit' | null
           id: string
           opportunity_id: string
           volunteer_id: string
@@ -388,6 +389,9 @@ export interface Database {
           season_name: string | null
           requires_approval: boolean
           coverage_group_id: string | null
+          priority_team: string | null
+          team_match_start: string | null
+          team_match_end: string | null
           required_badge: string | null
         }
       }
@@ -473,6 +477,10 @@ export interface Database {
       assign_role: {
         Args: { p_target_user_id: string; p_new_role: string }
         Returns: { success: boolean; message?: string; error?: string }
+      }
+      record_roster_attendance: {
+        Args: { p_claim_id: string; p_attendance: 'attended' | 'no_show' }
+        Returns: { success: boolean; error?: string }
       }
       complete_opportunity: {
         Args: { p_opportunity_id: string }

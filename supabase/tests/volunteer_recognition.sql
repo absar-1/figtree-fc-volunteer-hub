@@ -9,6 +9,8 @@ DECLARE
     v_group uuid := gen_random_uuid();
     v_slot uuid;
     v_job uuid;
+    v_claim uuid;
+    v_outcome jsonb;
     v_awarded integer;
 BEGIN
     INSERT INTO auth.users (id,email,raw_user_meta_data) VALUES
@@ -34,6 +36,26 @@ BEGIN
     -- The UTC date is still January, but the completion falls in February in Sydney.
     INSERT INTO public.claims(opportunity_id,volunteer_id,status,completed_at)
     VALUES(v_job,v_third,'completed','2020-02-01 00:05+11');
+
+    SELECT id INTO v_claim FROM public.claims WHERE opportunity_id = v_slot AND volunteer_id = v_first;
+    PERFORM set_config('request.jwt.claim.sub', v_first::text, true);
+    IF (public.my_volunteer_recognition()->>'completed_sessions')::int <> 0 THEN
+        RAISE EXCEPTION 'Unverified attendance counted towards recognition';
+    END IF;
+    BEGIN
+        PERFORM public.record_roster_attendance(v_claim, 'attended');
+        RAISE EXCEPTION 'Volunteer could verify their own attendance';
+    EXCEPTION WHEN insufficient_privilege THEN NULL;
+    END;
+    PERFORM set_config('request.jwt.claim.sub', v_staff::text, true);
+    v_outcome := public.record_roster_attendance(v_claim, 'no_show');
+    IF NOT (v_outcome->>'success')::boolean OR EXISTS (
+        SELECT 1 FROM public.recognition_sessions WHERE volunteer_id = v_first
+    ) THEN RAISE EXCEPTION 'No-show handling failed: %', v_outcome; END IF;
+    v_outcome := public.record_roster_attendance(v_claim, 'attended');
+    IF NOT (v_outcome->>'success')::boolean THEN RAISE EXCEPTION 'Attendance correction failed: %', v_outcome; END IF;
+    UPDATE public.claims SET attendance = 'attended'
+    WHERE status = 'completed' AND volunteer_id IN (v_first, v_second, v_third);
 
     PERFORM set_config('request.jwt.claim.sub', v_first::text, true);
     IF (public.my_volunteer_recognition()->>'completed_sessions')::int <> 1 THEN

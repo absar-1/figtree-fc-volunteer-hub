@@ -75,6 +75,7 @@ export function useOpportunity(opportunityId?: string) {
           requires_approval: d.requires_approval,
           required_badge: d.required_badge,
           coverage_group_id: d.coverage_group_id,
+          priority_team: d.priority_team,
           template_id: d.template_id,
           template_date: d.template_date,
           created_by: d.created_by,

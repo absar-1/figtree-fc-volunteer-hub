@@ -42,11 +42,13 @@ availability guarantees. Verify current plan details.
 
 ## 4. Frontend hosting
 
-The app can be deployed to Cloudflare Pages or Vercel: - Connect the Git
-repository. - Set the build command (`npm run build`). - Set the output
-directory (`dist` for Vite). - Configure environment variables. -
-Configure SPA route fallback if required by the host. - Deploy and test
-the production URL.
+Production runs on Vercel. Import the club’s GitHub repository into a
+club-owned Vercel project, set the build command to `npm run build` and
+the output directory to `dist`. Set both public Supabase variables in the
+production environment and use staging Supabase values for preview builds.
+Use the checked-in `vercel.json` for direct links. Push the default branch
+and verify the deployment on [the production portal](https://figtree-fc-volunteerhub.vercel.app/).
+The Vite output can also be served by another static host with an SPA fallback.
 
 ## 5. Email delivery
 
@@ -95,16 +97,15 @@ hard-coded pricing copied from old documentation.
 - SPA fallback added: `public/_redirects` (Netlify/Cloudflare Pages) and
   `vercel.json` (Vercel) so deep links and refresh resolve to index.html.
 - Frontend env: only VITE_SUPABASE_URL + VITE_SUPABASE_ANON_KEY (public/anon).
-  Service-role key and Resend key live ONLY in Supabase Edge secrets.
-- Migrations 00001-00007 applied to the live project; apply in order on a fresh
-  project. Edge functions: process-email-outbox, process-waitlist-offers,
+  Service-role and SMTP credentials belong in Supabase Edge secrets.
+- Apply migrations in order on a fresh project. Edge functions: process-email-outbox, process-waitlist-offers,
   enqueue-daily-duties (deploy --no-verify-jwt); cron via pg_cron+pg_net.
 - Production checklist: set Auth redirect URLs to the production origin, verify
-  Resend domain, create first admin via secure process, remove sample accounts.
+  the SMTP sender, create the first admin via the documented bootstrap, and remove sample accounts.
 
 ## Portal QA rollout
 
-Apply migrations through `00014_volunteer_recognition.sql` to staging before rolling out
+Apply migrations through `00017_duty_team_priority.sql` to staging before rolling out
 the matching frontend. Deploy the current outbox worker with the SMTP and cron
 settings in [EMAIL_SETUP.md](EMAIL_SETUP.md). Verify both sign-in entry points and
 email callbacks, signed-in database access, waitlist acceptance and expiry, and
@@ -125,22 +126,27 @@ Coordinator sign-in details through the submission channel.
 
 1. Sign in as a Coordinator and create a Duty named **Club Marshal** at Harry
    Graham Park. Turn on **Flexible match-day coverage**. Set the next available
-   Saturday, 8 am–1 pm Sydney time, with 6 required and 6 maximum per half-hour.
+   Saturday, 8 am–1 pm Sydney time, with 6 required and 6 maximum per hour.
    These numbers are illustrative. Configure the target for the club’s actual
    needs. A recurring template can publish the same window on future Saturdays.
 2. On a phone, open Explore as a Volunteer and select **View coverage times**.
-   Book 9–10 am. Check that both half-hours appear in My Shifts and that one
+   Book 9–11 am. Check that both hourly slots appear in My Shifts and that one
    confirmation arrives. Verify the sign-in journey separately using an emailed
    link and record the time needed to complete the booking.
-3. Check Coverage as a Coordinator. The 9 and 9:30 am cells each show one booked
-   place. With a fully staffed test half-hour, verify that a booking across it
-   fails and leaves the other half-hours untouched.
-4. Withdraw from the 9:30 am half-hour in My Shifts. Refresh Coverage and confirm
-   that only that half-hour reopens. Open its roster and export the CSV.
+3. Check Coverage as a Coordinator. The 9 and 10 am cells each show one booked
+   place. With a fully staffed test hour, verify that a booking across it
+   fails and leaves the other hour untouched.
+4. Withdraw from the 10–11 am slot in My Shifts. Refresh Coverage and confirm
+   that only that slot reopens. Open its roster and export the CSV.
 5. Repeat a conventional Job claim. Create two fixed restricted Match Day
    Supervisor Duties with the same named training badge. Verify the volunteer's
    badge once, then confirm it appears in their profile and qualifies them for
    both Duties. Check individual approvals, reminders, waitlists and role redirects.
+6. Create a Duty with a priority team and its Sydney match window. Check that
+   overlapping times are rejected and volunteers outside that team can still book
+   a Duty scheduled outside the match. For a finished staging Duty, mark one
+   volunteer attended and another a no-show. Check that only confirmed attendance
+   counts towards recognition.
 
 The [database regression script](../supabase/tests/match_day_coverage.sql) runs
 inside a transaction on a disposable PostgreSQL project with all migrations applied.
@@ -159,6 +165,11 @@ into a disposable project using the provider's restore process, including Auth
 records and their user IDs. Reconfigure the hostname, Auth redirects, SMTP, Edge
 secrets and schedules on the target. Verify account sign-in, roster counts and
 CSV export before opening access or retiring the old project.
+
+For acceptance, have a club administrator sign into each provider with their own
+account, record the tested restore date and target, and confirm an Auth email
+and a booking confirmation arrived at approved staging addresses. Record sender,
+arrival time and outcome without copying credentials or message contents.
 
 See [the README cost estimate](../README.md#hosting-costs--limitations) for the
 demo and ongoing club budget assumptions.

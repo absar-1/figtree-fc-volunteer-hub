@@ -119,6 +119,8 @@ Migrations live in `supabase/migrations/` and MUST be applied in order:
 13. `00013_staff_access.sql` — admin-only account search, audited role changes and last-admin protection.
 14. `00014_volunteer_recognition.sql` — replaces the leaderboard with session-based badges and scheduled monthly awards.
 15. `00015_hourly_coverage.sql` — switches new flexible coverage and reporting to one-hour slots and preserves existing half-hour bookings.
+16. `00016_roster_attendance.sql` — records verified attendance and excludes new no-shows and unreviewed bookings from recognition.
+17. `00017_duty_team_priority.sql` — adds optional Duty team allocation and checks for overlap with the team’s match window.
 
 ```bash
 npx supabase db push        # apply migrations to the linked project
@@ -180,13 +182,14 @@ Idempotency keys prevent duplicate sends; a failed send never rolls back a claim
   the SQL Editor. After this bootstrap, manage roles in the app.
 
 ### Hosting costs & limitations
-Budget **A$0/month for a short judging demo** with Cloudflare Pages Free, one Supabase
-Free project, a provider subdomain and an existing club SMTP account with spare quota.
-Allow **about A$38/month or A$457/year** for one Supabase Pro project with the same
-frontend and SMTP assumptions. The estimate uses US$25/month and the 8 December 2026
-RBA rate of US$0.6561 per A$1. Taxes, domain renewal, a new email plan and usage
-overages are additional when applicable. Supabase Free pauses inactive projects
-after a week. [Cloudflare Pages](https://www.cloudflare.com/products/pages/) · [Supabase pricing](https://supabase.com/pricing) · [RBA exchange rates](https://www.rba.gov.au/statistics/frequency/exchange-rates.html)
+The live frontend uses Vercel, with one Supabase project and a configurable SMTP
+sender. For a short personal judging demo that meets the Vercel Hobby terms,
+the provider subdomain, free plans and an existing SMTP account can cost
+**US$0/month** within their limits. For a club-operated deployment, budget
+**US$45/month before extras** for Vercel Pro and Supabase Pro at their starting
+prices. This assumes one Vercel team, one Supabase project and an existing SMTP
+account. Check additional seats, usage, taxes, domain renewal and SMTP charges
+before moving the service to club accounts. [Vercel Hobby](https://vercel.com/docs/plans/hobby) · [Vercel Pro](https://vercel.com/docs/plans/pro-plan) · [Supabase pricing](https://supabase.com/pricing)
 
 ---
 
@@ -202,7 +205,10 @@ after a week. [Cloudflare Pages](https://www.cloudflare.com/products/pages/) · 
   An open app refreshes its displayed role on focus or within 30 seconds while visible.
 - **Configuration**: Admins manage locations, seasons and categories; coordinators view.
 - **Recognition**: Silver at 1 completed session, Gold at 5, Platinum at 10.
-  A completed Job or Duty counts as one session. Slots within the same
+  Staff record attendance on completed Jobs and Duties before they earn credit.
+  No-shows and unreviewed bookings are excluded. Existing completion credits
+  are preserved. Review the prior month’s attendance before the first-day award
+  run. Slots within the same
   flexible coverage window count once per volunteer. On the first day of the
   month after 2 am Sydney time, the scheduled job awards the previous month’s
   leaders, records every tie and queues one email per recipient.
@@ -225,7 +231,9 @@ after a week. [Cloudflare Pages](https://www.cloudflare.com/products/pages/) · 
   start or end times must be edited to whole hours before generating new dates.
   Restricted approval and waitlists are available on ordinary fixed Duties.
 - Coordinators can use separate configurable categories and locations for Club Marshal,
-  Team Marshal and Match Day Supervisor Duties. Weekly team allocation is manual.
+  Team Marshal and Match Day Supervisor Duties. Coordinators can add a priority
+  team and its match window to a one-off Duty. Booking stays open to eligible
+  volunteers. Weekly team rotation and fixture entry remain manual.
   On restricted fixed Duties, staff can verify a named badge for reuse or grant
   individual approval. Revoking a badge prevents future bookings that rely on it.
 - **Live end-to-end flows are now covered by `npm run test:e2e`.** The harness

@@ -20,7 +20,7 @@ import { useEffect } from 'react';
 export function CoordinatorOpportunityDetailPage() {
   const { id } = useParams<{ id: string }>();
   const { opportunities, loading, error: loadError, setStatus, refresh: refreshOpportunity } = useCoordinatorOpportunities();
-  const { claims, loading: rosterLoading, error: rosterError, removeClaim, refresh: refreshRoster } = useRoster(id);
+  const { claims, loading: rosterLoading, error: rosterError, removeClaim, recordAttendance, refresh: refreshRoster } = useRoster(id);
   const opportunity = opportunities.find((o) => o.id === id);
 
   const [removeClaimId, setRemoveClaimId] = useState<string | null>(null);
@@ -70,11 +70,25 @@ export function CoordinatorOpportunityDetailPage() {
     );
   }
 
-  const activeClaims = claims.filter((c) => c.status === 'active');
+  const rosterClaims = claims.filter((c) => c.status !== 'cancelled');
+  const canRecordAttendance = opportunity.status === 'completed' &&
+    (opportunity.type === 'job' || Date.parse(opportunity.end_time ?? '') <= Date.now());
+  const attendanceLabels = { attended: 'Attended', no_show: 'No show', legacy_credit: 'Previously credited' } as const;
+  const saveAttendance = async (claimId: string, attendance: 'attended' | 'no_show') => {
+    setActionLoading(true);
+    setErrorMessage(null);
+    try {
+      setErrorMessage(await recordAttendance(claimId, attendance));
+    } catch {
+      setErrorMessage('Could not save attendance. Please try again.');
+    } finally {
+      setActionLoading(false);
+    }
+  };
   const isClosed = opportunity.status === 'cancelled' || opportunity.status === 'completed';
   const exportRoster = () => {
     const csv = buildCsv(
-      ['Opportunity', 'Date and time', 'Location', 'Volunteer', 'Status'],
+      ['Opportunity', 'Date and time', 'Location', 'Volunteer', 'Status', 'Attendance'],
       claims.map((claim) => [
         opportunity.title,
         opportunity.start_time && opportunity.end_time
@@ -83,6 +97,7 @@ export function CoordinatorOpportunityDetailPage() {
         opportunity.location?.name ?? '',
         claim.volunteer_name,
         claim.status,
+        claim.attendance ? attendanceLabels[claim.attendance] : '',
       ]),
     );
     const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
@@ -241,6 +256,17 @@ export function CoordinatorOpportunityDetailPage() {
                 <span className="text-foreground-muted block">Venue</span>
                 <span className="font-semibold text-foreground truncate">{opportunity.location?.name}</span>
               </div>
+              {opportunity.priority_team && (
+                <div className="col-span-2 min-w-0 break-words">
+                  <span className="text-foreground-muted block">Priority team</span>
+                  <strong>{opportunity.priority_team}</strong>
+                  {opportunity.team_match_start && opportunity.team_match_end && (
+                    <p className="mt-1 text-foreground-muted">
+                      Match: {formatDate(opportunity.team_match_start)} · {formatTimeRange(opportunity.team_match_start, opportunity.team_match_end)}
+                    </p>
+                  )}
+                </div>
+              )}
             </div>
           </CardContent>
         </Card>
@@ -307,8 +333,8 @@ export function CoordinatorOpportunityDetailPage() {
       <Card className="bg-surface border-border shadow-xs">
         <CardHeader className="p-5 pb-3 flex flex-row items-center justify-between">
           <div>
-            <CardTitle className="text-sm font-semibold">Assigned Volunteers ({activeClaims.length})</CardTitle>
-            <CardDescription className="text-xs">Volunteers who have claimed this duty.</CardDescription>
+            <CardTitle className="text-sm font-semibold">Roster ({rosterClaims.length})</CardTitle>
+            <CardDescription className="text-xs">Record attendance after completion so volunteers receive recognition for work they did.</CardDescription>
           </div>
         </CardHeader>
         <CardContent className="p-0">
@@ -316,7 +342,7 @@ export function CoordinatorOpportunityDetailPage() {
             <div className="p-4"><FootballLoader /></div>
           ) : rosterError ? (
             <ErrorDialog message="Could not load the roster." retry={refreshRoster} />
-          ) : activeClaims.length === 0 ? (
+          ) : rosterClaims.length === 0 ? (
             <div className="p-8 text-center text-xs text-foreground-muted">No volunteers have claimed this position yet.</div>
           ) : (
             <div className="overflow-x-auto">
@@ -331,23 +357,32 @@ export function CoordinatorOpportunityDetailPage() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border">
-                  {activeClaims.map((claim) => (
+                  {rosterClaims.map((claim) => (
                     <tr key={claim.id} className="hover:bg-surface-hover">
                       <td className="p-3 font-semibold text-foreground">{claim.volunteer_name}</td>
                       <td className="p-3 text-foreground-muted">{claim.volunteer_email || '—'}</td>
                       <td className="p-3 text-foreground-muted">{formatDate(claim.claimed_at)}</td>
                       <td className="p-3">
-                        <Badge variant="success" className="text-[10px]">Active</Badge>
+                        <Badge variant={claim.status === 'active' || claim.attendance === 'attended' ? 'success' : 'outline'} className="text-[10px]">
+                          {claim.status === 'active' ? 'Active' : claim.attendance ? attendanceLabels[claim.attendance] : 'Attendance pending'}
+                        </Badge>
                       </td>
                       <td className="p-3 text-right">
-                        <Button
+                        {claim.status === 'active' ? <Button
                           variant="ghost"
                           size="sm"
                           className="text-xs text-error hover:bg-error-bg hover:text-error h-7"
                           onClick={() => setRemoveClaimId(claim.id)}
                         >
                           <UserX className="w-3.5 h-3.5 mr-1" /> Remove
-                        </Button>
+                        </Button> : canRecordAttendance && (
+                          <div className="flex flex-wrap justify-end gap-1">
+                            <Button size="sm" variant="outline" disabled={actionLoading || claim.attendance === 'attended'}
+                              onClick={() => void saveAttendance(claim.id, 'attended')}>Mark attended</Button>
+                            <Button size="sm" variant="outline" disabled={actionLoading || claim.attendance === 'no_show'}
+                              onClick={() => void saveAttendance(claim.id, 'no_show')}>Mark no show</Button>
+                          </div>
+                        )}
                       </td>
                     </tr>
                   ))}
@@ -375,7 +410,7 @@ export function CoordinatorOpportunityDetailPage() {
         description={
           confirmAction === 'cancel'
             ? 'This will cancel the opportunity and prevent new claims. Existing volunteers will be notified.'
-            : 'This will mark the opportunity completed and update all active claims to completed.'
+            : 'This will close the opportunity. Record each volunteer’s attendance on the roster to credit their session.'
         }
         confirmLabel={confirmAction === 'cancel' ? 'Cancel Opportunity' : 'Mark Completed'}
         variant={confirmAction === 'cancel' ? 'destructive' : 'default'}

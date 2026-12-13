@@ -50,6 +50,9 @@ export function OpportunityCard({
       </CardHeader>
 
       <CardContent className="p-4 pt-1 pb-3 flex-1 flex flex-col justify-between space-y-3">
+        {opportunity.priority_team && (
+          <p className="break-words text-xs font-medium text-brand-deep">Priority team: {opportunity.priority_team}</p>
+        )}
         {opportunity.description && (
           <p className="text-xs text-foreground-muted line-clamp-2 leading-relaxed">
             {opportunity.description}

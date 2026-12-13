@@ -212,6 +212,11 @@ export function OpportunityDetailPage() {
         </CardHeader>
 
         <CardContent className="p-6 pt-0 space-y-6">
+          {opportunity.priority_team && (
+            <p className="break-words rounded-md border border-border bg-surface-muted p-3 text-sm">
+              <strong>Priority team: {opportunity.priority_team}.</strong> Other eligible volunteers can still book.
+            </p>
+          )}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 p-4 bg-surface-hover rounded-lg border border-border-muted text-xs">
             <div className="space-y-1">
               <span className="text-foreground-muted flex items-center gap-1.5 font-medium">

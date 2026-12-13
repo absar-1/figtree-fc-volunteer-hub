@@ -130,8 +130,9 @@ Manual / live (require signed-in Supabase session):
   view link; confirm no broadcast while a waitlist offer is active.
 - F2: Suggested For You excludes conflicting/full/past duties; labelled as
   preference-based.
-- F3: opt in via Profile; appear on Recognition board grouped by completed
-  count (ties together); opt out removes you.
+- F3: mark completed roster bookings attended or no-show. Verify only attended
+  bookings earn new recognition credit, two slots in one window count once,
+  and the first-day Sydney award preserves ties.
 - F4: heatmap filters (season/date/location/category); upcoming gaps flagged;
   click a cell to see underlying duties.
 - F5: create template; Preview shows dated instances + already-exists flags;
@@ -140,6 +141,12 @@ Manual / live (require signed-in Supabase session):
 - F6: fill a Duty; Join Waitlist; coordinator frees a place; offer email sent;
   Accept converts to claim; Decline/expire advances to next eligible or
   broadcasts vacancy; Leave Waitlist works while waiting.
+- F7: publish a flexible Duty with one-hour slots, book two consecutive
+  hours on a phone, withdraw one, and verify the other remains booked.
+  Confirm that the approved staging inbox receives one booking confirmation.
+- F8: enter a priority team and its match window. Verify that overlapping
+  Duties fail validation, adjacent Duties are allowed, and team priority is
+  visible to volunteers without limiting booking eligibility.
 
 ## Phase 7 — QA results (2026-11-28)
 

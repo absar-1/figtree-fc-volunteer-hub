@@ -3,6 +3,7 @@ import { supabase, isSupabaseConfigured } from '@/lib/supabase'
 import type { Claim } from '@/types'
 
 interface RosterClaim extends Claim {
+  attendance: 'attended' | 'no_show' | 'legacy_credit' | null
   volunteer_name: string
   volunteer_email: string
 }
@@ -28,7 +29,7 @@ export function useRoster(opportunityId?: string) {
 
     const { data, error: err } = await supabase
       .from('claims')
-      .select('id, opportunity_id, volunteer_id, status, claimed_at, cancelled_at, volunteer:profiles(full_name, email)')
+      .select('id, opportunity_id, volunteer_id, status, attendance, claimed_at, cancelled_at, volunteer:profiles(full_name, email)')
       .eq('opportunity_id', opportunityId)
       .order('claimed_at', { ascending: true })
 
@@ -42,6 +43,7 @@ export function useRoster(opportunityId?: string) {
           opportunity_id: c.opportunity_id,
           volunteer_id: c.volunteer_id,
           status: c.status,
+          attendance: c.attendance,
           claimed_at: c.claimed_at,
           cancelled_at: c.cancelled_at,
           volunteer_name: c.volunteer?.full_name || 'Unknown',
@@ -65,5 +67,15 @@ export function useRoster(opportunityId?: string) {
     return { success: true }
   }
 
-  return { claims, loading, error, refresh: fetch, removeClaim }
+  const recordAttendance = async (claimId: string, attendance: 'attended' | 'no_show') => {
+    const { data, error } = await (supabase.rpc as any)('record_roster_attendance', {
+      p_claim_id: claimId, p_attendance: attendance,
+    })
+    const result = data as { success: boolean; error?: string } | null
+    if (error || !result?.success) return result?.error || 'Could not save attendance. Please try again.'
+    await fetch()
+    return null
+  }
+
+  return { claims, loading, error, refresh: fetch, removeClaim, recordAttendance }
 }
