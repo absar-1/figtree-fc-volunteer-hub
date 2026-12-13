@@ -120,11 +120,16 @@ export function CoordinatorSkillBadgesPage() {
       await requestAction('review_volunteer_request', {
         p_request_id: decision.request.id, p_approve: decision.approve, p_note: note.trim(),
       })
-      setMessage(decision.approve ? 'Request approved. A notice has been queued.' : 'Request declined. A notice has been queued.')
+      setMessage(decision.approve
+        ? decision.request.opportunity_id
+          ? 'Volunteer booked. A confirmation email has been queued.'
+          : 'Skill badge approved. A notice has been queued.'
+        : 'Request declined. A notice has been queued.')
       setDecision(null)
       if (queue.length === 1 && page > 0) setPage(page - 1)
       else await loadQueue()
     } catch (cause) {
+      setDecision(null)
       setError(cause instanceof Error ? cause.message : 'Could not save your decision.')
       await loadQueue()
     } finally {
@@ -268,16 +273,21 @@ export function CoordinatorSkillBadgesPage() {
             <DialogTitle>{decision?.approve ? 'Approve request?' : 'Decline request?'}</DialogTitle>
             <DialogDescription>
               {decision?.approve
-                ? decision.request.badge_key ? 'Confirm the volunteer meets the badge requirements.' : 'Approval lets the volunteer book an available place. It does not reserve one.'
+                ? decision.request.badge_key ? 'Confirm the volunteer meets the badge requirements.' : 'Approval books the volunteer into an available place and queues a confirmation email.'
                 : 'The volunteer can view this decision and your note in the portal.'}
             </DialogDescription>
+            {decision?.approve && decision.request.duty_badge_key && !decision.request.holds_required_badge && (
+              <p className="text-sm font-medium">
+                This volunteer does not hold {decision.request.badge_name}. You can approve this application as an exception for this opportunity.
+              </p>
+            )}
           </DialogHeader>
           <form className="space-y-3" onSubmit={(event) => { event.preventDefault(); void review() }}>
             <label className="block space-y-1 text-sm"><span>Note for the volunteer (optional)</span>
               <textarea maxLength={500} rows={3} value={note} onChange={(event) => setNote(event.target.value)}
                 className="field-control block w-full rounded-md border border-border bg-surface p-2 text-sm" />
             </label>
-            <Button type="submit" loading={saving}>{decision?.approve ? 'Confirm approval' : 'Confirm decline'}</Button>
+            <Button type="submit" loading={saving}>{decision?.approve ? decision.request.opportunity_id ? 'Approve and book' : 'Confirm approval' : 'Confirm decline'}</Button>
           </form>
         </DialogContent>
       </Dialog>

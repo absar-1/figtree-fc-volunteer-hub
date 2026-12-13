@@ -105,7 +105,7 @@ hard-coded pricing copied from old documentation.
 
 ## Portal QA rollout
 
-Apply migrations through `00020_skill_badges_and_applications.sql` to staging before rolling out
+Apply migrations through `00021_book_on_application_approval.sql` to staging before rolling out
 the matching frontend. Deploy the current outbox worker with the SMTP and cron
 settings in [EMAIL_SETUP.md](EMAIL_SETUP.md). Verify both sign-in entry points and
 email callbacks, signed-in database access, waitlist acceptance and expiry, and
@@ -141,9 +141,9 @@ Coordinator sign-in details through the submission channel.
 5. Create a restricted Job or Duty with a skill badge. In **Skill Badges**, submit
    a request as a volunteer. Approve it in **Skills & Approvals** and check the badge
    on the volunteer profile. Apply for the opportunity with and without the badge
-   using test volunteers. Verify the queue distinguishes them, approval leaves the
-   booking available to claim, and a declined applicant cannot book. Check the
-   decision email and note in the volunteer portal.
+   using test volunteers. Verify the queue distinguishes them and approval books
+   a place and queues a confirmation email. When all places are filled, verify
+   the reviewer sees a capacity message and the application stays pending.
 6. For a finished staging Duty, mark one volunteer attended and another a
    no-show. Check the totals beside **Completed** in Opportunities and the
    90-day history on each volunteer’s roster row. Confirm that only attended

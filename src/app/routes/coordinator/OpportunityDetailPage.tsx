@@ -32,20 +32,6 @@ export function CoordinatorOpportunityDetailPage() {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [waitlistCount, setWaitlistCount] = useState(0);
   const [actionLoading, setActionLoading] = useState(false);
-  const [volunteers, setVolunteers] = useState<{ id: string; full_name: string }[]>([]);
-  const [selectedVolunteer, setSelectedVolunteer] = useState('');
-  const [badgeAction, setBadgeAction] = useState<'verify' | 'remove' | null>(null);
-
-  useEffect(() => {
-    if (!opportunity?.requires_approval || !isSupabaseConfigured) return;
-    let active = true;
-    void supabase.from('profiles').select('id, full_name').eq('role', 'volunteer').order('full_name').then(({ data, error }) => {
-      if (!active) return;
-      if (error) setErrorMessage('Could not load volunteers for this duty.');
-      else setVolunteers(data ?? []);
-    });
-    return () => { active = false; };
-  }, [opportunity?.requires_approval]);
 
   useEffect(() => {
     if (!isSupabaseConfigured || !id) return;
@@ -139,37 +125,6 @@ export function CoordinatorOpportunityDetailPage() {
 
     }
     setConfirmAction(null);
-  };
-
-  const updateEligibility = async (action: 'approve' | 'revoke' | 'assign' | 'verify' | 'remove') => {
-    if (!selectedVolunteer) return;
-    setActionLoading(true);
-    setToast(null);
-    setErrorMessage(null);
-    const args = { p_opportunity_id: opportunity.id, p_volunteer_id: selectedVolunteer };
-    const rpc = supabase.rpc.bind(supabase) as any;
-    const requests = {
-      assign: ['assign_restricted_duty', args],
-      approve: ['set_duty_eligibility', { ...args, p_approved: true }],
-      revoke: ['set_duty_eligibility', { ...args, p_approved: false }],
-      verify: ['set_volunteer_training_badge', { ...args, p_verified: true }],
-      remove: ['set_volunteer_training_badge', { ...args, p_verified: false }],
-    } as const;
-    const [name, params] = requests[action];
-    const { data, error } = await rpc(name, params);
-    setActionLoading(false);
-    if (error || !data?.success) {
-      setErrorMessage(data?.error || 'The duty roster could not be updated.');
-      return;
-    }
-    setToast({
-      assign: 'Volunteer assigned.',
-      approve: 'Volunteer approved for this Duty.',
-      revoke: 'Individual Duty approval revoked.',
-      verify: 'Training badge verified.',
-      remove: 'Training badge revoked.',
-    }[action]);
-    if (action === 'assign') await Promise.all([refreshRoster(), refreshOpportunity()]);
   };
 
   return (
@@ -284,48 +239,16 @@ export function CoordinatorOpportunityDetailPage() {
       {opportunity.requires_approval && !isClosed && (
         <Card className="bg-surface border-border shadow-xs">
           <CardHeader>
-            <CardTitle className="text-sm">Restricted opportunity eligibility</CardTitle>
-            <CardDescription>Confirm a volunteer’s eligibility before assigning them or allowing them to claim.</CardDescription>
+            <CardTitle className="text-sm">Restricted opportunity applications</CardTitle>
+            <CardDescription>Volunteers apply first. Approving an application books an available place for the volunteer.</CardDescription>
           </CardHeader>
           <CardContent className="space-y-3">
             <Button asChild size="sm" variant="outline">
               <Link to={`/coordinator/skill-badges?opportunity=${opportunity.id}`}>Review applications</Link>
             </Button>
-            <label className="block space-y-1 text-sm">
-              <span>Volunteer</span>
-              <select className="block w-full max-w-sm rounded-md border border-border bg-surface p-2"
-                value={selectedVolunteer} onChange={(event) => setSelectedVolunteer(event.target.value)}>
-                <option value="">Select a volunteer</option>
-                {volunteers.map((volunteer) => <option key={volunteer.id} value={volunteer.id}>{volunteer.full_name}</option>)}
-              </select>
-            </label>
-            <div className="flex flex-wrap gap-2">
-              <Button size="sm" disabled={actionLoading || !selectedVolunteer} onClick={() => void updateEligibility('approve')}>Approve</Button>
-              <Button size="sm" variant="outline" disabled={actionLoading || !selectedVolunteer} onClick={() => void updateEligibility('assign')}>Assign approved volunteer</Button>
-              <Button size="sm" variant="outline" disabled={actionLoading || !selectedVolunteer} onClick={() => void updateEligibility('revoke')}>Revoke approval</Button>
-            </div>
-            {opportunity.required_badge && (
-              <div className="border-t border-border pt-3 space-y-2">
-                <p className="text-sm">Required badge: <strong>{opportunity.required_badge_name ?? opportunity.required_badge}</strong>. Badge verification and opportunity approval are separate decisions.</p>
-                <div className="flex flex-wrap gap-2">
-                  <Button size="sm" variant="outline" disabled={actionLoading || !selectedVolunteer}
-                    onClick={() => setBadgeAction('verify')}>Verify badge</Button>
-                  <Button size="sm" variant="outline" disabled={actionLoading || !selectedVolunteer}
-                    onClick={() => setBadgeAction('remove')}>Revoke badge</Button>
-                </div>
-              </div>
-            )}
           </CardContent>
         </Card>
       )}
-      <ConfirmDialog open={badgeAction !== null} onOpenChange={(open) => { if (!open) setBadgeAction(null); }}
-        title={badgeAction === 'verify' ? 'Verify volunteer training' : 'Revoke training badge'}
-        description={`Update the verified badge record for ${volunteers.find((volunteer) => volunteer.id === selectedVolunteer)?.full_name ?? 'the selected volunteer'} for ${opportunity.required_badge_name ?? opportunity.required_badge ?? 'this badge'}?`}
-        confirmLabel="Confirm badge change"
-        onConfirm={async () => {
-          if (badgeAction) await updateEligibility(badgeAction);
-        }}
-      />
       <Card className="bg-surface border-border shadow-xs">
         <CardHeader className="p-5 pb-3 flex flex-row items-center justify-between">
           <div>

@@ -86,7 +86,7 @@ export function SkillBadgesPage() {
                     </Link>
                     <Badge variant={row.status === 'approved' ? 'success' : 'secondary'}>{requestStatus[row.status]}</Badge>
                   </div>
-                  {row.status === 'approved' && <p className="text-sm text-foreground-muted">Open the opportunity to book an available place.</p>}
+                  {row.status === 'approved' && <p className="text-sm text-foreground-muted">Open the opportunity to view your booking status.</p>}
                   {row.decision_note && <p className="break-words text-sm text-foreground-muted">{row.decision_note}</p>}
                 </div>
               ))}

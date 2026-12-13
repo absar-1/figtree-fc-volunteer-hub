@@ -11,6 +11,7 @@ DECLARE
     v_other_request uuid;
     v_opportunity uuid;
     v_result jsonb;
+    v_claim uuid;
 BEGIN
     INSERT INTO auth.users (id, email, raw_user_meta_data) VALUES
         (v_volunteer, 'skill-volunteer@example.test','{}'), (v_other, 'skill-other@example.test','{}'),
@@ -18,7 +19,7 @@ BEGIN
     UPDATE public.profiles SET role = 'coordinator' WHERE id = v_staff;
     UPDATE public.profiles SET role = 'admin' WHERE id = v_admin;
     INSERT INTO public.opportunities (title,type,category,due_date,requires_approval,required_badge,maximum_volunteers)
-    VALUES ('Mowing test','job','Ground Preparation',now() + interval '10 days',true,'mowing badge',2)
+    VALUES ('Mowing test','job','Ground Preparation',now() + interval '10 days',true,'mowing badge',1)
     RETURNING id INTO v_opportunity;
 
     PERFORM set_config('request.jwt.claim.sub', v_volunteer::text, true);
@@ -62,18 +63,37 @@ BEGIN
     EXCEPTION WHEN insufficient_privilege THEN NULL;
     END;
 
-    PERFORM set_config('request.jwt.claim.sub', v_other::text, true);
-    v_result := public.claim_opportunity(v_opportunity);
-    IF NOT (v_result->>'success')::boolean THEN RAISE EXCEPTION 'Approved exception could not claim: %', v_result; END IF;
+    SELECT id INTO STRICT v_claim FROM public.claims
+    WHERE opportunity_id = v_opportunity AND volunteer_id = v_other AND status = 'active';
+    IF (SELECT count(*) FROM public.email_outbox WHERE idempotency_key = 'claim:' || v_claim || ':confirmation'
+        AND to_email = 'skill-other@example.test') <> 1 THEN
+        RAISE EXCEPTION 'Approved booking did not queue exactly one confirmation';
+    END IF;
+
     PERFORM set_config('request.jwt.claim.sub', v_volunteer::text, true);
     v_result := public.claim_opportunity(v_opportunity);
     IF (v_result->>'success')::boolean THEN RAISE EXCEPTION 'Badge bypassed a declined application'; END IF;
+    PERFORM public.submit_volunteer_request(NULL, v_opportunity, '');
+
+    PERFORM set_config('request.jwt.claim.sub', v_staff::text, true);
+    BEGIN
+        PERFORM public.review_volunteer_request(v_duty_request, true, 'This decision must roll back.');
+        RAISE EXCEPTION 'Approval unexpectedly booked a full opportunity';
+    EXCEPTION WHEN raise_exception THEN
+        IF SQLERRM NOT LIKE 'This opportunity is full.%' THEN RAISE; END IF;
+    END;
+    IF NOT EXISTS (SELECT FROM public.volunteer_requests WHERE id = v_duty_request AND status = 'pending'
+        AND reviewed_at IS NULL AND decision_note IS NULL)
+        OR EXISTS (SELECT FROM public.duty_eligibility WHERE opportunity_id = v_opportunity AND volunteer_id = v_volunteer)
+        OR EXISTS (SELECT FROM public.claims WHERE opportunity_id = v_opportunity AND volunteer_id = v_volunteer) THEN
+        RAISE EXCEPTION 'Approval for a full opportunity left partial changes';
+    END IF;
 
     PERFORM set_config('request.jwt.claim.sub', v_admin::text, true);
     IF public.remove_skill_badge('mowing badge') <> 'archived'
        OR NOT EXISTS (SELECT FROM public.volunteer_training_badges WHERE volunteer_id = v_volunteer AND badge_key = 'mowing badge')
        OR (SELECT count(*) FROM public.email_outbox WHERE idempotency_key LIKE 'volunteer_request:%'
-           AND to_email IN ('skill-volunteer@example.test', 'skill-other@example.test')) <> 3 THEN
+           AND to_email IN ('skill-volunteer@example.test', 'skill-other@example.test')) <> 2 THEN
         RAISE EXCEPTION 'Removal did not preserve badge history or decision notices were missing';
     END IF;
     INSERT INTO public.skill_badges (badge_key,name) VALUES ('unused fixture','Unused fixture');

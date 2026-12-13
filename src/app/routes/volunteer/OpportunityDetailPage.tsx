@@ -284,7 +284,7 @@ export function OpportunityDetailPage() {
               <p className="text-sm text-foreground-muted">{isClaimed
                 ? 'Your booking is confirmed.'
                 : approved ? 'Your application is approved. Book an available place to confirm your commitment.'
-                : 'You can apply even if you do not hold the badge. Staff review each application before you can book.'}</p>
+                : 'You can apply even if you do not hold the badge. If staff approve your application, they’ll book your place and send a confirmation email.'}</p>
               {opportunity.required_badge && <Link to="/volunteer/skill-badges" className="text-sm text-brand-primary underline">View skill badges</Link>}
             </Card>
           )}

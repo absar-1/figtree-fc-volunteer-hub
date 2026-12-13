@@ -124,6 +124,7 @@ Migrations live in `supabase/migrations/` and MUST be applied in order:
 18. `00018_coordinator_attendance.sql` — retires Team Priority and adds staff-only attendance summaries.
 19. `00019_opportunity_change_notices.sql` — queues notices for edited bookings, cancels bookings when the opportunity is cancelled, and blocks early Duty completion.
 20. `00020_skill_badges_and_applications.sql` — adds the catalogue and review queues while preserving existing skills, bookings and waitlist places.
+21. `00021_book_on_application_approval.sql` — books approved applicants and queues confirmation in the same transaction.
 
 ```bash
 npx supabase db push        # apply migrations to the linked project
@@ -239,7 +240,8 @@ before moving the service to club accounts. [Vercel Hobby](https://vercel.com/do
   For a restricted fixed Job or Duty, choose a skill badge from the catalogue
   or leave the badge blank. Volunteers can apply either way. The coordinator reviews each
   application, sees whether the badge is held, and can approve or decline with a note.
-  Approval lets the volunteer book a place subject to availability and existing rules.
+  Approval books an available place and queues a confirmation email. If booking fails,
+  the application remains pending.
   Skill badges appear on profiles. Admins can remove unused badges or archive a badge
   with requests, links, or awards so those records are preserved.
 
