@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react'
-import { useOutletContext } from 'react-router'
+import { Link, useOutletContext } from 'react-router'
 import { VolunteerBadge } from '@/features/recognition/VolunteerBadge'
 import type { RecognitionState } from '@/features/recognition/useVolunteerRecognition'
 import { formatAwardMonth } from '@/lib/business-rules'
@@ -11,8 +11,10 @@ import { Switch } from '@/components/ui/switch'
 import { CheckCircle, Mail, Trophy, User } from 'lucide-react'
 import { useAuth } from '@/features/auth/useAuth'
 import { useEmailPreferences } from '@/features/volunteer/useEmailPreferences'
-import { supabase, isSupabaseConfigured } from '@/lib/supabase'
+import { isSupabaseConfigured } from '@/lib/supabase'
 import { FootballLoader } from '@/components/shared/FootballLoader'
+import { Badge } from '@/components/ui/badge'
+import { useSkillBadges } from '@/features/skills/useSkillBadges'
 import { ErrorDialog } from '@/components/shared/ErrorDialog'
 
 export function ProfilePage() {
@@ -24,20 +26,7 @@ export function ProfilePage() {
   const [saved, setSaved] = useState(false)
   const [saving, setSaving] = useState(false)
   const [saveError, setSaveError] = useState<string | null>(null)
-  const [badges, setBadges] = useState<{ badge: string }[] | null>(null)
-  const [badgesError, setBadgesError] = useState(false)
-
-  useEffect(() => {
-    if (!profile?.id || !isSupabaseConfigured) return
-    let current = true
-    supabase.from('volunteer_training_badges').select('badge').eq('volunteer_id', profile.id).order('badge')
-      .then(({ data, error }) => {
-        if (!current) return
-        setBadges(data ?? [])
-        setBadgesError(Boolean(error))
-      })
-    return () => { current = false }
-  }, [profile?.id])
+  const { catalogue, verified, loading: badgesLoading, error: badgesError } = useSkillBadges(profile?.id)
 
   // Local mirrors for the email preference controls
   const [masterLocal, setMasterLocal] = useState(masterEnabled)
@@ -147,13 +136,17 @@ export function ProfilePage() {
         <Card>
           <CardHeader><CardTitle className="text-base">Verified training badges</CardTitle></CardHeader>
           <CardContent>
-            {badgesError ? null
-              : badges === null ? <FootballLoader label="Loading training badges…" className="py-4" />
-              : badges.length > 0 ? (
-                <ul className="list-disc pl-5 text-sm">
-                  {badges.map(({ badge }) => <li key={badge}>{badge}</li>)}
+            {badgesLoading ? <FootballLoader label="Loading skill badges…" className="py-4" />
+              : !badgesError && (verified.length > 0 ? (
+                <ul className="flex flex-wrap gap-2">
+                  {verified.map((badge) => (
+                    <li key={badge.badge_key}>
+                      <Badge variant="success">{catalogue.find((item) => item.badge_key === badge.badge_key)?.name ?? badge.badge}</Badge>
+                    </li>
+                  ))}
                 </ul>
-              ) : <p className="text-sm text-foreground-muted">A coordinator can verify training for restricted Duties.</p>}
+              ) : <p className="text-sm text-foreground-muted">You have no verified skill badges yet.</p>)}
+            <Link to="/volunteer/skill-badges" className="mt-3 inline-block text-sm text-brand-primary underline">Browse skill badges and view requests</Link>
           </CardContent>
         </Card>
       )}

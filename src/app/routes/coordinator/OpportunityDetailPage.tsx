@@ -167,7 +167,7 @@ export function CoordinatorOpportunityDetailPage() {
       approve: 'Volunteer approved for this Duty.',
       revoke: 'Individual Duty approval revoked.',
       verify: 'Training badge verified.',
-      remove: 'Training badge revoked for future claims.',
+      remove: 'Training badge revoked.',
     }[action]);
     if (action === 'assign') await Promise.all([refreshRoster(), refreshOpportunity()]);
   };
@@ -284,10 +284,13 @@ export function CoordinatorOpportunityDetailPage() {
       {opportunity.requires_approval && !isClosed && (
         <Card className="bg-surface border-border shadow-xs">
           <CardHeader>
-            <CardTitle className="text-sm">Restricted Duty eligibility</CardTitle>
+            <CardTitle className="text-sm">Restricted opportunity eligibility</CardTitle>
             <CardDescription>Confirm a volunteer’s eligibility before assigning them or allowing them to claim.</CardDescription>
           </CardHeader>
           <CardContent className="space-y-3">
+            <Button asChild size="sm" variant="outline">
+              <Link to={`/coordinator/skill-badges?opportunity=${opportunity.id}`}>Review applications</Link>
+            </Button>
             <label className="block space-y-1 text-sm">
               <span>Volunteer</span>
               <select className="block w-full max-w-sm rounded-md border border-border bg-surface p-2"
@@ -303,7 +306,7 @@ export function CoordinatorOpportunityDetailPage() {
             </div>
             {opportunity.required_badge && (
               <div className="border-t border-border pt-3 space-y-2">
-                <p className="text-sm"><strong>{opportunity.required_badge}</strong> applies to all restricted Duties using this badge.</p>
+                <p className="text-sm">Required badge: <strong>{opportunity.required_badge_name ?? opportunity.required_badge}</strong>. Badge verification and opportunity approval are separate decisions.</p>
                 <div className="flex flex-wrap gap-2">
                   <Button size="sm" variant="outline" disabled={actionLoading || !selectedVolunteer}
                     onClick={() => setBadgeAction('verify')}>Verify badge</Button>
@@ -317,7 +320,7 @@ export function CoordinatorOpportunityDetailPage() {
       )}
       <ConfirmDialog open={badgeAction !== null} onOpenChange={(open) => { if (!open) setBadgeAction(null); }}
         title={badgeAction === 'verify' ? 'Verify volunteer training' : 'Revoke training badge'}
-        description={`Apply this change for ${volunteers.find((volunteer) => volunteer.id === selectedVolunteer)?.full_name ?? 'the selected volunteer'} across Duties using ${opportunity.required_badge ?? 'this badge'}?`}
+        description={`Update the verified badge record for ${volunteers.find((volunteer) => volunteer.id === selectedVolunteer)?.full_name ?? 'the selected volunteer'} for ${opportunity.required_badge_name ?? opportunity.required_badge ?? 'this badge'}?`}
         confirmLabel="Confirm badge change"
         onConfirm={async () => {
           if (badgeAction) await updateEligibility(badgeAction);

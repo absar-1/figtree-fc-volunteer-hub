@@ -4,6 +4,7 @@ import { useOpportunity } from '@/features/opportunities/useOpportunity';
 import { useClaims } from '@/features/claims/useClaims';
 import { useAuth } from '@/features/auth/useAuth';
 import { CoverageBooking } from '@/features/volunteer/CoverageBooking';
+import { ApplicationForm } from '@/features/skills/ApplicationForm';
 import { StatusBadge } from '@/components/shared/StatusBadge';
 import { CapacityIndicator } from '@/components/shared/CapacityIndicator';
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
@@ -29,12 +30,14 @@ import {
 export function OpportunityDetailPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  const { user } = useAuth();
+  const { user, role } = useAuth();
 
   const {
     opportunity,
     userClaim,
     userWaitlist,
+    application,
+    approved,
     isClaimed,
     isOnWaitlist,
     loading,
@@ -274,6 +277,17 @@ export function OpportunityDetailPage() {
             />
           </div>
 
+          {opportunity.requires_approval && (
+            <Card className="space-y-2 p-4">
+              <h2 className="text-sm font-semibold">Coordinator approval required</h2>
+              {opportunity.required_badge && <p className="text-sm">Required badge: <strong>{opportunity.required_badge_name ?? opportunity.required_badge}</strong></p>}
+              <p className="text-sm text-foreground-muted">{isClaimed
+                ? 'Your booking is confirmed.'
+                : approved ? 'Your application is approved. Book an available place to confirm your commitment.'
+                : 'You can apply even if you do not hold the badge. Staff review each application before you can book.'}</p>
+              {opportunity.required_badge && <Link to="/volunteer/skill-badges" className="text-sm text-brand-primary underline">View skill badges</Link>}
+            </Card>
+          )}
           {claimLoading && <FootballLoader label="Updating your commitment…" className="py-2" />}
           <div className="pt-2 border-t border-border flex flex-col sm:flex-row gap-3">
             {isClaimed ? (
@@ -291,10 +305,13 @@ export function OpportunityDetailPage() {
                   {claimLoading ? 'Processing...' : 'Cancel My Commitment'}
                 </Button>
               </div>
-            ) : opportunity.coverage_group_id ? null : isPast ? (
+            ) : opportunity.coverage_group_id ? null : isPast || !['open', 'full'].includes(opportunity.status) ? (
               <Button variant="secondary" className="w-full cursor-not-allowed" disabled>
                 Sign-ups for this opportunity have closed
               </Button>
+            ) : opportunity.requires_approval && !approved ? (
+              role === 'volunteer' && <ApplicationForm key={opportunity.id} opportunityId={opportunity.id}
+                request={application} onChange={refresh} />
             ) : isFull || (canUseWaitlist && hasWaitlistEntry) ? (
               canUseWaitlist ? (
                 userWaitlist?.status === 'offered' ? (
@@ -382,13 +399,6 @@ export function OpportunityDetailPage() {
         />
       )}
 
-      {opportunity.requires_approval && (
-        <p className="text-sm text-foreground-muted">
-          {opportunity.required_badge
-            ? `This Duty accepts the ${opportunity.required_badge} badge or individual coordinator approval.`
-            : 'This Duty requires coordinator approval. Contact a coordinator to confirm your eligibility.'}
-        </p>
-      )}
       <ConfirmDialog
         open={showConfirm}
         onOpenChange={setShowConfirm}

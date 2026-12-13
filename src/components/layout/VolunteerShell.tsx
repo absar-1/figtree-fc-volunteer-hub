@@ -2,7 +2,7 @@ import React from 'react'
 import { AccountMenu, AccountMenuLink } from '@/components/shared/AccountMenu'
 import { Logo } from '@/components/shared/Logo'
 import { NavLink, Outlet, Link, useNavigate } from 'react-router'
-import { Compass, Calendar, Heart, User, ArrowLeftRight } from 'lucide-react'
+import { Compass, Calendar, Heart, User, ArrowLeftRight, Award } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { useAuth } from '@/features/auth/useAuth'
@@ -21,6 +21,7 @@ export function VolunteerShell() {
     { to: '/volunteer', label: 'Explore', icon: Compass, end: true },
     { to: '/volunteer/my-shifts', label: 'My Shifts', icon: Calendar },
     { to: '/volunteer/interests', label: 'Interests', icon: Heart },
+    { to: '/volunteer/skill-badges', label: 'Skill Badges', icon: Award },
     { to: '/volunteer/profile', label: 'Profile', icon: User },
   ]
 
@@ -46,7 +47,7 @@ export function VolunteerShell() {
               </div>
             </Link>
 
-            <nav aria-label="Volunteer navigation" className="order-last hidden min-w-0 basis-full grid-cols-4 gap-1 border-t border-border py-1.5 md:grid lg:order-none lg:mr-auto lg:ml-2 lg:flex lg:basis-auto lg:border-0 lg:py-0">
+            <nav aria-label="Volunteer navigation" className="order-last hidden min-w-0 basis-full grid-cols-5 gap-1 border-t border-border py-1.5 md:grid lg:order-none lg:mr-auto lg:ml-2 lg:flex lg:basis-auto lg:border-0 lg:py-0">
               {navItems.map((item) => (
                 <NavLink
                   key={item.to}

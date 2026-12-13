@@ -16,6 +16,7 @@ import {
   X,
   ArrowLeftRight,
   ShieldCheck,
+  Award,
 } from 'lucide-react'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import { useAuth } from '@/features/auth/useAuth'
@@ -33,6 +34,7 @@ export function CoordinatorShell() {
     { to: '/coordinator', label: 'Dashboard', icon: LayoutDashboard, end: true },
     { to: '/coordinator/opportunities', label: 'Opportunities', icon: ClipboardList },
     { to: '/coordinator/volunteers', label: 'Volunteers', icon: UserCheck },
+    { to: '/coordinator/skill-badges', label: 'Skills & Approvals', icon: Award },
     { to: '/coordinator/heatmap', label: 'Coverage Heatmap', icon: Grid3x3 },
     { to: '/coordinator/templates', label: 'Recurring Templates', icon: Repeat },
     { to: '/coordinator/recognition', label: 'Volunteer of the Month', icon: Trophy },

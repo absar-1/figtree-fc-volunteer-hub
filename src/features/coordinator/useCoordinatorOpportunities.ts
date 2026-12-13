@@ -52,6 +52,7 @@ function mapRow(d: any): Opportunity {
     enable_waitlist: d.enable_waitlist,
     requires_approval: d.requires_approval,
     required_badge: d.required_badge,
+    required_badge_name: d.required_badge_name,
     coverage_group_id: d.coverage_group_id,
     template_id: d.template_id,
     template_date: d.template_date,

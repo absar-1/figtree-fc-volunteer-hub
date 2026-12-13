@@ -15,6 +15,7 @@ const OpportunityDetailPage = lazy(() => import('@/app/routes/volunteer/Opportun
 const MyShiftsPage = lazy(() => import('@/app/routes/volunteer/MyShiftsPage').then((module) => ({ default: module.MyShiftsPage })))
 const InterestsPage = lazy(() => import('@/app/routes/volunteer/InterestsPage').then((module) => ({ default: module.InterestsPage })))
 const ProfilePage = lazy(() => import('@/app/routes/volunteer/ProfilePage').then((module) => ({ default: module.ProfilePage })))
+const SkillBadgesPage = lazy(() => import('@/app/routes/volunteer/SkillBadgesPage').then((module) => ({ default: module.SkillBadgesPage })))
 
 // Coordinator Pages
 const DashboardPage = lazy(() => import('@/app/routes/coordinator/DashboardPage').then((module) => ({ default: module.DashboardPage })))
@@ -30,6 +31,7 @@ const LocationsPage = lazy(() => import('@/app/routes/coordinator/LocationsPage'
 const SeasonsPage = lazy(() => import('@/app/routes/coordinator/SeasonsPage').then((module) => ({ default: module.SeasonsPage })))
 const CategoriesPage = lazy(() => import('@/app/routes/coordinator/CategoriesPage').then((module) => ({ default: module.CategoriesPage })))
 const StaffAccessPage = lazy(() => import('@/app/routes/coordinator/StaffAccessPage').then((module) => ({ default: module.StaffAccessPage })))
+const CoordinatorSkillBadgesPage = lazy(() => import('@/app/routes/coordinator/SkillBadgesPage').then((module) => ({ default: module.CoordinatorSkillBadgesPage })))
 
 // Auth Pages
 const SignInPage = lazy(() => import('@/app/routes/auth/SignInPage').then((module) => ({ default: module.SignInPage })))
@@ -73,6 +75,7 @@ export function App() {
               <Route path="my-shifts" element={<MyShiftsPage />} />
               <Route path="interests" element={<InterestsPage />} />
               <Route path="profile" element={<ProfilePage />} />
+              <Route path="skill-badges" element={<SkillBadgesPage />} />
             </Route>
 
             {/* Coordinator console routes - Protected strictly for Coordinators and Admins */}
@@ -99,6 +102,7 @@ export function App() {
               <Route path="locations" element={<LocationsPage />} />
               <Route path="seasons" element={<SeasonsPage />} />
               <Route path="categories" element={<CategoriesPage />} />
+              <Route path="skill-badges" element={<CoordinatorSkillBadgesPage />} />
               <Route path="staff-access" element={
                 <RoleGuard allowedRoles={['admin']} redirectTo="/auth/unauthorized">
                   <StaffAccessPage />

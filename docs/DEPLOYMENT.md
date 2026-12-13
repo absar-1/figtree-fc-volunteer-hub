@@ -105,7 +105,7 @@ hard-coded pricing copied from old documentation.
 
 ## Portal QA rollout
 
-Apply migrations through `00019_opportunity_change_notices.sql` to staging before rolling out
+Apply migrations through `00020_skill_badges_and_applications.sql` to staging before rolling out
 the matching frontend. Deploy the current outbox worker with the SMTP and cron
 settings in [EMAIL_SETUP.md](EMAIL_SETUP.md). Verify both sign-in entry points and
 email callbacks, signed-in database access, waitlist acceptance and expiry, and
@@ -138,10 +138,12 @@ Coordinator sign-in details through the submission channel.
    fails and leaves the other hour untouched.
 4. Withdraw from the 10–11 am slot in My Shifts. Refresh Coverage and confirm
    that only that slot reopens. Open its roster and export the CSV.
-5. Repeat a conventional Job claim. Create two fixed restricted Match Day
-   Supervisor Duties with the same named training badge. Verify the volunteer's
-   badge once, then confirm it appears in their profile and qualifies them for
-   both Duties. Check individual approvals, reminders, waitlists and role redirects.
+5. Create a restricted Job or Duty with a skill badge. In **Skill Badges**, submit
+   a request as a volunteer. Approve it in **Skills & Approvals** and check the badge
+   on the volunteer profile. Apply for the opportunity with and without the badge
+   using test volunteers. Verify the queue distinguishes them, approval leaves the
+   booking available to claim, and a declined applicant cannot book. Check the
+   decision email and note in the volunteer portal.
 6. For a finished staging Duty, mark one volunteer attended and another a
    no-show. Check the totals beside **Completed** in Opportunities and the
    90-day history on each volunteer’s roster row. Confirm that only attended

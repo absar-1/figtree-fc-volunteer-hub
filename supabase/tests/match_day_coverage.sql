@@ -122,6 +122,7 @@ BEGIN
         RAISE EXCEPTION 'Recurring coverage duplicated a previously published date: %', outcome;
     END IF;
 
+    INSERT INTO public.skill_badges (badge_key, name) VALUES ('supervisor induction', 'Supervisor induction');
     INSERT INTO public.opportunities (
         title, type, category, location_id, start_time, end_time, required_volunteers,
         maximum_volunteers, requires_approval, required_badge
@@ -154,15 +155,21 @@ BEGIN
     outcome := public.set_volunteer_training_badge(training_duty, f.first_volunteer, true);
     IF NOT (outcome->>'success')::boolean THEN RAISE EXCEPTION 'Staff could not verify badge: %', outcome; END IF;
     outcome := public.assign_restricted_duty(second_training_duty, f.first_volunteer);
-    IF NOT (outcome->>'success')::boolean THEN RAISE EXCEPTION 'Badge did not carry over to the other Duty: %', outcome; END IF;
+    IF (outcome->>'success')::boolean THEN RAISE EXCEPTION 'Badge bypassed individual approval'; END IF;
+    outcome := public.set_duty_eligibility(second_training_duty, f.first_volunteer, true);
+    IF NOT (outcome->>'success')::boolean THEN RAISE EXCEPTION 'Staff could not approve the Duty: %', outcome; END IF;
+    outcome := public.assign_restricted_duty(second_training_duty, f.first_volunteer);
+    IF NOT (outcome->>'success')::boolean THEN RAISE EXCEPTION 'Approved volunteer could not be assigned: %', outcome; END IF;
     outcome := public.set_duty_eligibility(third_training_duty, f.second_volunteer, true);
     IF NOT (outcome->>'success')::boolean THEN RAISE EXCEPTION 'Individual approval no longer works: %', outcome; END IF;
     outcome := public.assign_restricted_duty(third_training_duty, f.second_volunteer);
     IF NOT (outcome->>'success')::boolean THEN RAISE EXCEPTION 'Individual assignment no longer works: %', outcome; END IF;
+    outcome := public.set_duty_eligibility(third_training_duty, f.first_volunteer, true);
+    IF NOT (outcome->>'success')::boolean THEN RAISE EXCEPTION 'Staff could not approve waitlist eligibility: %', outcome; END IF;
 
     PERFORM set_config('request.jwt.claim.sub', f.first_volunteer::text, true);
     outcome := public.join_waitlist(third_training_duty);
-    IF NOT (outcome->>'success')::boolean THEN RAISE EXCEPTION 'Badge did not qualify volunteer for waitlist: %', outcome; END IF;
+    IF NOT (outcome->>'success')::boolean THEN RAISE EXCEPTION 'Approved volunteer could not join waitlist: %', outcome; END IF;
 
     PERFORM set_config('request.jwt.claim.sub', f.coordinator::text, true);
     outcome := public.set_volunteer_training_badge(second_training_duty, f.first_volunteer, false);

@@ -48,6 +48,7 @@ export interface Opportunity {
   enable_waitlist: boolean
   requires_approval?: boolean
   required_badge?: string | null
+  required_badge_name?: string | null
   coverage_group_id?: string | null
   template_id?: string
   template_date?: string

@@ -3,6 +3,7 @@ import { supabase, isSupabaseConfigured } from '@/lib/supabase'
 import type { Opportunity, Claim, WaitlistEntry } from '@/types'
 import { sampleOpportunities } from '@/lib/sample-data'
 import { useAuth } from '@/features/auth/useAuth'
+import { skillsTable, type VolunteerRequest } from '@/features/skills/skillRequests'
 
 export function useOpportunity(opportunityId?: string) {
   const [opportunity, setOpportunity] = useState<Opportunity | null>(null)
@@ -10,6 +11,8 @@ export function useOpportunity(opportunityId?: string) {
   const [userWaitlist, setUserWaitlist] = useState<WaitlistEntry | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const [application, setApplication] = useState<VolunteerRequest | null>(null)
+  const [approved, setApproved] = useState(false)
   const { user } = useAuth()
 
   const fetchOpportunity = useCallback(async () => {
@@ -20,6 +23,8 @@ export function useOpportunity(opportunityId?: string) {
 
     setLoading(true)
     setError(null)
+    setApplication(null)
+    setApproved(false)
 
     if (!isSupabaseConfigured) {
       const match = sampleOpportunities.find((o) => o.id === opportunityId)
@@ -74,6 +79,7 @@ export function useOpportunity(opportunityId?: string) {
           enable_waitlist: d.enable_waitlist,
           requires_approval: d.requires_approval,
           required_badge: d.required_badge,
+          required_badge_name: d.required_badge_name,
           coverage_group_id: d.coverage_group_id,
           template_id: d.template_id,
           template_date: d.template_date,
@@ -108,6 +114,15 @@ export function useOpportunity(opportunityId?: string) {
           .maybeSingle()
 
         setUserWaitlist(waitlistData as WaitlistEntry | null)
+        if ((data as { requires_approval?: boolean } | null)?.requires_approval) {
+          const [request, eligibility] = await Promise.all([
+            skillsTable('volunteer_requests').select('*').eq('opportunity_id', opportunityId).eq('volunteer_id', user.id).maybeSingle(),
+            supabase.from('duty_eligibility').select('opportunity_id').eq('opportunity_id', opportunityId).eq('volunteer_id', user.id).maybeSingle(),
+          ])
+          if (request.error || eligibility.error) throw new Error('Could not load your approval status.')
+          setApplication(request.data as VolunteerRequest | null)
+          setApproved(Boolean(eligibility.data))
+        }
       }
     } catch (exc: any) {
       console.error('Exception loading opportunity detail:', exc)
@@ -125,6 +140,8 @@ export function useOpportunity(opportunityId?: string) {
     opportunity,
     userClaim,
     userWaitlist,
+    application,
+    approved,
     isClaimed: Boolean(userClaim && userClaim.status === 'active'),
     isOnWaitlist: Boolean(userWaitlist && (userWaitlist.status === 'waiting' || userWaitlist.status === 'offered')),
     loading,

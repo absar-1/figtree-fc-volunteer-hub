@@ -9,6 +9,7 @@ import type { OpportunityInput } from '@/features/coordinator/useCoordinatorOppo
 import { ErrorDialog } from '@/components/shared/ErrorDialog'
 import { clubWallClockToUtc, utcToClubInput } from '@/lib/utils'
 import { DateTimeField } from '@/components/shared/DateTimeField'
+import { useSkillBadges } from '@/features/skills/useSkillBadges'
 
 function Label({ children, className }: { children: React.ReactNode; className?: string }) {
   return <span className={`text-xs font-medium text-foreground-muted block ${className || ''}`}>{children}</span>
@@ -56,7 +57,8 @@ export function OpportunityForm({ initial, locations, categories, submitting, on
   const [enableWaitlist, setEnableWaitlist] = useState(initial?.enable_waitlist ?? false)
   const [flexibleCoverage, setFlexibleCoverage] = useState(false)
   const [requiresApproval, setRequiresApproval] = useState(initial?.requires_approval ?? false)
-  const [requiredBadge, setRequiredBadge] = useState(initial?.required_badge ?? '')
+  const [requiredBadge, setRequiredBadge] = useState(initial?.required_badge?.trim().toLowerCase() ?? '')
+  const { catalogue, loading: badgesLoading, error: badgesError } = useSkillBadges()
   const [error, setError] = useState<string | null>(null)
 
   // Re-derive combined ISO strings for submission
@@ -85,7 +87,7 @@ export function OpportunityForm({ initial, locations, categories, submitting, on
       setEstimated(String(initial.estimated_minutes ?? 60))
       setEnableWaitlist(initial.enable_waitlist)
       setRequiresApproval(initial.requires_approval ?? false)
-      setRequiredBadge(initial.required_badge ?? '')
+      setRequiredBadge(initial.required_badge?.trim().toLowerCase() ?? '')
     }
   }, [initial])
 
@@ -144,8 +146,10 @@ export function OpportunityForm({ initial, locations, categories, submitting, on
       required_volunteers: req,
       maximum_volunteers: max,
       enable_waitlist: type === 'duty' && enableWaitlist,
-      requires_approval: type === 'duty' && !flexibleCoverage && requiresApproval,
-      required_badge: type === 'duty' && !flexibleCoverage && requiresApproval ? requiredBadge.trim() || null : null,
+      requires_approval: !(type === 'duty' && flexibleCoverage) && requiresApproval,
+      required_badge: !(type === 'duty' && flexibleCoverage) && requiresApproval
+        ? (initial?.required_badge?.trim().toLowerCase() === requiredBadge ? initial.required_badge : requiredBadge || null)
+        : null,
       due_date: dueUtc ? dueUtc.toISOString() : null,
       start_time: initial?.coverage_group_id ? initial.start_time : startUtc?.toISOString() ?? null,
       end_time: initial?.coverage_group_id ? initial.end_time : endUtc?.toISOString() ?? null,
@@ -299,19 +303,25 @@ export function OpportunityForm({ initial, locations, categories, submitting, on
             </div>
             <Switch aria-label="Enable waitlist" checked={enableWaitlist} onCheckedChange={setEnableWaitlist} />
           </div>}
-          {type === 'duty' && !flexibleCoverage && !initial?.coverage_group_id && <div className="flex items-center justify-between p-3 bg-surface-hover rounded-lg border border-border-muted">
+          {!(type === 'duty' && flexibleCoverage) && !initial?.coverage_group_id && <div className="flex items-center justify-between p-3 bg-surface-hover rounded-lg border border-border-muted">
             <div className="pr-4">
               <span className="text-xs font-semibold text-foreground block">Require coordinator approval</span>
-              <span className="text-[11px] text-foreground-muted">A coordinator must confirm eligibility before this Duty can be claimed or assigned.</span>
+              <span className="text-[11px] text-foreground-muted">Volunteers can apply. Staff review eligibility before they can book.</span>
             </div>
             <Switch aria-label="Require coordinator approval" checked={requiresApproval} onCheckedChange={setRequiresApproval} />
           </div>}
-          {type === 'duty' && requiresApproval && !flexibleCoverage && !initial?.coverage_group_id && (
+          {requiresApproval && !(type === 'duty' && flexibleCoverage) && !initial?.coverage_group_id && (
             <label className="block space-y-1 text-xs font-medium">
-              <span>Training badge (optional)</span>
-              <Input value={requiredBadge} maxLength={80} onChange={(event) => setRequiredBadge(event.target.value)}
-                placeholder="e.g. Match Day Supervisor induction" />
-              <span className="block text-foreground-muted">Reuse the same badge name for Duties that accept the same training.</span>
+              <span>Skill badge (optional)</span>
+              <select value={requiredBadge} onChange={(event) => setRequiredBadge(event.target.value)}
+                disabled={badgesLoading || badgesError}
+                className="field-control h-11 w-full rounded-md border border-border bg-surface px-3 text-sm">
+                <option value="">{badgesLoading ? 'Loading skill badges…' : badgesError ? 'Could not load skill badges' : 'No named badge'}</option>
+                {catalogue.filter((badge) => badge.is_active || badge.badge_key === requiredBadge).map((badge) => (
+                  <option key={badge.badge_key} value={badge.badge_key}>{badge.name}{badge.is_active ? '' : ' (archived)'}</option>
+                ))}
+              </select>
+              <span className="block text-foreground-muted">Staff can see whether applicants hold this badge before deciding.</span>
             </label>
           )}
         </CardContent>

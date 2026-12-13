@@ -50,6 +50,11 @@ export function OpportunityCard({
       </CardHeader>
 
       <CardContent className="p-4 pt-1 pb-3 flex-1 flex flex-col justify-between space-y-3">
+        {opportunity.requires_approval && (
+          <p className="break-words text-xs font-medium text-brand-deep">
+            {opportunity.required_badge ? `Skill badge: ${opportunity.required_badge_name ?? opportunity.required_badge}` : 'Coordinator approval required'}
+          </p>
+        )}
         {opportunity.description && (
           <p className="text-xs text-foreground-muted line-clamp-2 leading-relaxed">
             {opportunity.description}
@@ -104,15 +109,13 @@ export function OpportunityCard({
               size="sm"
               className="flex-1 text-xs h-9"
             >
-              <Link to={`/volunteer/opportunity/${opportunity.id}`}>
-                Details
-              </Link>
+              <Link to={`/volunteer/opportunity/${opportunity.id}`}>{opportunity.requires_approval && !isClaimed ? 'View application' : 'Details'}</Link>
             </Button>
             {isClaimed ? (
               <Button variant="outline" size="sm" className="flex-1 text-xs h-9 text-success border-success-border bg-success-bg" disabled>
                 <Check className="w-3.5 h-3.5 mr-1" /> Claimed
               </Button>
-            ) : isFull ? (
+            ) : opportunity.requires_approval ? null : isFull ? (
               <Button variant="secondary" size="sm" className="flex-1 text-xs h-9 text-foreground-muted" disabled>
                 Full
               </Button>

@@ -22,7 +22,7 @@ more people onto the sideline on match day.
 - "Suggested For You" — preference-based recommendations (not verified qualifications).
 - My Shifts (upcoming / completed / withdrawn) and self-declared interests.
 - Profile and account-menu badges for completed volunteering sessions.
-- Verified training badges on the volunteer profile and reusable eligibility for restricted Duties.
+- Skill badge catalogue, volunteer badge requests and individual approvals for restricted Jobs and Duties.
 - Waitlist: join, leave, and accept/decline time-limited offers.
 
 **Coordinator console**
@@ -123,6 +123,7 @@ Migrations live in `supabase/migrations/` and MUST be applied in order:
 17. `00017_duty_team_priority.sql` — adds optional Duty team allocation and checks for overlap with the team’s match window.
 18. `00018_coordinator_attendance.sql` — retires Team Priority and adds staff-only attendance summaries.
 19. `00019_opportunity_change_notices.sql` — queues notices for edited bookings, cancels bookings when the opportunity is cancelled, and blocks early Duty completion.
+20. `00020_skill_badges_and_applications.sql` — adds the catalogue and review queues while preserving existing skills, bookings and waitlist places.
 
 ```bash
 npx supabase db push        # apply migrations to the linked project
@@ -235,8 +236,17 @@ before moving the service to club accounts. [Vercel Hobby](https://vercel.com/do
   Restricted approval and waitlists are available on ordinary fixed Duties.
 - Coordinators can use separate configurable categories and locations for Club Marshal,
   Team Marshal and Match Day Supervisor Duties. Weekly team rotation remains manual.
-  On restricted fixed Duties, staff can verify a named badge for reuse or grant
-  individual approval. Revoking a badge prevents future bookings that rely on it.
+  For a restricted fixed Job or Duty, choose a skill badge from the catalogue
+  or leave the badge blank. Volunteers can apply either way. The coordinator reviews each
+  application, sees whether the badge is held, and can approve or decline with a note.
+  Approval lets the volunteer book a place subject to availability and existing rules.
+  Skill badges appear on profiles. Admins can remove unused badges or archive a badge
+  with requests, links, or awards so those records are preserved.
+
+The starting catalogue includes Mowing Badge, Pitch Line Marking, Field Equipment
+Setup, Team Marshal Induction, Match Day Supervisor Induction, Canteen Induction,
+BBQ Induction, and First Aid Verification. These are club verification labels with
+requirements staff can edit. [Figtree FC procedures](https://figtreefc.majestri.com.au/resources) · [Figtree FC roles](https://www.figtreefc.com.au/committee) · [Football Australia volunteer onboarding](https://footballaustralia.com.au/sites/ffa/files/2023-12/FA%20National%20Focus%20Group%20club%20presentation%20recruitment%20%26%20on-boarding.pdf#page=23)
 - **Live end-to-end flows are now covered by `npm run test:e2e`.** The harness
   provisions temporary Volunteer/Coordinator/Admin auth users, obtains real JWTs via
   the password grant, and exercises sign-in, browse, create, claim, duplicate-claim,

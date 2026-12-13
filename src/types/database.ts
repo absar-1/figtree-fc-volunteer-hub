@@ -390,7 +390,11 @@ export interface Database {
           requires_approval: boolean
           coverage_group_id: string | null
           required_badge: string | null
+          required_badge_name: string | null
         }
+      }
+      duty_eligibility: {
+        Row: { opportunity_id: string; volunteer_id: string; approved_by: string | null }
       }
       coordinator_opportunity_attendance: {
         Row: { opportunity_id: string; attended: number; no_show: number; pending: number; previously_credited: number }
