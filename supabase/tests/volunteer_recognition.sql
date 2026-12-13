@@ -99,6 +99,27 @@ BEGIN
     IF has_function_privilege('authenticated', 'public.award_volunteers_of_month(timestamptz)', 'EXECUTE') THEN
         RAISE EXCEPTION 'A client can trigger award processing';
     END IF;
+
+    INSERT INTO public.opportunities(title,type,category,due_date,status,required_volunteers,maximum_volunteers)
+    VALUES ('Recent roster fixture','job','Ground Preparation',now() - interval '1 day','completed',3,3)
+    RETURNING id INTO v_job;
+    INSERT INTO public.claims(opportunity_id, volunteer_id, status, attendance)
+    VALUES (v_job, v_first, 'completed', 'attended'),
+           (v_job, v_second, 'completed', 'no_show'),
+           (v_job, v_third, 'completed', NULL);
+    IF NOT EXISTS (SELECT 1 FROM public.coordinator_opportunity_attendance
+                   WHERE opportunity_id = v_job AND attended = 1 AND no_show = 1 AND pending = 1)
+       OR NOT EXISTS (SELECT 1 FROM public.coordinator_volunteer_attendance
+                      WHERE volunteer_id = v_second AND attended = 0 AND no_show = 1)
+       OR EXISTS (SELECT 1 FROM public.coordinator_volunteer_attendance WHERE volunteer_id = v_third) THEN
+        RAISE EXCEPTION 'Attendance summaries did not distinguish reviewed bookings from pending and past records';
+    END IF;
+    PERFORM set_config('request.jwt.claim.sub', v_first::text, true);
+    IF EXISTS (SELECT 1 FROM public.coordinator_opportunity_attendance)
+       OR EXISTS (SELECT 1 FROM public.coordinator_volunteer_attendance)
+       OR has_table_privilege('anon', 'public.coordinator_volunteer_attendance', 'SELECT') THEN
+        RAISE EXCEPTION 'Attendance history visible outside staff roles';
+    END IF;
 END;
 $$;
 ROLLBACK;

@@ -49,9 +49,6 @@ export interface Opportunity {
   requires_approval?: boolean
   required_badge?: string | null
   coverage_group_id?: string | null
-  priority_team?: string | null
-  team_match_start?: string | null
-  team_match_end?: string | null
   template_id?: string
   template_date?: string
   created_by: string

@@ -144,9 +144,9 @@ Manual / live (require signed-in Supabase session):
 - F7: publish a flexible Duty with one-hour slots, book two consecutive
   hours on a phone, withdraw one, and verify the other remains booked.
   Confirm that the approved staging inbox receives one booking confirmation.
-- F8: enter a priority team and its match window. Verify that overlapping
-  Duties fail validation, adjacent Duties are allowed, and team priority is
-  visible to volunteers without limiting booking eligibility.
+- F8: confirm the completed opportunity status shows attended, no-show, and
+  pending-review counts. Verify the roster’s 90-day history includes reviewed
+  bookings from other opportunities and stays hidden from volunteers.
 
 ## Phase 7 — QA results (2026-11-28)
 

@@ -3,6 +3,7 @@ import { supabase, isSupabaseConfigured } from '@/lib/supabase'
 import { useAuth } from '@/features/auth/useAuth'
 import type { Opportunity } from '@/types'
 import { sampleOpportunities } from '@/lib/sample-data'
+import type { Database } from '@/types/database'
 
 export interface OpportunityInput {
   title: string
@@ -20,15 +21,9 @@ export interface OpportunityInput {
   enable_waitlist: boolean
   requires_approval?: boolean
   required_badge?: string | null
-  priority_team?: string | null
-  team_match_start?: string | null
-  team_match_end?: string | null
 }
 
 function opportunitySaveError(error: { code: string; message: string }, fallback: string) {
-  if (error.code === '23514' && error.message.includes('opportunity_team_schedule')) {
-    return 'Check the priority team and schedule the Duty outside its match time.'
-  }
   if (error.code === '23514' && error.message.includes('opportunity_duty_times')) {
     return 'Choose a duty end time after the start time.'
   }
@@ -58,9 +53,6 @@ function mapRow(d: any): Opportunity {
     requires_approval: d.requires_approval,
     required_badge: d.required_badge,
     coverage_group_id: d.coverage_group_id,
-    priority_team: d.priority_team,
-    team_match_start: d.team_match_start,
-    team_match_end: d.team_match_end,
     template_id: d.template_id,
     template_date: d.template_date,
     created_by: d.created_by,
@@ -73,15 +65,20 @@ function mapRow(d: any): Opportunity {
   }
 }
 
-export function useCoordinatorOpportunities() {
+type AttendanceSummary = Database['public']['Views']['coordinator_opportunity_attendance']['Row']
+
+export function useCoordinatorOpportunities(includeAttendance = false) {
   const [opportunities, setOpportunities] = useState<Opportunity[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const [attendance, setAttendance] = useState<Record<string, AttendanceSummary>>({})
+  const [attendanceUnavailable, setAttendanceUnavailable] = useState(false)
   const { profile } = useAuth()
 
   const fetch = useCallback(async () => {
     setLoading(true)
     setError(null)
+    setAttendanceUnavailable(false)
 
     if (!isSupabaseConfigured) {
       setOpportunities(sampleOpportunities)
@@ -109,9 +106,23 @@ export function useCoordinatorOpportunities() {
       rows.push(...data.map(mapRow))
       if (data.length < pageSize) break
     }
+    if (includeAttendance) {
+      const completedIds = rows.filter((opportunity) => opportunity.status === 'completed').map(({ id }) => id)
+      const summaries: Record<string, AttendanceSummary> = {}
+      for (let start = 0; start < completedIds.length; start += 100) {
+        const { data, error } = await supabase.from('coordinator_opportunity_attendance')
+          .select('*').in('opportunity_id', completedIds.slice(start, start + 100))
+        if (error) {
+          setAttendanceUnavailable(true)
+          break
+        }
+        for (const row of data as AttendanceSummary[]) summaries[row.opportunity_id] = row
+      }
+      setAttendance(summaries)
+    }
     setOpportunities(rows)
     setLoading(false)
-  }, [])
+  }, [includeAttendance])
 
   useEffect(() => {
     fetch()
@@ -188,5 +199,5 @@ export function useCoordinatorOpportunities() {
     return { success: true }
   }
 
-  return { opportunities, loading, error, refresh: fetch, create, update, setStatus }
+  return { opportunities, loading, error, attendance, attendanceUnavailable, refresh: fetch, create, update, setStatus }
 }

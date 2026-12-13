@@ -29,6 +29,7 @@ Edge Functions: process-waitlist-offers, enqueue-daily-duties
 | Claim confirmation | `claim_opportunity()` | `claim:{claim_id}:confirmation` |
 | Unclaim confirmation | `unclaim_opportunity()` | `claim:{claim_id}:cancellation` |
 | Opportunity cancellation | `on_opportunity_cancelled` trigger | `opportunity_cancelled:{opp}:{claim}` |
+| Booked opportunity updated | `on_booked_opportunity_changed` trigger | `opportunity_updated:{opp}:{edit}:{claim}` |
 | Waitlist offer | `unclaim_opportunity()` / expiry advance | `waitlist_offer:{entry_id}` |
 | Waitlist offer expired | `process_waitlist_expiry()` | `waitlist_expired:{entry_id}` |
 | Open-shift alert | `on_new_opportunity_notify` trigger | `alert:{opp}:{md5(email)}` |

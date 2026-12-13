@@ -121,6 +121,8 @@ Migrations live in `supabase/migrations/` and MUST be applied in order:
 15. `00015_hourly_coverage.sql` — switches new flexible coverage and reporting to one-hour slots and preserves existing half-hour bookings.
 16. `00016_roster_attendance.sql` — records verified attendance and excludes new no-shows and unreviewed bookings from recognition.
 17. `00017_duty_team_priority.sql` — adds optional Duty team allocation and checks for overlap with the team’s match window.
+18. `00018_coordinator_attendance.sql` — retires Team Priority and adds staff-only attendance summaries.
+19. `00019_opportunity_change_notices.sql` — queues notices for edited bookings, cancels bookings when the opportunity is cancelled, and blocks early Duty completion.
 
 ```bash
 npx supabase db push        # apply migrations to the linked project
@@ -208,7 +210,8 @@ before moving the service to club accounts. [Vercel Hobby](https://vercel.com/do
   Staff record attendance on completed Jobs and Duties before they earn credit.
   No-shows and unreviewed bookings are excluded. Existing completion credits
   are preserved. Review the prior month’s attendance before the first-day award
-  run. Slots within the same
+  run. The opportunity list shows attendance beside completed statuses, and
+  rosters show each volunteer’s reviewed bookings over the last 90 days. Slots within the same
   flexible coverage window count once per volunteer. On the first day of the
   month after 2 am Sydney time, the scheduled job awards the previous month’s
   leaders, records every tie and queues one email per recipient.
@@ -231,9 +234,7 @@ before moving the service to club accounts. [Vercel Hobby](https://vercel.com/do
   start or end times must be edited to whole hours before generating new dates.
   Restricted approval and waitlists are available on ordinary fixed Duties.
 - Coordinators can use separate configurable categories and locations for Club Marshal,
-  Team Marshal and Match Day Supervisor Duties. Coordinators can add a priority
-  team and its match window to a one-off Duty. Booking stays open to eligible
-  volunteers. Weekly team rotation and fixture entry remain manual.
+  Team Marshal and Match Day Supervisor Duties. Weekly team rotation remains manual.
   On restricted fixed Duties, staff can verify a named badge for reuse or grant
   individual approval. Revoking a badge prevents future bookings that rely on it.
 - **Live end-to-end flows are now covered by `npm run test:e2e`.** The harness

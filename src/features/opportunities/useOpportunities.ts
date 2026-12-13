@@ -73,7 +73,6 @@ export function useOpportunities(filters?: OpportunityFilters) {
         enable_waitlist: d.enable_waitlist,
         requires_approval: d.requires_approval,
         coverage_group_id: d.coverage_group_id,
-        priority_team: d.priority_team,
         template_id: d.template_id,
         template_date: d.template_date,
         created_by: d.created_by,

@@ -1,6 +1,13 @@
 import { useState, useEffect, useCallback } from 'react'
 import { supabase, isSupabaseConfigured } from '@/lib/supabase'
 import type { Claim } from '@/types'
+import type { Database } from '@/types/database'
+
+type AttendanceHistory = Database['public']['Views']['coordinator_volunteer_attendance']['Row']
+type RosterRecord = Pick<Database['public']['Tables']['claims']['Row'],
+  'id' | 'opportunity_id' | 'volunteer_id' | 'status' | 'attendance' | 'claimed_at' | 'cancelled_at'> & {
+  volunteer: { full_name: string; email: string | null } | null
+}
 
 interface RosterClaim extends Claim {
   attendance: 'attended' | 'no_show' | 'legacy_credit' | null
@@ -12,6 +19,8 @@ export function useRoster(opportunityId?: string) {
   const [claims, setClaims] = useState<RosterClaim[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const [attendanceHistory, setAttendanceHistory] = useState<Record<string, AttendanceHistory>>({})
+  const [historyUnavailable, setHistoryUnavailable] = useState(false)
 
   const fetch = useCallback(async () => {
     if (!opportunityId) {
@@ -20,6 +29,7 @@ export function useRoster(opportunityId?: string) {
     }
     setLoading(true)
     setError(null)
+    setHistoryUnavailable(false)
 
     if (!isSupabaseConfigured) {
       setClaims([])
@@ -37,15 +47,28 @@ export function useRoster(opportunityId?: string) {
       setError(err.message)
       setClaims([])
     } else if (data) {
+      const rows = data as RosterRecord[]
+      const ids = [...new Set(rows.filter((row) => row.status !== 'cancelled').map((row) => row.volunteer_id))]
+      const history: Record<string, AttendanceHistory> = {}
+      for (let start = 0; start < ids.length; start += 100) {
+        const result = await supabase.from('coordinator_volunteer_attendance')
+          .select('*').in('volunteer_id', ids.slice(start, start + 100))
+        if (result.error) {
+          setHistoryUnavailable(true)
+          break
+        }
+        for (const row of result.data as AttendanceHistory[]) history[row.volunteer_id] = row
+      }
+      setAttendanceHistory(history)
       setClaims(
-        (data as any[]).map((c) => ({
+        rows.map((c) => ({
           id: c.id,
           opportunity_id: c.opportunity_id,
           volunteer_id: c.volunteer_id,
           status: c.status,
           attendance: c.attendance,
           claimed_at: c.claimed_at,
-          cancelled_at: c.cancelled_at,
+          cancelled_at: c.cancelled_at ?? undefined,
           volunteer_name: c.volunteer?.full_name || 'Unknown',
           volunteer_email: c.volunteer?.email || '',
         })),
@@ -77,5 +100,5 @@ export function useRoster(opportunityId?: string) {
     return null
   }
 
-  return { claims, loading, error, refresh: fetch, removeClaim, recordAttendance }
+  return { claims, loading, error, attendanceHistory, historyUnavailable, refresh: fetch, removeClaim, recordAttendance }
 }

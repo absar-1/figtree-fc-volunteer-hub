@@ -389,11 +389,14 @@ export interface Database {
           season_name: string | null
           requires_approval: boolean
           coverage_group_id: string | null
-          priority_team: string | null
-          team_match_start: string | null
-          team_match_end: string | null
           required_badge: string | null
         }
+      }
+      coordinator_opportunity_attendance: {
+        Row: { opportunity_id: string; attended: number; no_show: number; pending: number; previously_credited: number }
+      }
+      coordinator_volunteer_attendance: {
+        Row: { volunteer_id: string; attended: number; no_show: number }
       }
       coverage_hour_slots: {
         Row: {

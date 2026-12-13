@@ -20,7 +20,10 @@ import { useEffect } from 'react';
 export function CoordinatorOpportunityDetailPage() {
   const { id } = useParams<{ id: string }>();
   const { opportunities, loading, error: loadError, setStatus, refresh: refreshOpportunity } = useCoordinatorOpportunities();
-  const { claims, loading: rosterLoading, error: rosterError, removeClaim, recordAttendance, refresh: refreshRoster } = useRoster(id);
+  const {
+    claims, loading: rosterLoading, error: rosterError, attendanceHistory, historyUnavailable,
+    removeClaim, recordAttendance, refresh: refreshRoster,
+  } = useRoster(id);
   const opportunity = opportunities.find((o) => o.id === id);
 
   const [removeClaimId, setRemoveClaimId] = useState<string | null>(null);
@@ -86,6 +89,7 @@ export function CoordinatorOpportunityDetailPage() {
     }
   };
   const isClosed = opportunity.status === 'cancelled' || opportunity.status === 'completed';
+  const canComplete = opportunity.type === 'job' || Date.parse(opportunity.end_time ?? '') <= Date.now();
   const exportRoster = () => {
     const csv = buildCsv(
       ['Opportunity', 'Date and time', 'Location', 'Volunteer', 'Status', 'Attendance'],
@@ -193,7 +197,7 @@ export function CoordinatorOpportunityDetailPage() {
             </Button>
             {!isClosed && (
               <>
-                <Button
+                {canComplete && <Button
                   variant="outline"
                   size="sm"
                   className="text-xs h-8"
@@ -201,7 +205,7 @@ export function CoordinatorOpportunityDetailPage() {
                   onClick={() => setConfirmAction('complete')}
                 >
                   <CheckCheck className="w-3.5 h-3.5 mr-1.5" /> Complete
-                </Button>
+                </Button>}
                 <Button
                   variant="destructive"
                   size="sm"
@@ -256,17 +260,6 @@ export function CoordinatorOpportunityDetailPage() {
                 <span className="text-foreground-muted block">Venue</span>
                 <span className="font-semibold text-foreground truncate">{opportunity.location?.name}</span>
               </div>
-              {opportunity.priority_team && (
-                <div className="col-span-2 min-w-0 break-words">
-                  <span className="text-foreground-muted block">Priority team</span>
-                  <strong>{opportunity.priority_team}</strong>
-                  {opportunity.team_match_start && opportunity.team_match_end && (
-                    <p className="mt-1 text-foreground-muted">
-                      Match: {formatDate(opportunity.team_match_start)} · {formatTimeRange(opportunity.team_match_start, opportunity.team_match_end)}
-                    </p>
-                  )}
-                </div>
-              )}
             </div>
           </CardContent>
         </Card>
@@ -334,7 +327,11 @@ export function CoordinatorOpportunityDetailPage() {
         <CardHeader className="p-5 pb-3 flex flex-row items-center justify-between">
           <div>
             <CardTitle className="text-sm font-semibold">Roster ({rosterClaims.length})</CardTitle>
-            <CardDescription className="text-xs">Record attendance after completion so volunteers receive recognition for work they did.</CardDescription>
+            <CardDescription className="text-xs">
+              {opportunity.status === 'cancelled'
+                ? 'This opportunity was cancelled. No attendance is required.'
+                : 'Record attendance after completion. The 90-day history counts reviewed bookings by volunteer.'}
+            </CardDescription>
           </div>
         </CardHeader>
         <CardContent className="p-0">
@@ -352,18 +349,25 @@ export function CoordinatorOpportunityDetailPage() {
                     <th className="p-3">Volunteer</th>
                     <th className="p-3">Email</th>
                     <th className="p-3">Claimed Date</th>
-                    <th className="p-3">Status</th>
+                    <th className="p-3">Status / Attendance</th>
                     <th className="p-3 text-right">Actions</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border">
                   {rosterClaims.map((claim) => (
                     <tr key={claim.id} className="hover:bg-surface-hover">
-                      <td className="p-3 font-semibold text-foreground">{claim.volunteer_name}</td>
+                      <td className="p-3">
+                        <p className="font-semibold text-foreground">{claim.volunteer_name}</p>
+                        <p className={`mt-1 text-[11px] ${attendanceHistory[claim.volunteer_id]?.no_show ? 'font-medium text-error' : 'text-foreground-muted'}`}>
+                          {attendanceHistory[claim.volunteer_id]
+                            ? `Last 90 days: ${attendanceHistory[claim.volunteer_id].attended} attended · ${attendanceHistory[claim.volunteer_id].no_show} no-show`
+                            : historyUnavailable ? 'Attendance history unavailable' : 'No reviewed bookings in the last 90 days'}
+                        </p>
+                      </td>
                       <td className="p-3 text-foreground-muted">{claim.volunteer_email || '—'}</td>
                       <td className="p-3 text-foreground-muted">{formatDate(claim.claimed_at)}</td>
                       <td className="p-3">
-                        <Badge variant={claim.status === 'active' || claim.attendance === 'attended' ? 'success' : 'outline'} className="text-[10px]">
+                        <Badge variant={claim.attendance === 'no_show' ? 'error' : claim.status === 'active' || claim.attendance === 'attended' ? 'success' : 'outline'} className="text-[10px]">
                           {claim.status === 'active' ? 'Active' : claim.attendance ? attendanceLabels[claim.attendance] : 'Attendance pending'}
                         </Badge>
                       </td>
@@ -409,7 +413,7 @@ export function CoordinatorOpportunityDetailPage() {
         title={confirmAction === 'cancel' ? 'Cancel Opportunity' : 'Mark Completed'}
         description={
           confirmAction === 'cancel'
-            ? 'This will cancel the opportunity and prevent new claims. Existing volunteers will be notified.'
+            ? 'This will cancel the opportunity and its active bookings, and queue an email to booked volunteers. Cancelled bookings do not count as no-shows.'
             : 'This will close the opportunity. Record each volunteer’s attendance on the roster to credit their session.'
         }
         confirmLabel={confirmAction === 'cancel' ? 'Cancel Opportunity' : 'Mark Completed'}

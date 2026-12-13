@@ -16,7 +16,7 @@ import { Plus, Download, ArrowRight, ClipboardList } from 'lucide-react';
 import { Link } from 'react-router';
 
 export function OpportunityListPage() {
-  const { opportunities, loading, error, refresh } = useCoordinatorOpportunities();
+  const { opportunities, loading, error, attendance, attendanceUnavailable, refresh } = useCoordinatorOpportunities(true);
   const [search, setSearch] = useState('');
   const [selectedStatus, setSelectedStatus] = useState<string[]>([]);
   const [selectedType, setSelectedType] = useState<string[]>([]);
@@ -157,6 +157,17 @@ export function OpportunityListPage() {
                     </td>
                     <td className="p-3">
                       <StatusBadge status={opp.status === 'open' && opp.is_understaffed ? 'understaffed' : opp.status} />
+                      {opp.status === 'completed' && (
+                        <div className="mt-1 min-w-28 space-y-0.5 text-[11px] text-foreground-muted">
+                          {attendance[opp.id] ? (
+                            <>
+                              <p>{attendance[opp.id].attended} attended · {attendance[opp.id].no_show} no-show</p>
+                              {attendance[opp.id].pending > 0 && <p className="font-medium text-warning">{attendance[opp.id].pending} pending review</p>}
+                              {attendance[opp.id].previously_credited > 0 && <p>{attendance[opp.id].previously_credited} previously credited</p>}
+                            </>
+                          ) : <p>{attendanceUnavailable ? 'Attendance unavailable' : 'No attendance records'}</p>}
+                        </div>
+                      )}
                     </td>
                     <td className="p-3 text-right">
                       <Button asChild size="sm" variant="ghost" className="text-xs h-7">

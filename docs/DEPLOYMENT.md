@@ -105,7 +105,7 @@ hard-coded pricing copied from old documentation.
 
 ## Portal QA rollout
 
-Apply migrations through `00017_duty_team_priority.sql` to staging before rolling out
+Apply migrations through `00019_opportunity_change_notices.sql` to staging before rolling out
 the matching frontend. Deploy the current outbox worker with the SMTP and cron
 settings in [EMAIL_SETUP.md](EMAIL_SETUP.md). Verify both sign-in entry points and
 email callbacks, signed-in database access, waitlist acceptance and expiry, and
@@ -142,11 +142,14 @@ Coordinator sign-in details through the submission channel.
    Supervisor Duties with the same named training badge. Verify the volunteer's
    badge once, then confirm it appears in their profile and qualifies them for
    both Duties. Check individual approvals, reminders, waitlists and role redirects.
-6. Create a Duty with a priority team and its Sydney match window. Check that
-   overlapping times are rejected and volunteers outside that team can still book
-   a Duty scheduled outside the match. For a finished staging Duty, mark one
-   volunteer attended and another a no-show. Check that only confirmed attendance
-   counts towards recognition.
+6. For a finished staging Duty, mark one volunteer attended and another a
+   no-show. Check the totals beside **Completed** in Opportunities and the
+   90-day history on each volunteer’s roster row. Confirm that only attended
+   bookings count towards recognition.
+7. Edit the venue or description of a booked staging Duty. Confirm the booked
+   volunteer receives an update email and their booking stays active. Cancel
+   the Duty before it begins and check that the cancellation email arrives
+   and the booking moves to Cancelled in My Shifts, with no attendance impact.
 
 The [database regression script](../supabase/tests/match_day_coverage.sql) runs
 inside a transaction on a disposable PostgreSQL project with all migrations applied.

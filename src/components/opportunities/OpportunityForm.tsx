@@ -57,9 +57,6 @@ export function OpportunityForm({ initial, locations, categories, submitting, on
   const [flexibleCoverage, setFlexibleCoverage] = useState(false)
   const [requiresApproval, setRequiresApproval] = useState(initial?.requires_approval ?? false)
   const [requiredBadge, setRequiredBadge] = useState(initial?.required_badge ?? '')
-  const [priorityTeam, setPriorityTeam] = useState(initial?.priority_team ?? '')
-  const [teamMatchStart, setTeamMatchStart] = useState(() => utcToClubInput(initial?.team_match_start))
-  const [teamMatchEnd, setTeamMatchEnd] = useState(() => utcToClubInput(initial?.team_match_end))
   const [error, setError] = useState<string | null>(null)
 
   // Re-derive combined ISO strings for submission
@@ -89,9 +86,6 @@ export function OpportunityForm({ initial, locations, categories, submitting, on
       setEnableWaitlist(initial.enable_waitlist)
       setRequiresApproval(initial.requires_approval ?? false)
       setRequiredBadge(initial.required_badge ?? '')
-      setPriorityTeam(initial.priority_team ?? '')
-      setTeamMatchStart(utcToClubInput(initial.team_match_start))
-      setTeamMatchEnd(utcToClubInput(initial.team_match_end))
     }
   }, [initial])
 
@@ -114,8 +108,6 @@ export function OpportunityForm({ initial, locations, categories, submitting, on
     const endUtc = type === 'duty' ? clubWallClockToUtc(endDateTime) : null
     const dueUtc = type === 'job' && dueDateTime ? clubWallClockToUtc(dueDateTime) : null
     const estimatedMinutes = estimated.trim() ? Number(estimated) : null
-    const matchStart = type === 'duty' ? clubWallClockToUtc(teamMatchStart) : null
-    const matchEnd = type === 'duty' ? clubWallClockToUtc(teamMatchEnd) : null
 
     if (type === 'duty' && !initial?.coverage_group_id) {
       if (!startUtc || !endUtc) return setError('Choose a start and end date and time.')
@@ -132,15 +124,6 @@ export function OpportunityForm({ initial, locations, categories, submitting, on
       }
       if (flexibleCoverage && endUtc.getTime() - startUtc.getTime() > 86_400_000) {
         return setError('A flexible coverage window can be up to 24 hours long.')
-      }
-      if (teamMatchStart || teamMatchEnd) {
-        if (!priorityTeam.trim()) return setError('Enter a priority team for the match times.')
-        if (!matchStart || !matchEnd || matchEnd <= matchStart ||
-            utcToClubInput(matchStart.toISOString()) !== teamMatchStart ||
-            utcToClubInput(matchEnd.toISOString()) !== teamMatchEnd) {
-          return setError('Choose a valid Sydney match start and end time, with the end after the start.')
-        }
-        if (startUtc < matchEnd && matchStart < endUtc) return setError('Schedule the Duty outside the priority team’s match time.')
       }
     }
     if (type === 'job') {
@@ -163,9 +146,6 @@ export function OpportunityForm({ initial, locations, categories, submitting, on
       enable_waitlist: type === 'duty' && enableWaitlist,
       requires_approval: type === 'duty' && !flexibleCoverage && requiresApproval,
       required_badge: type === 'duty' && !flexibleCoverage && requiresApproval ? requiredBadge.trim() || null : null,
-      priority_team: type === 'duty' ? priorityTeam.trim() || null : null,
-      team_match_start: initial?.coverage_group_id ? initial.team_match_start : matchStart?.toISOString() ?? null,
-      team_match_end: initial?.coverage_group_id ? initial.team_match_end : matchEnd?.toISOString() ?? null,
       due_date: dueUtc ? dueUtc.toISOString() : null,
       start_time: initial?.coverage_group_id ? initial.start_time : startUtc?.toISOString() ?? null,
       end_time: initial?.coverage_group_id ? initial.end_time : endUtc?.toISOString() ?? null,
@@ -246,27 +226,6 @@ export function OpportunityForm({ initial, locations, categories, submitting, on
               </Select>
             </div>
           </div>
-          {type === 'duty' && !initial?.coverage_group_id && (
-            <details className="space-y-3 rounded-lg border border-border p-3" open={initial?.priority_team ? true : undefined}>
-              <summary className="cursor-pointer text-sm font-medium text-brand-deep">Team allocation (optional)</summary>
-              <p className="text-xs text-foreground-muted">Give a team priority by naming it on the listing. Other eligible volunteers can still book.</p>
-              <label className="block space-y-1 text-xs font-medium">
-                <span>Priority team</span>
-                <Input value={priorityTeam} maxLength={80} placeholder="e.g. U10 Black" onChange={(event) => setPriorityTeam(event.target.value)} />
-              </label>
-              <p className="text-xs text-foreground-muted">Add the team’s match times to catch schedule conflicts. Times are Sydney local.</p>
-              <div className="grid min-w-0 gap-2 sm:grid-cols-2">
-                <label className="min-w-0 space-y-1 text-xs font-medium">
-                  <span>Match starts</span>
-                  <Input type="datetime-local" className="min-w-0 px-2" value={teamMatchStart} onChange={(event) => setTeamMatchStart(event.target.value)} />
-                </label>
-                <label className="min-w-0 space-y-1 text-xs font-medium">
-                  <span>Match ends</span>
-                  <Input type="datetime-local" className="min-w-0 px-2" value={teamMatchEnd} onChange={(event) => setTeamMatchEnd(event.target.value)} />
-                </label>
-              </div>
-            </details>
-          )}
         </CardContent>
       </Card>
 

@@ -171,20 +171,32 @@ BEGIN
     outcome := public.claim_opportunity(training_duty);
     IF (outcome->>'success')::boolean THEN RAISE EXCEPTION 'Revoked badge allowed a future claim'; END IF;
 
-    UPDATE public.opportunities SET priority_team = 'U10 Black',
-        team_match_start = f.start_at + interval '4 hours',
-        team_match_end = f.start_at + interval '5 hours'
-    WHERE id = training_duty;
-    IF NOT EXISTS (SELECT 1 FROM public.opportunity_with_counts WHERE id = training_duty AND priority_team = 'U10 Black') THEN
-        RAISE EXCEPTION 'Priority team was not exposed to the opportunity listing';
+    PERFORM set_config('request.jwt.claim.sub', f.coordinator::text, true);
+    outcome := public.complete_opportunity(second_training_duty);
+    IF (outcome->>'success')::boolean THEN RAISE EXCEPTION 'An upcoming Duty was completed early'; END IF;
+
+    UPDATE public.opportunities SET description = 'Updated meeting instructions' WHERE id = second_training_duty;
+    UPDATE public.opportunities SET description = 'Updated meeting instructions', updated_at = now()
+    WHERE id = second_training_duty;
+    IF (SELECT count(*) FROM public.email_outbox
+        WHERE idempotency_key LIKE 'opportunity_updated:' || second_training_duty || ':%') <> 1
+       OR NOT EXISTS (SELECT 1 FROM public.email_outbox
+          WHERE idempotency_key LIKE 'opportunity_updated:' || second_training_duty || ':%'
+            AND to_email = f.first_volunteer || '@example.test' AND body_html LIKE '%/volunteer/opportunity/%')
+       OR NOT EXISTS (SELECT 1 FROM public.claims
+          WHERE opportunity_id = second_training_duty AND status = 'active') THEN
+        RAISE EXCEPTION 'An edited booking did not queue exactly one update for its active volunteer';
     END IF;
-    BEGIN
-        UPDATE public.opportunities SET team_match_start = f.start_at + interval '3 hours 30 minutes'
-        WHERE id = training_duty;
-        RAISE EXCEPTION 'Team match overlapped the allocated Duty';
-    EXCEPTION WHEN check_violation THEN
-        NULL;
-    END;
+
+    UPDATE public.opportunities SET status = 'cancelled' WHERE id = second_training_duty;
+    IF NOT EXISTS (SELECT 1 FROM public.email_outbox
+          WHERE idempotency_key LIKE 'opportunity_cancelled:' || second_training_duty || ':%'
+            AND to_email = f.first_volunteer || '@example.test')
+       OR NOT EXISTS (SELECT 1 FROM public.claims WHERE opportunity_id = second_training_duty
+          AND status = 'cancelled' AND attendance IS NULL AND cancelled_at IS NOT NULL)
+       OR EXISTS (SELECT 1 FROM public.coordinator_opportunity_attendance WHERE opportunity_id = second_training_duty) THEN
+        RAISE EXCEPTION 'Cancellation did not notify the volunteer and exclude the booking from attendance';
+    END IF;
 END;
 $$;
 ROLLBACK;
