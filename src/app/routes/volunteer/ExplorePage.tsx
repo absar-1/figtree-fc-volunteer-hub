@@ -11,6 +11,7 @@ import { BoldText } from '@/components/shared/BoldText'
 import { FootballLoader } from '@/components/shared/FootballLoader'
 import { useOpportunities } from '@/features/opportunities/useOpportunities'
 import { useLocations } from '@/features/locations/useLocations'
+import { useSkillBadges } from '@/features/skills/useSkillBadges'
 import { useVolunteerInterests } from '@/features/volunteer/useVolunteerInterests'
 import { useClaims } from '@/features/claims/useClaims'
 import { useMyShifts } from '@/features/volunteer/useMyShifts'
@@ -42,6 +43,7 @@ export function ExplorePage() {
 
   // Live Supabase hooks
   const { locations } = useLocations()
+  const { catalogue, error: badgeError, refresh: refreshBadges } = useSkillBadges()
   const { interests: userInterests } = useVolunteerInterests()
   const { activeClaims, refresh: refreshMyShifts } = useMyShifts()
   const { claim, loading: claimLoading } = useClaims()
@@ -65,13 +67,19 @@ export function ExplorePage() {
   })
 
   const badgeOptions = useMemo(() => {
-    const badges = new Map<string, string>()
+    const badges = new Map(catalogue.filter((badge) => badge.is_active).map((badge) => [badge.badge_key, badge.name]))
     for (const opportunity of allOpportunities) {
       const badge = opportunity.required_badge?.trim()
-      if (badge) badges.set(badge.toLowerCase(), opportunity.required_badge_name || badge)
+      if (badge && !badges.has(badge.toLowerCase())) {
+        badges.set(badge.toLowerCase(), opportunity.required_badge_name || badge)
+      }
     }
     return [...badges].sort(([, left], [, right]) => left.localeCompare(right))
-  }, [allOpportunities])
+  }, [allOpportunities, catalogue])
+
+  const refreshExplore = async () => {
+    await Promise.all([refreshOpps(), refreshBadges()])
+  }
 
   // List of opportunity IDs currently claimed by active user
   const claimedOpportunityIds = useMemo(() => {
@@ -120,11 +128,12 @@ export function ExplorePage() {
         title="Explore Opportunities"
         subtitle="Browse and sign up for match-day duties and club tasks"
         action={
-          <RefreshButton onClick={refreshOpps} />
+          <RefreshButton onClick={refreshExplore} />
         }
       />
 
-      <ErrorDialog message={error ? "Could not load opportunities." : null} retry={refreshOpps} />
+      <ErrorDialog message={error ? 'Could not load opportunities.' : badgeError ? 'Could not load the skill badge catalogue.' : null}
+        retry={refreshExplore} />
 
       {/* Search and Filters */}
       <div className="bg-surface border border-border rounded-xl shadow-xs overflow-hidden">
