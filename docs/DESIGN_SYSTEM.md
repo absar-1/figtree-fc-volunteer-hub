@@ -1,5 +1,7 @@
 # Design System --- Figtree FC Volunteer Hub
 
+This guide explains the portal’s interface conventions. Use the [live portal](https://figtree-fc-volunteerhub.vercel.app/) and [test checklist](TESTING_CHECKLIST.md) to assess the current experience.
+
 ## 1. Design objective
 
 Build a cohesive visual system for a modern volunteer coordination

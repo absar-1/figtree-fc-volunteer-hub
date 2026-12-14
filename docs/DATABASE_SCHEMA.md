@@ -1,4 +1,22 @@
-# Database Schema --- Figtree FC Volunteer Hub
+# Database schema
+
+## Current schema at a glance
+
+The [ordered SQL migrations](../supabase/migrations) are authoritative through `00022`. The database uses timestamps for deadlines and stores separate records for a booking, an approval decision and volunteer attendance.
+
+| Data | Purpose |
+| --- | --- |
+| `profiles`, `locations`, `seasons`, `categories` | User roles and club settings. |
+| `opportunities`, `recurring_templates`, `claims`, `waitlist_entries` | Published needs, schedule generation, bookings and waitlist offers. Flexible coverage groups hourly opportunity rows. |
+| `skill_badges`, `volunteer_training_badges`, `volunteer_requests` | Skill catalogue, earned skills and applications. `duty_eligibility` exposes approved eligibility records. |
+| `recognition_sessions`, `volunteer_monthly_awards` | Session credit and monthly recognition. |
+| `email_outbox`, `email_preferences`, `staff_role_audit` | Pending mail, notification preferences and a record of role changes. |
+
+`claim_for_volunteer` applies booking rules, `review_volunteer_request` books approved restricted applicants, and `complete_opportunity` checks the end or due time. Each runs under database role or access checks. The former leaderboard and Team Priority are retired.
+
+## Original schema reference
+
+The detailed reference below documents earlier schema phases. Consult the migrations for the exact current definitions and grants.
 
 ## 1. Design principles
 
