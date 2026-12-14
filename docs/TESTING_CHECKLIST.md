@@ -33,6 +33,6 @@ The staging API harness runs with `npm run test:e2e` after configuring test-proj
 | Email | Check inbox receipt for a sign-in link and booking confirmation, and test an opportunity edit and cancellation with approved staging recipients. Queue records alone do not verify inbox delivery. |
 | Access and handover | Try a staff URL as a volunteer. Test private staff access with a separate account. Rehearse exporting and restoring into a club-controlled test project. |
 
-Use the [evaluator walkthrough](EVALUATOR_GUIDE.md#five-minute-walkthrough) for a short demonstration.
+## Verified production booking
 
-The [production booking test](EVALUATOR_GUIDE.md#verified-production-booking-test) records the restricted-duty application, admin approval, confirmed inbox delivery and verified cleanup.
+A test volunteer applied for a restricted duty. An administrator approved it, the booking appeared in the volunteer portal, and the recipient confirmed the booking email arrived. After cleanup, no marked test requests remained and the duty returned to its original booking count.

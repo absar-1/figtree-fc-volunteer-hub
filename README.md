@@ -2,7 +2,7 @@
 
 Figtree FC needs to fill match-day roles such as marshalling and canteen duty, as well as club jobs such as mowing. The Volunteer Hub gives volunteers one place to find and book work on a phone, and gives coordinators a way to publish needs, see staffing gaps and follow up on attendance.
 
-**[Live portal](https://figtree-fc-volunteerhub.vercel.app/)** · **[Source code](https://github.com/absar-1/figtree-fc-volunteer-hub)** · **[Evaluator walkthrough and scoring criteria](docs/EVALUATOR_GUIDE.md)**
+**[Live portal](https://figtree-fc-volunteerhub.vercel.app/)** · **[Source code](https://github.com/absar-1/figtree-fc-volunteer-hub)** · **[Documentation](docs/README.md)**
 
 The public portal opens at sign-in. A volunteer can use their own account. Evaluators need a privately arranged staff account and an isolated demo environment for coordinator actions that change rosters or send email. The local UI preview below is available without an account.
 

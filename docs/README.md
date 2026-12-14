@@ -1,6 +1,6 @@
 # Documentation index
 
-Start with the [submission README](../README.md) and [evaluator guide](EVALUATOR_GUIDE.md). The rest of the documentation supports demonstration, testing and handover.
+Start with the [project README](../README.md). This index links to the requirements, testing and handover documentation.
 
 | I want to | Open |
 | --- | --- |

@@ -1,6 +1,6 @@
 # Project requirements
 
-The Figtree FC Volunteer Hub Challenge asks for a mobile-friendly way to publish volunteer needs and fill them. The minimum requirements and stronger-entry criteria below come from the supplied competition WhatsApp brief.
+The Figtree FC Volunteer Hub gives coordinators a way to publish volunteer needs and gives volunteers a mobile-friendly way to find and book opportunities.
 
 ## Minimum entry
 
@@ -24,4 +24,4 @@ The Figtree FC Volunteer Hub Challenge asks for a mobile-friendly way to publish
 
 Club staff manage the published opportunities. Administrators also manage roles, catalogue entries and configuration. Volunteers manage their own applications and bookings. Membership, payments and fixtures are outside the portal’s scope.
 
-See the [evaluator guide](EVALUATOR_GUIDE.md) for submission items and the scoring table.
+See the [testing checklist](TESTING_CHECKLIST.md) for release verification.

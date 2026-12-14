@@ -1,6 +1,6 @@
 # UI/UX Guidelines --- Figtree FC Volunteer Hub
 
-For the current demo flow, see the [evaluator walkthrough](EVALUATOR_GUIDE.md). On phones, verify the entire journey from sign-in to booking or application review, including time selection and visible status messages.
+On phones, verify the entire journey from sign-in to booking or application review, including time selection and visible status messages.
 
 ## 1. Overall direction
 
