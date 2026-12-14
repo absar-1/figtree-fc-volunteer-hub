@@ -46,6 +46,7 @@ DECLARE
     training_duty uuid;
     second_training_duty uuid;
     third_training_duty uuid;
+    deadline_job uuid;
 BEGIN
     SELECT * INTO f FROM coverage_fixture;
     IF has_function_privilege('anon', 'public.claim_coverage_window(uuid,timestamptz,timestamptz)', 'EXECUTE')
@@ -181,6 +182,22 @@ BEGIN
     PERFORM set_config('request.jwt.claim.sub', f.coordinator::text, true);
     outcome := public.complete_opportunity(second_training_duty);
     IF (outcome->>'success')::boolean THEN RAISE EXCEPTION 'An upcoming Duty was completed early'; END IF;
+
+    INSERT INTO public.opportunities (title, type, category, due_date, maximum_volunteers)
+    VALUES ('Job completion deadline test', 'job', 'Marshalling', now() + interval '1 hour', 1)
+    RETURNING id INTO deadline_job;
+    INSERT INTO public.claims (opportunity_id, volunteer_id, status)
+    VALUES (deadline_job, f.first_volunteer, 'active');
+    outcome := public.complete_opportunity(deadline_job);
+    IF (outcome->>'success')::boolean OR NOT EXISTS (
+        SELECT FROM public.claims WHERE opportunity_id = deadline_job AND status = 'active'
+    ) THEN RAISE EXCEPTION 'A Job was completed before its due time'; END IF;
+
+    UPDATE public.opportunities SET due_date = now() - interval '1 minute' WHERE id = deadline_job;
+    outcome := public.complete_opportunity(deadline_job);
+    IF NOT (outcome->>'success')::boolean OR NOT EXISTS (
+        SELECT FROM public.claims WHERE opportunity_id = deadline_job AND status = 'completed' AND attendance IS NULL
+    ) THEN RAISE EXCEPTION 'A past-due Job did not complete with attendance pending: %', outcome; END IF;
 
     UPDATE public.opportunities SET description = 'Updated meeting instructions' WHERE id = second_training_duty;
     UPDATE public.opportunities SET description = 'Updated meeting instructions', updated_at = now()

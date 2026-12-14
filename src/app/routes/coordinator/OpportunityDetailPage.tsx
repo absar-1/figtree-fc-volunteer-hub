@@ -5,6 +5,7 @@ import { PageHeader } from '@/components/shared/PageHeader';
 import { StatusBadge } from '@/components/shared/StatusBadge';
 import { CapacityIndicator } from '@/components/shared/CapacityIndicator';
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
+import { NoticeDialog } from '@/components/shared/NoticeDialog';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -12,7 +13,7 @@ import { FootballLoader } from '@/components/shared/FootballLoader';
 import { useCoordinatorOpportunities } from '@/features/coordinator/useCoordinatorOpportunities';
 import { useRoster } from '@/features/coordinator/useRoster';
 import { supabase, isSupabaseConfigured } from '@/lib/supabase';
-import { formatDate, formatTimeRange } from '@/lib/utils';
+import { formatDate, formatTime, formatTimeRange } from '@/lib/utils';
 import { buildCsv } from '@/lib/business-rules';
 import { ArrowLeft, UserX, CheckCircle, Pencil, XCircle, CheckCheck } from 'lucide-react';
 import { useEffect } from 'react';
@@ -28,6 +29,7 @@ export function CoordinatorOpportunityDetailPage() {
 
   const [removeClaimId, setRemoveClaimId] = useState<string | null>(null);
   const [confirmAction, setConfirmAction] = useState<'cancel' | 'complete' | null>(null);
+  const [completionNotice, setCompletionNotice] = useState<{ title: string; message: string; variant: 'info' | 'success' } | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [waitlistCount, setWaitlistCount] = useState(0);
@@ -75,7 +77,18 @@ export function CoordinatorOpportunityDetailPage() {
     }
   };
   const isClosed = opportunity.status === 'cancelled' || opportunity.status === 'completed';
-  const canComplete = opportunity.type === 'job' || Date.parse(opportunity.end_time ?? '') <= Date.now();
+  const requestCompletion = () => {
+    const isDuty = opportunity.type === 'duty';
+    const deadline = isDuty ? opportunity.end_time : opportunity.due_date;
+    const deadlineLabel = isDuty ? 'end time' : 'due time';
+    if (!deadline || !Number.isFinite(Date.parse(deadline))) {
+      setCompletionNotice({ title: 'Set the opportunity time first', message: `Edit this opportunity and set its ${deadlineLabel} before marking it complete.`, variant: 'info' });
+    } else if (Date.parse(deadline) > Date.now()) {
+      setCompletionNotice({ title: 'Too early to mark complete', message: `You can mark this opportunity complete after ${formatDate(deadline)} at ${formatTime(deadline)} (Sydney time).`, variant: 'info' });
+    } else {
+      setConfirmAction('complete');
+    }
+  };
   const exportRoster = () => {
     const csv = buildCsv(
       ['Opportunity', 'Date and time', 'Location', 'Volunteer', 'Status', 'Attendance'],
@@ -118,8 +131,13 @@ export function CoordinatorOpportunityDetailPage() {
     const res = await setStatus(opportunity.id, nextStatus);
     setActionLoading(false);
     if (res.success) {
-      setToast(confirmAction === 'cancel' ? 'Opportunity cancelled.' : 'Opportunity marked completed.');
-      setTimeout(() => setToast(null), 4000);
+      if (nextStatus === 'completed') {
+        setCompletionNotice({ title: 'Opportunity completed', message: 'You can now record volunteer attendance on the roster.', variant: 'success' });
+        await refreshRoster();
+      } else {
+        setToast('Opportunity cancelled.');
+        setTimeout(() => setToast(null), 4000);
+      }
     } else {
       setErrorMessage(res.error || 'Failed to update status.');
 
@@ -152,15 +170,15 @@ export function CoordinatorOpportunityDetailPage() {
             </Button>
             {!isClosed && (
               <>
-                {canComplete && <Button
+                <Button
                   variant="outline"
                   size="sm"
                   className="text-xs h-8"
                   disabled={actionLoading}
-                  onClick={() => setConfirmAction('complete')}
+                  onClick={requestCompletion}
                 >
-                  <CheckCheck className="w-3.5 h-3.5 mr-1.5" /> Complete
-                </Button>}
+                  <CheckCheck className="w-3.5 h-3.5 mr-1.5" /> Mark complete
+                </Button>
                 <Button
                   variant="destructive"
                   size="sm"
@@ -183,6 +201,7 @@ export function CoordinatorOpportunityDetailPage() {
         </div>
       )}
       <ErrorDialog message={errorMessage} onDismiss={() => setErrorMessage(null)} />
+      {completionNotice && <NoticeDialog open onClose={() => setCompletionNotice(null)} {...completionNotice} />}
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <Card className="bg-surface border-border shadow-xs md:col-span-2">
