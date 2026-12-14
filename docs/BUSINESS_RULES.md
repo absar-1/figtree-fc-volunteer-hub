@@ -21,7 +21,7 @@
 ## Completion and attendance
 
 - Staff can mark an open or full duty complete after its end time. A job uses its due time. A dialog explains an early attempt. The hourly database sweep completes eligible opportunities automatically.
-- Coordinators mark each completed booking **Attended** or **No show**. **Previously credited** preserves completion credit from before attendance recording and does not establish that the volunteer attended.
+- Coordinators can mark active bookings **Attended** or **No show** from one hour before a duty starts or a job is due. They can review bookings after completion as well. **Previously credited** preserves completion credit from before attendance recording and does not establish that the volunteer attended.
 - A cancellation closes active bookings, queues notices for affected volunteers and excludes the cancelled bookings from attendance. Qualifying edits to booked opportunities queue an update notice.
 - Credited sessions unlock Silver at one, Gold at five and Platinum at ten. Recognition counts one session per volunteer per flexible coverage window and excludes no-shows and unreviewed new bookings. Volunteer of the Month is evaluated on the first day in Sydney for the previous month, includes ties and queues recipient emails.
 

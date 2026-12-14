@@ -34,6 +34,16 @@ export function CoordinatorOpportunityDetailPage() {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [waitlistCount, setWaitlistCount] = useState(0);
   const [actionLoading, setActionLoading] = useState(false);
+  const [attendanceClock, setAttendanceClock] = useState(() => Date.now());
+  const attendanceReference = opportunity?.type === 'duty' ? opportunity.start_time : opportunity?.due_date;
+  const attendanceOpensAt = Date.parse(attendanceReference ?? '') - 60 * 60 * 1000;
+
+  useEffect(() => {
+    if ((opportunity?.status !== 'open' && opportunity?.status !== 'full') || !Number.isFinite(attendanceOpensAt)) return;
+    if (attendanceClock >= attendanceOpensAt) return;
+    const timer = window.setTimeout(() => setAttendanceClock(Date.now()), Math.min(60_000, Math.max(0, attendanceOpensAt - Date.now())));
+    return () => window.clearTimeout(timer);
+  }, [attendanceClock, attendanceOpensAt, opportunity?.status]);
 
   useEffect(() => {
     if (!isSupabaseConfigured || !id) return;
@@ -61,9 +71,10 @@ export function CoordinatorOpportunityDetailPage() {
     );
   }
 
-  const rosterClaims = claims.filter((c) => c.status !== 'cancelled');
-  const canRecordAttendance = opportunity.status === 'completed' &&
-    (opportunity.type === 'job' || Date.parse(opportunity.end_time ?? '') <= Date.now());
+  const rosterClaims = opportunity.status === 'cancelled' ? [] : claims.filter((c) => c.status !== 'cancelled');
+  const canRecordAttendance = opportunity.status === 'completed'
+    ? opportunity.type === 'job' || Date.parse(opportunity.end_time ?? '') <= Date.now()
+    : (opportunity.status === 'open' || opportunity.status === 'full') && Date.now() >= attendanceOpensAt;
   const attendanceLabels = { attended: 'Attended', no_show: 'No show', legacy_credit: 'Previously credited' } as const;
   const saveAttendance = async (claimId: string, attendance: 'attended' | 'no_show') => {
     setActionLoading(true);
@@ -100,7 +111,7 @@ export function CoordinatorOpportunityDetailPage() {
         opportunity.location?.name ?? '',
         claim.volunteer_name,
         claim.status,
-        claim.attendance ? attendanceLabels[claim.attendance] : '',
+        opportunity.status !== 'cancelled' && claim.status !== 'cancelled' && claim.attendance ? attendanceLabels[claim.attendance] : '',
       ]),
     );
     const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
@@ -275,7 +286,10 @@ export function CoordinatorOpportunityDetailPage() {
             <CardDescription className="text-xs">
               {opportunity.status === 'cancelled'
                 ? 'This opportunity was cancelled. No attendance is required.'
-                : 'Record attendance after completion. The 90-day history counts reviewed bookings by volunteer.'}
+                : canRecordAttendance ? 'Mark each booking attended or no show. The 90-day history counts reviewed, completed bookings.'
+                : Number.isFinite(attendanceOpensAt)
+                  ? `Attendance opens ${formatDate(new Date(attendanceOpensAt))} at ${formatTime(new Date(attendanceOpensAt))} (Sydney time).`
+                  : 'Set a scheduled time to record attendance before completion.'}
             </CardDescription>
           </div>
         </CardHeader>
@@ -313,25 +327,28 @@ export function CoordinatorOpportunityDetailPage() {
                       <td className="p-3 text-foreground-muted">{formatDate(claim.claimed_at)}</td>
                       <td className="p-3">
                         <Badge variant={claim.attendance === 'no_show' ? 'error' : claim.status === 'active' || claim.attendance === 'attended' ? 'success' : 'outline'} className="text-[10px]">
-                          {claim.status === 'active' ? 'Active' : claim.attendance ? attendanceLabels[claim.attendance] : 'Attendance pending'}
+                          {claim.attendance ? attendanceLabels[claim.attendance] : claim.status === 'active' ? 'Active' : 'Attendance pending'}
                         </Badge>
                       </td>
                       <td className="p-3 text-right">
-                        {claim.status === 'active' ? <Button
-                          variant="ghost"
-                          size="sm"
-                          className="text-xs text-error hover:bg-error-bg hover:text-error h-7"
-                          onClick={() => setRemoveClaimId(claim.id)}
-                        >
-                          <UserX className="w-3.5 h-3.5 mr-1" /> Remove
-                        </Button> : canRecordAttendance && (
-                          <div className="flex flex-wrap justify-end gap-1">
-                            <Button size="sm" variant="outline" disabled={actionLoading || claim.attendance === 'attended'}
-                              onClick={() => void saveAttendance(claim.id, 'attended')}>Mark attended</Button>
-                            <Button size="sm" variant="outline" disabled={actionLoading || claim.attendance === 'no_show'}
-                              onClick={() => void saveAttendance(claim.id, 'no_show')}>Mark no show</Button>
-                          </div>
-                        )}
+                        <div className="flex flex-wrap justify-end gap-1">
+                          {claim.status === 'active' && <Button
+                            variant="ghost"
+                            size="sm"
+                            className="text-xs text-error hover:bg-error-bg hover:text-error h-7"
+                            onClick={() => setRemoveClaimId(claim.id)}
+                          >
+                            <UserX className="w-3.5 h-3.5 mr-1" /> Remove
+                          </Button>}
+                          {canRecordAttendance && (
+                            <>
+                              <Button size="sm" variant="outline" disabled={actionLoading || claim.attendance === 'attended'}
+                                onClick={() => void saveAttendance(claim.id, 'attended')}>Mark attended</Button>
+                              <Button size="sm" variant="outline" disabled={actionLoading || claim.attendance === 'no_show'}
+                                onClick={() => void saveAttendance(claim.id, 'no_show')}>Mark no show</Button>
+                            </>
+                          )}
+                        </div>
                       </td>
                     </tr>
                   ))}

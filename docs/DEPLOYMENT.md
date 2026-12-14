@@ -3,7 +3,7 @@
 ## Prepare Supabase
 
 1. Create separate staging and production projects. For a new club-owned deployment, select the specific Sydney region if the club wants its primary project data hosted in Australia. Enable `pg_cron` and `pg_net`. The [Supabase region guide](https://supabase.com/docs/guides/platform/regions) explains what this choice covers.
-2. Apply the ordered migrations through `00022_manual_completion_deadlines.sql`. With the Supabase CLI authenticated, confirm the target and run `npx supabase link --project-ref <project-ref>`, followed by `npx supabase db push`.
+2. Apply the ordered migrations through `00023_early_roster_attendance.sql`. With the Supabase CLI authenticated, confirm the target and run `npx supabase link --project-ref <project-ref>`, followed by `npx supabase db push`.
 3. Configure Supabase Auth with the deployed Site URL and allowed `/auth/callback` redirects for production and staging. For local sign-in, add the callback for the exact Vite origin.
 4. In staging only, prepare fictional volunteers and opportunities. Have the designated administrator sign up and verify their account. The project owner can bootstrap the first admin by changing the verified profile’s role using its exact user UUID. Subsequent role changes use **Club Setup → Staff Access**.
 5. Copy `.env.example` for local development or set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` in the frontend host. Use the publishable/anon key. Store privileged and SMTP credentials in server-side secrets.
@@ -58,14 +58,16 @@ Coordinator sign-in details through the submission channel.
    using test volunteers. Verify the queue distinguishes them and approval books
    a place and queues a confirmation email. When all places are filled, verify
    the reviewer sees a capacity message and the application stays pending.
-6. For a finished staging Duty, mark one volunteer attended and another a
-   no-show. Check the totals beside **Completed** in Opportunities and the
-   90-day history on each volunteer’s roster row. Confirm that only attended
-   bookings count towards recognition.
+6. Within one hour of a staging Duty’s start, mark one active booking attended
+   and another no show. Check that the marks appear while the Duty is open.
+   For a Job, use one hour before its due time. After completion, check the
+   attendance totals and 90-day history. Confirm that early attendance earns
+   credit only after completion.
 7. Edit the venue or description of a booked staging Duty. Confirm the booked
    volunteer receives an update email and their booking stays active. Cancel
    the Duty before it begins and check that the cancellation email arrives
-   and the booking moves to Cancelled in My Shifts, with no attendance impact.
+   and the booking moves to Cancelled in My Shifts. Confirm that any early
+   attendance mark is cleared and the booking is excluded from attendance.
 
 The [database regression script](../supabase/tests/match_day_coverage.sql) runs
 inside a transaction on a disposable PostgreSQL project with all migrations applied.

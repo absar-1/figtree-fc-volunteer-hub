@@ -10,7 +10,7 @@ npm test
 npm run build
 ```
 
-Apply all migrations through `00022` to a disposable Supabase database. Run the following tests using its connection string and psql’s `-v ON_ERROR_STOP=1` option. The fixtures roll back.
+Apply all migrations through `00023` to a disposable Supabase database. Run the following tests using its connection string and psql’s `-v ON_ERROR_STOP=1` option. The fixtures roll back.
 
 | Script | Coverage |
 | --- | --- |
@@ -29,7 +29,7 @@ The staging API harness runs with `npm run test:e2e` after configuring test-proj
 | Phone and tablet | Navigation, filters, dates, status labels and action buttons fit. Keyboard focus remains visible and usable. |
 | Required skill badge filter | All active catalogue badges appear even when no upcoming opportunity uses them. Choosing a badge narrows results and clearing it restores them. |
 | Applications | Pending count appears on **Skills & Approvals** and updates after review. Approval books the applicant and queues one confirmation. When full, the opportunity rejects the booking and keeps the request pending. |
-| Coverage and attendance | Coverage links a gap to the underlying opportunity. Manual completion before the end or due time opens a dialog. After completion, attendance becomes available. |
+| Coverage and attendance | Coverage links a gap to the underlying opportunity. Manual completion before the end or due time opens a dialog. Attendance becomes available one hour before the duty starts or job is due. Check that cancellation clears attendance and early marks earn credit only after completion. |
 | Email | Check inbox receipt for a sign-in link and booking confirmation, and test an opportunity edit and cancellation with approved staging recipients. Queue records alone do not verify inbox delivery. |
 | Access and handover | Try a staff URL as a volunteer. Test private staff access with a separate account. Rehearse exporting and restoring into a club-controlled test project. |
 

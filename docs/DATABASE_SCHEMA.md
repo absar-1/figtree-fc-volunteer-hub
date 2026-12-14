@@ -2,7 +2,7 @@
 
 ## Current schema at a glance
 
-The [ordered SQL migrations](../supabase/migrations) are authoritative through `00022`. The database uses timestamps for deadlines and stores separate records for a booking, an approval decision and volunteer attendance.
+The [ordered SQL migrations](../supabase/migrations) are authoritative through `00023`. The database uses timestamps for deadlines and stores separate records for a booking, an approval decision and volunteer attendance.
 
 | Data | Purpose |
 | --- | --- |

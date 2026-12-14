@@ -47,6 +47,9 @@ DECLARE
     second_training_duty uuid;
     third_training_duty uuid;
     deadline_job uuid;
+    deadline_job_claim uuid;
+    attendance_duty uuid;
+    attendance_claim uuid;
 BEGIN
     SELECT * INTO f FROM coverage_fixture;
     IF has_function_privilege('anon', 'public.claim_coverage_window(uuid,timestamptz,timestamptz)', 'EXECUTE')
@@ -187,17 +190,20 @@ BEGIN
     VALUES ('Job completion deadline test', 'job', 'Marshalling', now() + interval '1 hour', 1)
     RETURNING id INTO deadline_job;
     INSERT INTO public.claims (opportunity_id, volunteer_id, status)
-    VALUES (deadline_job, f.first_volunteer, 'active');
+    VALUES (deadline_job, f.first_volunteer, 'active') RETURNING id INTO deadline_job_claim;
     outcome := public.complete_opportunity(deadline_job);
     IF (outcome->>'success')::boolean OR NOT EXISTS (
         SELECT FROM public.claims WHERE opportunity_id = deadline_job AND status = 'active'
     ) THEN RAISE EXCEPTION 'A Job was completed before its due time'; END IF;
 
+    outcome := public.record_roster_attendance(deadline_job_claim, 'attended');
+    IF NOT (outcome->>'success')::boolean THEN RAISE EXCEPTION 'Job attendance did not open one hour before the due time: %', outcome; END IF;
+
     UPDATE public.opportunities SET due_date = now() - interval '1 minute' WHERE id = deadline_job;
     outcome := public.complete_opportunity(deadline_job);
     IF NOT (outcome->>'success')::boolean OR NOT EXISTS (
-        SELECT FROM public.claims WHERE opportunity_id = deadline_job AND status = 'completed' AND attendance IS NULL
-    ) THEN RAISE EXCEPTION 'A past-due Job did not complete with attendance pending: %', outcome; END IF;
+        SELECT FROM public.claims WHERE id = deadline_job_claim AND status = 'completed' AND attendance = 'attended'
+    ) THEN RAISE EXCEPTION 'A past-due Job did not complete with its recorded attendance: %', outcome; END IF;
 
     UPDATE public.opportunities SET description = 'Updated meeting instructions' WHERE id = second_training_duty;
     UPDATE public.opportunities SET description = 'Updated meeting instructions', updated_at = now()
@@ -221,6 +227,30 @@ BEGIN
        OR EXISTS (SELECT 1 FROM public.coordinator_opportunity_attendance WHERE opportunity_id = second_training_duty) THEN
         RAISE EXCEPTION 'Cancellation did not notify the volunteer and exclude the booking from attendance';
     END IF;
+
+    INSERT INTO public.opportunities (title, type, category, start_time, end_time, maximum_volunteers)
+    VALUES ('Early attendance test', 'duty', 'Marshalling', now() + interval '61 minutes', now() + interval '2 hours', 2)
+    RETURNING id INTO attendance_duty;
+    INSERT INTO public.claims (opportunity_id, volunteer_id, status)
+    VALUES (attendance_duty, f.first_volunteer, 'active') RETURNING id INTO attendance_claim;
+
+    outcome := public.record_roster_attendance(attendance_claim, 'attended');
+    IF (outcome->>'success')::boolean THEN RAISE EXCEPTION 'Attendance opened more than one hour early'; END IF;
+
+    UPDATE public.opportunities SET start_time = now() + interval '1 hour' WHERE id = attendance_duty;
+    outcome := public.record_roster_attendance(attendance_claim, 'attended');
+    IF NOT (outcome->>'success')::boolean OR NOT EXISTS (
+        SELECT FROM public.claims WHERE id = attendance_claim AND status = 'active' AND attendance = 'attended'
+    ) OR NOT EXISTS (SELECT FROM public.opportunities WHERE id = attendance_duty AND status = 'open')
+    OR EXISTS (SELECT FROM public.recognition_sessions WHERE session_id = attendance_duty) THEN
+        RAISE EXCEPTION 'Early attendance did not save on the open roster without recognition credit: %', outcome;
+    END IF;
+
+    UPDATE public.opportunities SET status = 'cancelled' WHERE id = attendance_duty;
+    outcome := public.record_roster_attendance(attendance_claim, 'no_show');
+    IF (outcome->>'success')::boolean OR NOT EXISTS (
+        SELECT FROM public.claims WHERE id = attendance_claim AND status = 'cancelled' AND attendance IS NULL
+    ) THEN RAISE EXCEPTION 'Cancelled booking retained or accepted attendance: %', outcome; END IF;
 END;
 $$;
 ROLLBACK;

@@ -16,7 +16,7 @@ The public portal opens at sign-in. A volunteer can use their own account. Evalu
 
 For a restricted opportunity, volunteers apply first. The reviewer can see whether each person holds the required badge and can make an exception. **Approve and book** reserves a place and queues the confirmation email. If the opportunity is full, the application stays pending. A separate badge request awards the badge after review.
 
-Duties have a start and end time. Fixed jobs have a due time. Both use Sydney time, including daylight saving. Manual completion checks the deadline in the browser and in PostgreSQL. The automatic completion check runs hourly. Staff record attendance separately so a cancellation or an unreviewed booking does not count as attendance. Recognition includes Silver, Gold and Platinum badges and a monthly award that includes everyone tied for the most credited sessions.
+Duties have a start and end time. Fixed jobs have a due time. Both use Sydney time, including daylight saving. Manual completion checks the deadline in the browser and in PostgreSQL. The automatic completion check runs hourly. Staff can record attendance from one hour before a duty starts or a job is due. Cancelled bookings are excluded, and recognition credit still requires completion. Recognition includes Silver, Gold and Platinum badges and a monthly award that includes everyone tied for the most credited sessions.
 
 ## Run locally
 
@@ -27,7 +27,7 @@ npm ci
 npm run dev
 ```
 
-Open the URL printed by Vite. With the Supabase environment variables unset, the app uses fictional data and a demo role selector for UI review. For real sign-in, shared bookings, approvals and email, use a separate Supabase project and follow the [deployment guide](docs/DEPLOYMENT.md). Apply migrations through `00022_manual_completion_deadlines.sql` before deploying the matching frontend.
+Open the URL printed by Vite. With the Supabase environment variables unset, the app uses fictional data and a demo role selector for UI review. For real sign-in, shared bookings, approvals and email, use a separate Supabase project and follow the [deployment guide](docs/DEPLOYMENT.md). Apply migrations through `00023_early_roster_attendance.sql` before deploying the matching frontend.
 
 ## Architecture and major dependencies
 

@@ -18,14 +18,14 @@ The [Australian hosting budget](../README.md#expected-hosting-cost) shows the mo
 
 ## Five-minute walkthrough
 
-Use an isolated project with fictional records. Prepare an open Club Marshal window at Harry Graham Park, a fixed restricted job such as mowing, and a finished duty with a booking. Keep one volunteer and one staff account ready.
+Use an isolated project with fictional records. Prepare an open Club Marshal window at Harry Graham Park, a fixed restricted job such as mowing, and an open duty with a booking that starts within the next hour. Keep one volunteer and one staff account ready.
 
 | Step | What to show | Expected result |
 | --- | --- | --- |
 | 1. Volunteer on a phone | Sign in, open **Explore**, and find the marshal duty by venue or category. Open **View coverage times** and book 9–11 am. | Two consecutive one-hour bookings appear in **My Shifts**. Note how long sign-in through booking takes. |
 | 2. Coordinator | Open **Coverage Heatmap**. Find the time and opportunity behind a staffing gap. Withdraw one slot from **My Shifts**, then refresh Coverage. | The withdrawn hour reopens while the other hour remains booked. Open the roster to see who is booked. |
 | 3. Restricted opportunity | Filter by **Required skill badge**, apply for the mowing job and open **Skills & Approvals** as staff. | The pending count appears. Staff see the applicant’s badge status. **Approve and book** creates the booking and queues confirmation. A full opportunity leaves a second application pending and shows a capacity message. |
-| 4. Attendance | Open the finished duty, use **Mark complete** if it is still open, then mark attendance. | Before the deadline, the dialog gives the Sydney time when completion becomes available. After completion, staff can record attendance and see relevant roster history. |
+| 4. Attendance | Open the upcoming duty within an hour of its start. On the active roster, select **Mark attended** or **Mark no show**. | The attendance status appears while the opportunity remains open. For jobs, the window opens one hour before the due time. Cancelled bookings are excluded, and recognition credit requires a completed booking. |
 | 5. Club setup | Open **Recurring Templates** and preview future dates. As admin, show locations, seasons and **Staff Access**. | Staff can configure future needs, and admins can manage roles without editing code. |
 
 ## How the submission addresses the scoring
