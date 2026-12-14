@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import React, { useCallback, useEffect, useState } from 'react'
 import { AccountMenu, AccountMenuLink } from '@/components/shared/AccountMenu'
 import { Logo } from '@/components/shared/Logo'
 import { NavLink, Outlet, Link, useNavigate } from 'react-router'
@@ -21,11 +21,39 @@ import {
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import { useAuth } from '@/features/auth/useAuth'
 import { getInitials } from '@/lib/utils'
+import { skillsTable } from '@/features/skills/skillRequests'
 
 export function CoordinatorShell() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
-  const { profile, role, signOut } = useAuth()
+  const { profile, role, signOut, isConfigured } = useAuth()
+  const [pendingReviews, setPendingReviews] = useState(0)
   const navigate = useNavigate()
+
+  const refreshPendingReviews = useCallback(async (signal?: AbortSignal) => {
+    if (!isConfigured || (role !== 'admin' && role !== 'coordinator')) return
+    let query = skillsTable('coordinator_volunteer_requests')
+      .select('id', { count: 'exact', head: true }).eq('status', 'pending')
+    if (signal) query = query.abortSignal(signal)
+    const { count, error } = await query
+    if (!error && !signal?.aborted) setPendingReviews(count ?? 0)
+  }, [isConfigured, role])
+
+  useEffect(() => {
+    const controller = new AbortController()
+    const refresh = () => {
+      if (document.visibilityState === 'visible') void refreshPendingReviews(controller.signal)
+    }
+    refresh()
+    const timer = window.setInterval(refresh, 30_000)
+    document.addEventListener('visibilitychange', refresh)
+    return () => {
+      controller.abort()
+      window.clearInterval(timer)
+      document.removeEventListener('visibilitychange', refresh)
+    }
+  }, [refreshPendingReviews])
+
+  const reviewCountLabel = `${pendingReviews} ${pendingReviews === 1 ? 'application' : 'applications'} awaiting review`
 
   const userName = profile?.full_name || 'Coordinator'
   const userEmail = profile?.email || 'coordinator@figtreefc.com.au'
@@ -34,7 +62,7 @@ export function CoordinatorShell() {
     { to: '/coordinator', label: 'Dashboard', icon: LayoutDashboard, end: true },
     { to: '/coordinator/opportunities', label: 'Opportunities', icon: ClipboardList },
     { to: '/coordinator/volunteers', label: 'Volunteers', icon: UserCheck },
-    { to: '/coordinator/skill-badges', label: 'Skills & Approvals', icon: Award },
+    { to: '/coordinator/skill-badges', label: 'Skills & Approvals', icon: Award, count: pendingReviews },
     { to: '/coordinator/heatmap', label: 'Coverage Heatmap', icon: Grid3x3 },
     { to: '/coordinator/templates', label: 'Recurring Templates', icon: Repeat },
     { to: '/coordinator/recognition', label: 'Volunteer of the Month', icon: Trophy },
@@ -74,6 +102,12 @@ export function CoordinatorShell() {
           >
             <item.icon className="w-4 h-4 shrink-0" />
             <span className="min-w-0">{item.label}</span>
+            {!!item.count && (
+              <span className="ml-auto shrink-0 rounded-full bg-white px-2 py-0.5 text-[11px] font-bold tabular-nums text-brand-deep" title={reviewCountLabel}>
+                <span aria-hidden="true">{item.count}</span>
+                <span className="sr-only">{reviewCountLabel}</span>
+              </span>
+            )}
           </NavLink>
         ))}
       </div>
@@ -200,7 +234,7 @@ export function CoordinatorShell() {
 
         {/* Content */}
         <main className="flex-1 p-4 sm:p-6 max-w-7xl w-full mx-auto">
-          <Outlet />
+          <Outlet context={{ refreshPendingReviews }} />
         </main>
       </div>
     </div>

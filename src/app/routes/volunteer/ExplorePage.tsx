@@ -28,6 +28,7 @@ export function ExplorePage() {
   const [selectedTypes, setSelectedTypes] = useState<string[]>([])
   const [selectedCategories, setSelectedCategories] = useState<string[]>([])
   const [selectedLocation, setSelectedLocation] = useState<string>('all')
+  const [selectedBadge, setSelectedBadge] = useState('')
   const [availabilityFilter, setAvailabilityFilter] = useState<string[]>([])
   const [schedule, setSchedule] = useState<string[]>([])
   const [dateFrom, setDateFrom] = useState<string>('')
@@ -56,11 +57,21 @@ export function ExplorePage() {
     types: selectedTypes,
     categories: selectedCategories,
     locationId: selectedLocation,
+    badgeKey: selectedBadge,
     availability: availabilityFilter,
     flexible,
     dateFrom: dateFrom || undefined,
     dateTo: dateTo || undefined,
   })
+
+  const badgeOptions = useMemo(() => {
+    const badges = new Map<string, string>()
+    for (const opportunity of allOpportunities) {
+      const badge = opportunity.required_badge?.trim()
+      if (badge) badges.set(badge.toLowerCase(), opportunity.required_badge_name || badge)
+    }
+    return [...badges].sort(([, left], [, right]) => left.localeCompare(right))
+  }, [allOpportunities])
 
   // List of opportunity IDs currently claimed by active user
   const claimedOpportunityIds = useMemo(() => {
@@ -75,12 +86,13 @@ export function ExplorePage() {
     if (!userInterests || userInterests.length === 0) return []
     return selectSuggestions({
       opportunities: allOpportunities.filter((opportunity) =>
-        flexible === undefined || Boolean(opportunity.coverage_group_id) === flexible),
+        (flexible === undefined || Boolean(opportunity.coverage_group_id) === flexible)
+        && (!selectedBadge || opportunity.required_badge?.trim().toLowerCase() === selectedBadge)),
       interests: userInterests,
       claimedIds: claimedOpportunityIds,
       dutyWindows: activeDutyWindows(activeClaims),
     })
-  }, [allOpportunities, userInterests, claimedOpportunityIds, activeClaims, flexible])
+  }, [allOpportunities, userInterests, claimedOpportunityIds, activeClaims, flexible, selectedBadge])
 
   const handleClaimInitiate = (opp: Opportunity) => {
     setErrorMessage(null)
@@ -171,7 +183,7 @@ export function ExplorePage() {
               />
             </div>
 
-            <div className="grid gap-3 sm:grid-cols-2">
+            <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
               <label className="min-w-0 space-y-1.5">
                 <span className="block text-xs font-semibold text-foreground">Ground / Venue</span>
                 <span className="relative block">
@@ -218,6 +230,24 @@ export function ExplorePage() {
                   </DropdownMenuContent>
                 </DropdownMenu>
               </div>
+
+              <label className="min-w-0 space-y-1.5">
+                <span className="block text-xs font-semibold text-foreground">Required skill badge</span>
+                <span className="relative block">
+                  <select
+                    value={selectedBadge}
+                    onChange={(event) => setSelectedBadge(event.target.value)}
+                    className="field-control h-11 w-full min-w-0 appearance-none truncate rounded-md border border-border bg-surface pl-3 pr-9 text-sm text-foreground"
+                  >
+                    <option value="">All badges</option>
+                    {selectedBadge && !badgeOptions.some(([key]) => key === selectedBadge) && (
+                      <option value={selectedBadge}>Previously selected badge</option>
+                    )}
+                    {badgeOptions.map(([key, name]) => <option key={key} value={key}>{name}</option>)}
+                  </select>
+                  <ChevronDown aria-hidden="true" className="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 text-foreground-muted" />
+                </span>
+              </label>
             </div>
 
             {/* Date Range Filter */}
@@ -306,7 +336,7 @@ export function ExplorePage() {
           <EmptyState
             icon={Compass}
             title="No opportunities found"
-            description="Try loosening your search terms or clearing selected category filters."
+            description="Try changing your search or clearing a filter."
           />
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">

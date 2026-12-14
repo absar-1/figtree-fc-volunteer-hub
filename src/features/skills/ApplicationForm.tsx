@@ -39,14 +39,14 @@ export function ApplicationForm({ badgeKey, opportunityId, request, onChange, ca
   }
 
   return (
-    <div className="space-y-2">
+    <div className="flex w-full min-w-0 flex-col items-start gap-3 sm:gap-2">
       <ErrorDialog message={error} onDismiss={() => setError('')} />
       {request && <Badge variant={request.status === 'approved' ? 'success' : 'secondary'}>{requestStatus[request.status]}</Badge>}
       {request?.decision_note && <p className="break-words text-sm text-foreground-muted">{request.decision_note}</p>}
       {isPending ? (
         <Button type="button" size="sm" variant="outline" loading={saving} onClick={() => void submit(true)}>Withdraw request</Button>
       ) : canApply && (editing ? (
-        <form className="space-y-2" onSubmit={(event) => { event.preventDefault(); void submit() }}>
+        <form className="w-full space-y-3 sm:space-y-2" onSubmit={(event) => { event.preventDefault(); void submit() }}>
           <label className="block space-y-1 text-sm">
             <span>{badgeKey ? 'Training or experience (optional)' : 'Why you’re a good fit (optional)'}</span>
             <textarea value={note} onChange={(event) => setNote(event.target.value)} maxLength={500} rows={3}

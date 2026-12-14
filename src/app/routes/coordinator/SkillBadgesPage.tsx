@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Link, useSearchParams } from 'react-router'
+import { Link, useOutletContext, useSearchParams } from 'react-router'
 import { Award, ClipboardCheck, Plus } from 'lucide-react'
 import { PageHeader } from '@/components/shared/PageHeader'
 import { ErrorDialog } from '@/components/shared/ErrorDialog'
@@ -30,6 +30,7 @@ const PAGE_SIZE = 20
 
 export function CoordinatorSkillBadgesPage() {
   const { role, isConfigured } = useAuth()
+  const shell = useOutletContext<{ refreshPendingReviews: () => Promise<void> } | undefined>()
   const [params, setParams] = useSearchParams()
   const opportunityId = params.get('opportunity')
   const [view, setView] = useState<'requests' | 'catalogue'>('requests')
@@ -126,6 +127,7 @@ export function CoordinatorSkillBadgesPage() {
           : 'Skill badge approved. A notice has been queued.'
         : 'Request declined. A notice has been queued.')
       setDecision(null)
+      void shell?.refreshPendingReviews()
       if (queue.length === 1 && page > 0) setPage(page - 1)
       else await loadQueue()
     } catch (cause) {

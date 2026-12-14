@@ -58,13 +58,13 @@ export function SkillBadgesPage() {
               || skills.verified.some((item) => item.badge_key === badge.badge_key)).map((badge) => {
               const earned = skills.verified.some((item) => item.badge_key === badge.badge_key)
               return (
-                <Card key={badge.badge_key}>
+                <Card key={badge.badge_key} className="min-w-0">
                   <CardHeader>
-                    <CardTitle className="flex items-start gap-2 text-base"><Award className="size-5 shrink-0 text-brand-primary" aria-hidden="true" />{badge.name}</CardTitle>
+                    <CardTitle className="flex items-start gap-2 text-base"><Award className="size-5 shrink-0 text-brand-primary" aria-hidden="true" /><span className="min-w-0 break-words">{badge.name}</span></CardTitle>
                   </CardHeader>
                   <CardContent className="space-y-3">
                     {badge.description && <p className="break-words text-sm text-foreground-muted">{badge.description}</p>}
-                    {!badge.is_active && <Badge variant="outline">Archived</Badge>}
+                    {!badge.is_active && <div><Badge variant="outline">Archived</Badge></div>}
                     {earned ? <Badge variant="success">Verified</Badge> : (
                       <ApplicationForm badgeKey={badge.badge_key} request={requests.find((row) => row.badge_key === badge.badge_key)}
                         canApply={role === 'volunteer' && badge.is_active && !error && !skills.error} onChange={refresh} />
@@ -80,8 +80,8 @@ export function SkillBadgesPage() {
             <CardContent className="space-y-3">
               {requests.filter((row) => row.opportunity_id).map((row) => (
                 <div key={row.id} className="space-y-1 border-b border-border pb-3 last:border-0 last:pb-0">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <Link className="font-medium text-brand-primary underline" to={`/volunteer/opportunity/${row.opportunity_id}`}>
+                  <div className="flex flex-col items-start gap-2 sm:flex-row sm:flex-wrap sm:items-center">
+                    <Link className="min-w-0 max-w-full break-words font-medium text-brand-primary underline" to={`/volunteer/opportunity/${row.opportunity_id}`}>
                       {titles[row.opportunity_id!] ?? 'View opportunity'}
                     </Link>
                     <Badge variant={row.status === 'approved' ? 'success' : 'secondary'}>{requestStatus[row.status]}</Badge>
