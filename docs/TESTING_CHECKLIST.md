@@ -34,3 +34,5 @@ The staging API harness runs with `npm run test:e2e` after configuring test-proj
 | Access and handover | Try a staff URL as a volunteer. Test private staff access with a separate account. Rehearse exporting and restoring into a club-controlled test project. |
 
 Use the [evaluator walkthrough](EVALUATOR_GUIDE.md#five-minute-walkthrough) for a short demonstration.
+
+The [production booking test](EVALUATOR_GUIDE.md#verified-production-booking-test) records the restricted-duty application, admin approval, confirmed inbox delivery and verified cleanup.

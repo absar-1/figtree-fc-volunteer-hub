@@ -28,6 +28,13 @@ Use an isolated project with fictional records. Prepare an open Club Marshal win
 | 4. Attendance | Open the upcoming duty within an hour of its start. On the active roster, select **Mark attended** or **Mark no show**. | The attendance status appears while the opportunity remains open. For jobs, the window opens one hour before the due time. Cancelled bookings are excluded, and recognition credit requires a completed booking. |
 | 5. Club setup | Open **Recurring Templates** and preview future dates. As admin, show locations, seasons and **Staff Access**. | Staff can configure future needs, and admins can manage roles without editing code. |
 
+## Verified production booking test
+
+1. A test volunteer applied for **Saturday Morning Ground Marshalling** at Harry Graham Park. The volunteer view showed **Awaiting review**.
+2. An admin selected **Approve and book** in **Skills & Approvals**. The volunteer view showed **Your booking is confirmed**, and the duty went from one to two active bookings.
+3. The production mail worker marked **“Shift Confirmed: Saturday Morning Ground Marshalling — Figtree FC”** as sent on its first attempt. The test recipient confirmed it arrived in their inbox.
+4. After verification, the test application, booking, approval record and email log were deleted. A production query confirmed zero marked test requests remained and the duty was back to its original one active booking.
+
 ## How the submission addresses the scoring
 
 The weights below come from the challenge WhatsApp brief. They are the judging weights, and no points have been awarded in this guide.
@@ -41,4 +48,4 @@ The weights below come from the challenge WhatsApp brief. They are the judging w
 | Ownership path | 15 | Public source, ordered migrations, static frontend, configurable SMTP, documented costs and an export/restore procedure. | Club-managed accounts and restore rehearsal still need confirmation before a formal handover. |
 | Presentation | 10 | Live link, public source, short README and this guided walkthrough. | Verify evaluator sign-in and email delivery on the demo environment before sending the entry. |
 
-The repository and live landing page were verified as reachable during the documentation review. Access with an evaluator account, real inbox delivery and a club-controlled restore were not verified in that review.
+The repository and live landing page were verified as reachable. Evaluator account access and a club-controlled restore are still pending verification.
