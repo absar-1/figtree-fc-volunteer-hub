@@ -7,7 +7,6 @@ import { supabase } from '@/lib/supabase'
 import { validatePasswordChange } from './password-validation'
 
 const passwordFields = [
-  { name: 'currentPassword', label: 'Current password', autoComplete: 'current-password' },
   { name: 'newPassword', label: 'New password', autoComplete: 'new-password' },
   { name: 'confirmPassword', label: 'Confirm new password', autoComplete: 'new-password' },
 ] as const
@@ -22,11 +21,10 @@ export function ChangePasswordCard() {
     if (saving) return
     const form = event.currentTarget
     const fields = new FormData(form)
-    const currentPassword = String(fields.get('currentPassword') ?? '')
     const newPassword = String(fields.get('newPassword') ?? '')
     const confirmation = String(fields.get('confirmPassword') ?? '')
     setSaved(false)
-    const validationError = validatePasswordChange(currentPassword, newPassword, confirmation)
+    const validationError = validatePasswordChange(newPassword, confirmation)
     if (validationError) return setError(validationError)
 
     setError('')
@@ -34,7 +32,6 @@ export function ChangePasswordCard() {
     try {
       const { error: authError } = await supabase.auth.updateUser({
         password: newPassword,
-        current_password: currentPassword,
       })
       if (authError) {
         setError(authError.message || 'Your password could not be changed. Please try again.')
