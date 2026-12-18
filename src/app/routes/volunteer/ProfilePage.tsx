@@ -10,6 +10,7 @@ import { Input } from '@/components/ui/input'
 import { Switch } from '@/components/ui/switch'
 import { CheckCircle, Mail, Trophy, User } from 'lucide-react'
 import { useAuth } from '@/features/auth/useAuth'
+import { ChangePasswordCard } from '@/features/auth/ChangePasswordCard'
 import { useEmailPreferences } from '@/features/volunteer/useEmailPreferences'
 import { isSupabaseConfigured } from '@/lib/supabase'
 import { FootballLoader } from '@/components/shared/FootballLoader'
@@ -52,7 +53,7 @@ export function ProfilePage() {
     <div className="max-w-2xl mx-auto space-y-6">
       <PageHeader
         title="Profile & Notification Settings"
-        subtitle="Manage your personal contact details and email notification preferences"
+        subtitle="Manage your contact details, password, and email preferences"
       />
 
       {saved && (
@@ -131,6 +132,8 @@ export function ProfilePage() {
           </div>
         </CardContent>
       </Card>
+
+      {isSupabaseConfigured && <ChangePasswordCard />}
 
       {isSupabaseConfigured && (
         <Card>

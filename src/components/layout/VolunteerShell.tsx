@@ -4,7 +4,6 @@ import { Logo } from '@/components/shared/Logo'
 import { NavLink, Outlet, Link, useNavigate } from 'react-router'
 import { Compass, Calendar, Heart, User, ArrowLeftRight, Award } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { Badge } from '@/components/ui/badge'
 import { useAuth } from '@/features/auth/useAuth'
 import { useVolunteerRecognition } from '@/features/recognition/useVolunteerRecognition'
 
@@ -69,17 +68,13 @@ export function VolunteerShell() {
 
           {/* Right Header items */}
           <div className="flex shrink-0 items-center gap-2 sm:gap-3">
-            {isElevated ? (
+            {isElevated && (
               <Button asChild variant="outline" size="sm" className="hidden sm:inline-flex text-xs h-8 border-border">
                 <Link to="/coordinator">
                   <ArrowLeftRight className="w-3 h-3 mr-1.5" />
                   Coordinator Console
                 </Link>
               </Button>
-            ) : (
-              <Badge variant="outline" className="hidden sm:inline-flex text-[10px] text-foreground-muted font-normal">
-                Volunteer Access
-              </Badge>
             )}
 
             <AccountMenu name={userName} email={userEmail} role={role}
